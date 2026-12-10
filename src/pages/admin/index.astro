@@ -1,0 +1,60 @@
+---
+import AdminWorkspace from "../../components/admin/AdminWorkspace.astro";
+import { adminHeaders, adminSettings, isOwner } from "../../lib/blog-admin/auth";
+import { isDraftId } from "../../lib/blog-admin/locations";
+import { getPublishedPosts } from "../../utils/posts";
+import "../../styles/global.css";
+import "../../styles/admin.css";
+
+export const prerender = false;
+
+for (const [name, value] of Object.entries(adminHeaders())) Astro.response.headers.set(name, value);
+
+const settings = adminSettings();
+const signedIn = Boolean(settings && Astro.url.origin === settings.origin && isOwner(Astro.cookies, settings));
+const publishedPosts = signedIn ? await getPublishedPosts() : [];
+const loginError = Astro.url.searchParams.get("login");
+const requestedDraft = Astro.url.searchParams.get("draft");
+const loginOrigin = settings && Astro.url.origin !== settings.origin ? settings.origin : "";
+const githubLogin = loginOrigin + "/admin/api/login" +
+  (isDraftId(requestedDraft) ? "?draft=" + encodeURIComponent(requestedDraft) : "");
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>블로그 관리 | Yonghyun Blog</title>
+  </head>
+  <body class="admin-body">
+    <a class="skip-link" href="#main">본문으로 이동</a>
+    <header class="studio-bar">
+      <a class="studio-brand" href="/admin/">블로그 관리</a>
+      <div class="studio-bar-actions">
+        <a href="/">공개 블로그</a>
+        {signedIn && <button type="button" class="studio-button" data-logout>로그아웃</button>}
+      </div>
+    </header>
+    <main id="main" class:list={["studio-main", { "studio-entry": !signedIn }]}>
+      {signedIn ? <AdminWorkspace posts={publishedPosts} /> : (
+        <section class="studio-login" aria-labelledby="studio-login-title">
+          <h1 id="studio-login-title">블로그 관리</h1>
+          <p>글을 쓰고, 이미지를 첨부하고, 발행 상태를 확인하세요.</p>
+          {settings ? (
+            <a class="studio-button studio-primary" href={githubLogin}>
+              GitHub로 로그인
+            </a>
+          ) : (
+            <p class="studio-banner">관리자 GitHub App과 저장소 설정을 마치면 로그인할 수 있습니다.</p>
+          )}
+          {loginError && <p class="studio-error" role="alert">{loginError === "forbidden"
+            ? "블로그 소유자의 GitHub 계정으로 로그인해 주세요."
+            : "로그인을 완료하지 못했습니다. 다시 시도해 주세요."}</p>}
+        </section>
+      )}
+    </main>
+  </body>
+</html>

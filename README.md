@@ -17,6 +17,10 @@ Set `PUBLIC_SITE_URL` for canonical URLs when you know the deployed domain:
 PUBLIC_SITE_URL=<actual production URL> npm run build
 ```
 
+## Browser admin
+
+Open `/admin/` after setting up the GitHub App and Vercel environment. See [Blog Admin setup](docs/blog-admin.md).
+
 ## Planning
 
 - [Portfolio Blog Strategy](docs/portfolio-blog-strategy.md)
