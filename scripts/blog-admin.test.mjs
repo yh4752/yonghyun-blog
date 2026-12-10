@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import { AdminError, readSignedValue, signedValue } from "../src/lib/blog-admin/auth.ts";
+import { GET as getAdminSession } from "../src/pages/admin/api/session.ts";
 import { publishableFiles, readDraft, saveDraft } from "../src/lib/blog-admin/drafts.ts";
 import { mergePublication, requestPublication } from "../src/lib/blog-admin/publish.ts";
 
@@ -22,6 +23,48 @@ test("a signed admin session rejects expired values and altered signatures", () 
   assert.deepEqual(readSignedValue(secret, valid), data);
   assert.equal(readSignedValue(secret, valid + "a"), null);
   assert.equal(readSignedValue(secret, signedValue(secret, { ...data, exp: 1 })), null);
+});
+
+test("home navigation session checks disclose only whether the signed-in user owns the blog", async (t) => {
+  const origin = "https://example.test";
+  const secret = "test-only-signing-key-for-owner-navigation";
+  const env = {
+    BLOG_ADMIN_ORIGIN: origin,
+    BLOG_ADMIN_SESSION_SECRET: secret,
+    BLOG_ADMIN_OWNER_ID: "123",
+    BLOG_ADMIN_GITHUB_CLIENT_ID: "test-client",
+    BLOG_ADMIN_GITHUB_CLIENT_SECRET: "test-client-secret",
+    BLOG_ADMIN_GITHUB_INSTALLATION_ID: "42",
+    BLOG_ADMIN_GITHUB_PRIVATE_KEY_BASE64: "unused-by-session-check",
+    BLOG_ADMIN_DRAFT_REPO: "testing/drafts",
+    BLOG_ADMIN_PUBLIC_REPO: "testing/blog",
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  const active = { kind: "session", id: 123, exp: Math.floor(Date.now() / 1000) + 300 };
+  const owner = signedValue(secret, active);
+  const cases = [
+    [owner, origin, true],
+    [undefined, origin, false],
+    [owner + "modified", origin, false],
+    [signedValue(secret, { ...active, id: 456 }), origin, false],
+    [signedValue(secret, { ...active, exp: 1 }), origin, false],
+    [owner, "https://wrong-origin.test", false],
+  ];
+  for (const [value, host, signedIn] of cases) {
+    const response = await getAdminSession({
+      url: new URL("/admin/api/session", host),
+      cookies: { get: () => value === undefined ? undefined : { value } },
+    });
+    assert.deepEqual(await response.json(), { signedIn });
+    assert.match(response.headers.get("cache-control"), /private, no-store/);
+  }
 });
 
 test("draft settings allow incomplete drafts while publication requires valid content and image descriptions", () => {

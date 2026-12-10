@@ -32,6 +32,29 @@ const posts = await getPublishedPosts();
   </section>
 </BaseLayout>
 
+<script>
+  const homeAdminLink = document.querySelector<HTMLAnchorElement>("[data-admin-home-link]");
+
+  if (homeAdminLink) {
+    const checkSession = async () => {
+      homeAdminLink.hidden = true;
+      try {
+        const response = await fetch("/admin/api/session", { credentials: "same-origin", cache: "no-store" });
+        if (!response.ok) return;
+        const { signedIn } = await response.json();
+        homeAdminLink.hidden = signedIn !== true;
+      } catch {
+        // Keep the link hidden if the session cannot be checked.
+      }
+    };
+
+    void checkSession();
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) void checkSession();
+    });
+  }
+</script>
+
 <style>
   .home-hero {
     display: grid;
