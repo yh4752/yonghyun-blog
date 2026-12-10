@@ -43,5 +43,22 @@
     "featured": true,
     "repositoryUrl": "https://github.com/yh4752/lg-aimers-9th-competition",
     "demoUrl": null
+  },
+  {
+    "slug": "meeting-text-analysis",
+    "name": "회의 텍스트 분석 시스템 복원",
+    "description": "회의 메시지에서 키워드를 추출해 방별 워드클라우드로 시각화하고, 동시 요청에서 메시지 저장과 집계의 정확성을 검증한 복원 프로젝트.",
+    "stack": [
+      "Spring Boot",
+      "Kotlin",
+      "FastAPI",
+      "SQLite",
+      "React",
+      "D3.js"
+    ],
+    "status": "complete",
+    "featured": false,
+    "repositoryUrl": null,
+    "demoUrl": null
   }
 ]
