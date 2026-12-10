@@ -8,19 +8,30 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
 ---
 
 <div data-studio>
-  <div data-dashboard>
-    <div class="studio-heading">
-      <div><h1>글 관리</h1><p>초안, 발행 요청, 공개 글을 관리합니다.</p></div>
-      <button type="button" class="studio-button studio-primary" data-new>새 글</button>
+  <header class="studio-heading">
+    <h1 data-dashboard-heading>글 관리</h1>
+    <div data-composer-heading hidden>
+      <button type="button" class="studio-back" data-back>← 글 목록</button>
+      <h1 data-composer-title>새 글</h1>
     </div>
+    <div class="studio-bar-actions">
+      <button type="button" class="studio-button studio-primary" data-new>새 글</button>
+      <div class="studio-bar-actions" data-editor-actions hidden>
+        <button type="submit" form="blog-draft" class="studio-button" data-save>초안 저장</button>
+        <button type="button" class="studio-button studio-primary" data-publish>발행 요청</button>
+      </div>
+      <button type="button" class="studio-logout" data-logout>로그아웃</button>
+    </div>
+  </header>
 
-    <div class="studio-tabs" aria-label="글 목록">
+  <div data-dashboard>
+    <div class="studio-folders" role="group" aria-label="글 목록">
       <button type="button" data-view="drafts" aria-pressed="true">작성한 글</button>
       <button type="button" data-view="published" aria-pressed="false">공개 글 <span>{posts.length}</span></button>
     </div>
 
     <section class="studio-list" data-panel="drafts" aria-label="작성한 글">
-      <p data-list-info role="status">글을 불러오는 중입니다.</p>
+      <p class="studio-list-info" data-list-info role="status">글을 불러오는 중입니다.</p>
       <ul data-drafts-list></ul>
       <div class="studio-pager">
         <button type="button" class="studio-button" data-prev hidden>이전</button>
@@ -32,12 +43,12 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
     <section class="studio-list studio-public" data-panel="published" aria-label="공개 글" hidden>
       <label for="studio-search">공개 글 검색</label>
       <input id="studio-search" data-public-search type="search" placeholder="제목 또는 프로젝트" />
-      <p data-public-empty hidden>검색 결과가 없습니다.</p>
+      <p class="studio-list-info" data-public-empty hidden>검색 결과가 없습니다.</p>
       <ul>
         {posts.map((post) => (
           <li data-public-row>
             <a class="studio-list-title" href={post.href}>{post.data.title}</a>
-            <span>{post.project} · {formatDate(post.data.date)}</span>
+            <span class="studio-list-meta">{post.project} <time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time></span>
           </li>
         ))}
       </ul>
@@ -45,17 +56,6 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
   </div>
 
   <div data-composer hidden>
-    <div class="studio-heading">
-      <div>
-        <button type="button" class="studio-back" data-back>← 글 목록</button>
-        <h1 data-composer-title>새 글</h1>
-      </div>
-      <div class="studio-bar-actions">
-        <button type="submit" form="blog-draft" class="studio-button" data-save>초안 저장</button>
-        <button type="button" class="studio-button studio-primary" data-publish>발행 요청</button>
-      </div>
-    </div>
-
     <p class="studio-status" data-status role="status" aria-live="polite"></p>
     <section class="studio-publication studio-banner" data-publication aria-label="발행 상태" hidden>
       <span data-publication-text></span>
@@ -70,7 +70,7 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
         <label for="studio-title" class="studio-sr-only">제목</label>
         <input name="title" id="studio-title" class="studio-title-input" maxlength="180" placeholder="글 제목" />
         <div class="studio-tools">
-          <div class="studio-tabs" aria-label="편집 모드">
+          <div class="studio-tabs" role="group" aria-label="편집 모드">
             <button type="button" data-mode="edit" aria-pressed="true">편집</button>
             <button type="button" data-mode="source" aria-pressed="false">Markdown</button>
             <button type="button" data-mode="preview" aria-pressed="false">미리보기</button>
@@ -80,7 +80,7 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
         </div>
         <div class="studio-editor" data-editor></div>
         <textarea name="body" aria-label="Markdown 본문" rows="18" class="studio-source" placeholder="본문을 작성하세요." hidden></textarea>
-        <p class="studio-editor-note">PNG, JPEG, WebP를 첨부하거나 편집 영역에 끌어다 놓을 수 있습니다. 이미지마다 대체 텍스트를 입력하세요.</p>
+        <p class="studio-editor-note">이미지를 편집 영역에 놓을 수 있습니다. 첨부 후 대체 텍스트를 입력하세요.</p>
       </fieldset>
 
       <fieldset class="studio-details" data-details>

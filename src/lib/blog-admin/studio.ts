@@ -56,7 +56,11 @@ export function initStudio(root: HTMLElement) {
   const mergeButton = element<HTMLButtonElement>("[data-merge]");
   const attachButton = element<HTMLButtonElement>("[data-pick-image]");
   const refreshButton = element<HTMLButtonElement>("[data-refresh]");
-  const logoutButton = document.querySelector<HTMLButtonElement>("[data-logout]");
+  const logoutButton = element<HTMLButtonElement>("[data-logout]");
+  const newButton = element<HTMLButtonElement>("[data-new]");
+  const dashboardHeading = element("[data-dashboard-heading]");
+  const composerHeading = element("[data-composer-heading]");
+  const editorActions = element("[data-editor-actions]");
 
   let editor: Crepe | undefined;
   let editorFailed = false;
@@ -80,7 +84,7 @@ export function initStudio(root: HTMLElement) {
     attachButton.disabled = busy || submitted || mode === "preview";
     refreshButton.disabled = busy;
     mergeButton.disabled = busy;
-    if (logoutButton) logoutButton.disabled = busy;
+    logoutButton.disabled = busy;
     publishButton.hidden = submitted;
     for (const control of [title, date, summary, type, ...tagInputs]) control.disabled = submitted;
     source.readOnly = submitted;
@@ -144,6 +148,7 @@ export function initStudio(root: HTMLElement) {
         button.textContent = draft.title || "제목 없는 글";
         button.addEventListener("click", () => void open(draft.id).catch(showError));
         const meta = document.createElement("span");
+        meta.className = "studio-list-meta";
         const deployed = publishedRows.some((row) => row.querySelector("a")?.getAttribute("href") === "/blog/yonghyun-blog/" + draft.id);
         meta.textContent = draft.date + " · " + (deployed ? "발행됨" : draft.type);
         item.append(button, meta);
@@ -239,13 +244,21 @@ export function initStudio(root: HTMLElement) {
     displayPublication();
   }
 
+  function showComposer(show: boolean) {
+    dashboard.hidden = show;
+    dashboardHeading.hidden = show;
+    newButton.hidden = show;
+    composer.hidden = !show;
+    composerHeading.hidden = !show;
+    editorActions.hidden = !show;
+  }
+
   async function open(id?: string) {
     await run(async () => {
       element("[data-list-info]").textContent = id ? "초안을 여는 중입니다." : "";
       saved = id ? await api<StoredDraft>("drafts?id=" + encodeURIComponent(id)) : undefined;
       publication = { stage: "draft" };
-      dashboard.hidden = true;
-      composer.hidden = false;
+      showComposer(true);
       mode = "source";
       title.value = saved?.title ?? "";
       date.value = saved?.date ?? today();
@@ -282,12 +295,11 @@ export function initStudio(root: HTMLElement) {
     return result.path;
   }
 
-  const newButton = element<HTMLButtonElement>("[data-new]");
   newButton.addEventListener("click", () => void open().catch(showError));
   element("[data-back]").addEventListener("click", () => {
     if (busy || (hasChanges() && !window.confirm("저장하지 않은 변경 사항이 있습니다. 글 목록으로 돌아갈까요?"))) return;
-    composer.hidden = true;
-    dashboard.hidden = false;
+    showComposer(false);
+    newButton.focus();
     setAddress();
     void readList();
   });
@@ -370,7 +382,7 @@ export function initStudio(root: HTMLElement) {
     }).catch(showError);
   });
 
-  logoutButton?.addEventListener("click", () => {
+  logoutButton.addEventListener("click", () => {
     if (hasChanges() && !window.confirm("저장하지 않은 변경 사항이 있습니다. 로그아웃할까요?")) return;
     void run(async () => {
       await post("logout", {});

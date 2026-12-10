@@ -3,6 +3,7 @@ import SearchPalette from "./SearchPalette.astro";
 import ThemeToggle from "./ThemeToggle.astro";
 
 const pathname = Astro.url.pathname;
+const showAdminLink = pathname === "/" || isActive("/admin");
 
 const links = [
   { href: "/projects", label: "Projects" },
@@ -28,6 +29,11 @@ function isActive(href: string) {
         </a>
       ))
     }
+    {showAdminLink && (
+      <a class="admin-link" href="/admin/" aria-label="블로그 관리" aria-current={isActive("/admin") ? "page" : undefined}>
+        관리
+      </a>
+    )}
   </nav>
   <SearchPalette />
   <ThemeToggle />
@@ -105,6 +111,22 @@ function isActive(href: string) {
     color: var(--color-text);
   }
 
+  .nav .admin-link {
+    padding-left: 12px;
+    border-left: 1px solid var(--color-border-strong);
+    color: var(--color-text);
+    white-space: nowrap;
+  }
+
+  .nav .admin-link::after {
+    left: 12px;
+  }
+
+  .nav .admin-link:hover,
+  .nav .admin-link:focus-visible {
+    color: var(--color-accent-strong);
+  }
+
   @media (max-width: 860px) {
     .site-header {
       display: flex;
@@ -131,6 +153,18 @@ function isActive(href: string) {
 
     .nav a {
       font-size: 11.5px;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .site-header:has(.admin-link) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .site-header:has(.admin-link) .nav {
+      grid-area: 2 / 1 / 3 / -1;
+      margin-left: 0;
     }
   }
 
