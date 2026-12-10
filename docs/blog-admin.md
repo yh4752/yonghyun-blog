@@ -4,7 +4,7 @@
 
 ## 운영 관리자 열기
 
-공개 블로그 홈의 상단 메뉴에서 **관리**를 누르거나 [블로그 관리자](https://yonghyun-blog.vercel.app/admin/)로 바로 들어갈 수 있다. Vercel 대시보드에서는 블로그 프로젝트의 **Deployments**에서 **Production** 배포의 **Ready** 상태를 확인하고, **Visit**으로 운영 도메인을 연 뒤 주소 끝에 `/admin/`을 붙인다. 초안 링크를 받은 경우 해당 링크로 들어가면 GitHub 로그인 뒤 같은 글이 열린다.
+로그인 전에는 [블로그 관리자](https://yonghyun-blog.vercel.app/admin/) 주소를 열고 GitHub로 로그인한다. 관리자 세션이 활성화되어 있으면 블로그 홈의 상단 메뉴에 **관리**가 표시된다. Vercel 대시보드에서는 블로그 프로젝트의 **Deployments**에서 **Production** 배포의 **Ready** 상태를 확인하고, **Visit**으로 운영 도메인을 연 뒤 주소 끝에 `/admin/`을 붙인다. 초안 링크를 받은 경우 해당 링크로 들어가면 GitHub 로그인 뒤 같은 글이 열린다.
 
 ## 처음 한 번 설정
 
