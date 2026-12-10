@@ -27,3 +27,11 @@ sources:
     exclude:
       - README.md
       - topic-queue.md
+  - project: meeting-text-analysis
+    label: 회의 텍스트 분석 시스템 복원
+    path: ${HOME}/Documents/ChatGPT/airforce-wordcloud/docs/blog
+    include:
+      - "*.md"
+    exclude:
+      - README.md
+      - topic-queue.md
