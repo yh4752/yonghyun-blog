@@ -36,6 +36,18 @@
   margin: 1em 0;
 }
 
+/* Astro가 기록한 이미지 크기를 바탕으로 축소된 너비에 맞춰 높이도 조정한다. */
+.prose img {
+  height: auto;
+}
+
+.prose :is(p, figure) > img:only-child,
+.prose :is(p, figure) > a:only-child > img:only-child {
+  display: block;
+  max-width: min(94%, 40rem);
+  margin: 1.5em auto;
+}
+
 .prose code {
   font-family: var(--font-mono);
   font-size: 0.9em;
