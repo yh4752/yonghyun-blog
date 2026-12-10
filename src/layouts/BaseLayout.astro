@@ -9,6 +9,7 @@ type Props = {
   description?: string;
   canonicalPath?: string;
   hideFooter?: boolean;
+  noIndex?: boolean;
   jsonLd?: Record<string, unknown>;
   ogType?: "website" | "article";
 };
@@ -29,6 +30,7 @@ const serializedJsonLd = Astro.props.jsonLd ? JSON.stringify(Astro.props.jsonLd)
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
+    {Astro.props.noIndex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="description" content={description} />
     <meta name="author" content={site.author.name} />
     <link rel="canonical" href={canonicalUrl} />
