@@ -11,7 +11,7 @@ test("Pagefind build verifies its generated browser assets", () => {
   const verifier = readSource("scripts/verify-pagefind-output.mjs");
 
   assert.ok(packageJson.devDependencies.pagefind);
-  assert.equal(packageJson.scripts.build, "astro check && astro build && pagefind --site dist && node scripts/verify-pagefind-output.mjs");
+  assert.equal(packageJson.scripts.build, "astro check && astro build && pagefind --site .vercel/output/static && node scripts/verify-pagefind-output.mjs .vercel/output/static");
   assert.match(verifier, /from "node:fs"/);
   assert.match(verifier, /pagefind\.js/);
   assert.match(verifier, /fs\.existsSync/);
