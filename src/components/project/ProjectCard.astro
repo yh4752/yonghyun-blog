@@ -22,11 +22,11 @@ const statusLabel = {
   </div>
   <span>{project.description}</span>
   <ul aria-label={`${project.name} stack`}>
-    {project.stack.map((item) => <li>{item}</li>)}
+    {project.stack.slice(0, 4).map((item) => <li>{item}</li>)}
   </ul>
   <div class="project-footer">
-    <span>{relatedPostCount > 0 ? `${relatedPostCount} related notes` : ""}</span>
-    <a href={`/projects/${project.slug}`}>Open folder -></a>
+    <span>{relatedPostCount > 0 ? `${relatedPostCount} related note${relatedPostCount === 1 ? "" : "s"}` : ""}</span>
+    <a href={`/projects/${project.slug}`}>Open folder →</a>
   </div>
 </article>
 
@@ -35,7 +35,7 @@ const statusLabel = {
     display: grid;
     grid-template-rows: auto 1fr auto auto;
     gap: 14px;
-    padding: 26px 22px 22px;
+    padding: clamp(20px, 2.2vw, 30px);
     backdrop-filter: blur(14px);
   }
 
@@ -57,21 +57,21 @@ const statusLabel = {
   .project-top {
     display: flex;
     gap: 8px 16px;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
   }
 
-  .project-card p,
   .project-card > span:not(.folder-label) {
     margin: 0;
     color: var(--folder-secondary);
-    line-height: 1.65;
+    font-size: 15px;
+    word-break: keep-all;
+    line-height: 1.7;
   }
 
   .project-card h2 {
     margin: 0;
-    font: 600 24px var(--font-serif);
+    font: 600 clamp(22px, 2.3vw, 27px) "Spectral", var(--font-kr);
     overflow-wrap: anywhere;
     line-height: 1.25;
     letter-spacing: 0;
@@ -87,6 +87,8 @@ const statusLabel = {
   }
 
   .status {
+    margin: 0;
+    color: var(--folder-secondary);
     display: inline-flex;
     gap: 6px;
     align-items: center;
@@ -126,7 +128,7 @@ const statusLabel = {
     padding: 4px 9px;
     color: var(--color-muted);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .project-footer {
@@ -148,8 +150,7 @@ const statusLabel = {
   }
 
   @media (max-width: 560px) {
-    .project-top,
-    .project-footer {
+    .project-top {
       align-items: flex-start;
       flex-direction: column;
     }

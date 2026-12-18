@@ -1,13 +1,11 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import PostList from "../../components/blog/PostList.astro";
-import PageHeader from "../../components/layout/PageHeader.astro";
+import ArchiveFilters from "../../components/blog/ArchiveFilters.astro";
 import { getPublishedPosts } from "../../utils/posts";
 
 const posts = await getPublishedPosts();
 ---
 
 <BaseLayout title="블로그" description="공개된 개발 로그와 기술 딥다이브 글" canonicalPath="/blog">
-  <PageHeader eyebrow="Writing Archive" title="블로그" description="개발하면서 남긴 기록과 깊게 파고든 기술적 판단을 모았습니다." />
-  <PostList posts={posts} />
+  <ArchiveFilters posts={posts} />
 </BaseLayout>

@@ -14,18 +14,8 @@ const posts = await getPublishedPosts();
       <h1>검색, RAG, 아키텍처를 만들며<br />내린 판단을 보관합니다.</h1>
       <p class="support">결과물만 나열하지 않고, 어떤 문제를 봤고 왜 그 설계를 선택했는지 폴더, 노트, 로그처럼 정리하는 기술 아카이브입니다.</p>
       <dl class="meta">
-        <div>
-          <dt>Now</dt>
-          <dd>building Sigak</dd>
-        </div>
-        <div>
-          <dt>Writes</dt>
-          <dd>dev logs & deep dives</dd>
-        </div>
-        <div>
-          <dt>Focus</dt>
-          <dd>retrieval · systems</dd>
-        </div>
+        <dt>Archive</dt>
+        <dd><a href="/projects">{allProjects.length} projects</a> · <a href="/blog">{posts.length} articles</a></dd>
       </dl>
     </div>
     <ArchiveBoard projects={allProjects} posts={posts} />
@@ -88,16 +78,16 @@ const posts = await getPublishedPosts();
     max-width: 18em;
     color: var(--color-heading);
     font-family: var(--font-kr);
-    font-size: 33px;
+    font-size: clamp(32px, 3vw, 36px);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -.035em;
     line-height: 1.5;
     word-break: keep-all;
     overflow-wrap: normal;
   }
 
   .support {
-    max-width: 25em;
+    max-width: 26em;
     margin-top: 22px;
     color: var(--color-muted);
     font-family: var(--font-kr);
@@ -109,21 +99,22 @@ const posts = await getPublishedPosts();
 
   .meta {
     display: flex;
-    flex-direction: column;
-    gap: 9px;
     margin: 34px 0 0;
     padding-top: 22px;
     border-top: 1px solid var(--color-border);
-  }
-
-  .meta div {
-    display: flex;
     gap: 12px;
     align-items: baseline;
     color: var(--color-text);
     font-family: var(--font-mono);
     font-size: 12px;
   }
+
+  .intro a {
+    color: var(--color-accent-strong);
+    text-decoration: none;
+  }
+
+  .intro a:hover { text-decoration: underline }
 
   .intro dt {
     color: var(--color-faint);
@@ -155,7 +146,7 @@ const posts = await getPublishedPosts();
     }
 
     .intro h1 {
-      font-size: clamp(19px, 6vw, 25px);
+      font-size: clamp(20px, 6.6vw, 28px);
       line-height: 1.48;
     }
 

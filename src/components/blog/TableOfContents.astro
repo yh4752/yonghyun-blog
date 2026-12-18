@@ -7,13 +7,14 @@ type Heading = {
 
 type Props = {
   headings?: Heading[];
+  compact?: boolean;
 };
 
 const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth >= 2 && heading.depth <= 3);
 ---
 
-<aside class="toc" aria-label="목차">
-  <p>목차</p>
+<aside class:list={["toc", { compact: Astro.props.compact }]} aria-label="목차">
+  {!Astro.props.compact && <p>목차</p>}
   {
     headings.length > 0 ? (
       <ol>
@@ -65,27 +66,33 @@ const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth 
   .toc ol {
     display: grid;
     gap: 0;
-    counter-reset: toc;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .toc li {
-    counter-increment: toc;
+  .toc.compact {
+    padding: 0 0 12px;
+    background: none;
+    box-shadow: none;
+    border: none;
   }
+
+  .compact::before { display: none }
 
   .toc a {
     display: flex;
     gap: 10px;
     padding: 6px 0;
     color: var(--color-muted);
-    line-height: 1.35;
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     text-decoration: none;
   }
 
   .toc a::before {
-    content: counter(toc, decimal-leading-zero);
+    content: "–";
     flex: 0 0 auto;
     color: var(--color-faint);
     font-family: var(--font-mono);
