@@ -43,10 +43,10 @@
   --shadow-pop: 0 2px 4px rgb(22 28 45 / 0.06), 0 16px 38px rgb(22 28 45 / 0.13);
   --shadow-object: var(--shadow-pop);
   --shadow-soft: var(--shadow-rest);
-  --font-sans: "Noto Sans KR", "Pretendard", "Geist Sans", system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", "Pretendard", "Geist Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-serif: "Spectral", Georgia, "Times New Roman", "AppleMyungjo", serif;
-  --font-kr: "Noto Sans KR", "Pretendard", "Geist Sans", system-ui, sans-serif;
+  --font-kr: "Pretendard Variable", "Pretendard", "Geist Sans", system-ui, sans-serif;
   --font-editorial: var(--font-serif);
   --content-width: 1120px;
   --prose-width: 720px;

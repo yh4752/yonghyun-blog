@@ -9,14 +9,11 @@ function revealHeading(heading: HTMLElement, delay: number) {
   while (walker.nextNode()) nodes.push(walker.currentNode);
 
   const words: HTMLElement[] = [];
-  const primary = heading.tagName === "H1";
   for (const node of nodes) {
     const text = node.textContent ?? "";
     if (!text.trim()) continue;
     const fragment = document.createDocumentFragment();
-    const parts = primary && /^[가-힣]{2,6}$/.test(text.trim())
-      ? Array.from(text)
-      : text.split(/(\s+)/);
+    const parts = text.split(/(\s+)/);
     for (const part of parts) {
       if (!part.trim()) {
         fragment.append(part);
@@ -30,11 +27,11 @@ function revealHeading(heading: HTMLElement, delay: number) {
     node.parentNode!.replaceChild(fragment, node);
   }
 
-  const step = Math.min(primary ? 125 : 85, (primary ? 580 : 320) / Math.max(1, words.length - 1));
+  const step = Math.min(125, 580 / Math.max(1, words.length - 1));
   return words.map((word, i) => {
     const animation = word.animate(
-      [{ opacity: 0, filter: primary ? "blur(10px)" : "blur(5px)" }, { opacity: 1, filter: "blur(0)" }],
-      { duration: primary ? 950 : 750, delay: delay + i * step, easing, fill: "backwards" },
+      [{ opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0)" }],
+      { duration: 950, delay: delay + i * step, easing, fill: "backwards" },
     );
     animation.onfinish = animation.oncancel = () => word.replaceWith(...word.childNodes);
     return animation;
@@ -42,11 +39,14 @@ function revealHeading(heading: HTMLElement, delay: number) {
 }
 
 function enter(target: HTMLElement, delay: number) {
-  const animations = target.matches("h1, h2, h3, .fname")
+  const isPost = target.matches(".post-card");
+  const animations = target.matches("h1")
     ? revealHeading(target, delay)
     : [target.animate(
-        [{ opacity: 0.1, translate: "0 16px" }, { opacity: 1, translate: "0 0" }],
-        { duration: 950, delay, easing, fill: "backwards" },
+        isPost
+          ? [{ opacity: 0.55 }, { opacity: 1 }]
+          : [{ opacity: 0.15, translate: "0 12px" }, { opacity: 1, translate: "0 0" }],
+        { duration: isPost ? 320 : 800, delay: isPost ? 0 : delay, easing, fill: "backwards" },
       )];
 
   const showNow = () => animations.forEach(animation => animation.cancel());
@@ -70,14 +70,11 @@ if (motion.matches && "IntersectionObserver" in window && "animate" in Element.p
   });
 
   const sections = [
-    "main h1:not(.prose h1)", "main h2", "main h3", ".fname",
-    ".intro .kicker", ".intro .support", ".intro .meta",
-    ".page-header > p", ".page-header > span", ".project-card", ".project-hero > span",
-    ".post-card", ".post-header > p", ".post-nav", ".related-posts",
-    ".about-shell .kicker", ".about-shell .lede", ".about-shell .prose > p",
-    ".about-shell .fact", ".about-shell .note p", ".about-shell .stack-card",
-    ".about-shell .project-folder", ".about-shell .contact-row",
+    ".home-hero h1", ".about-shell .hero h1",
+    ".project-card", ".about-shell .project-folder", ".post-card",
   ];
-  document.querySelectorAll(sections.join(",")).forEach(element => observer.observe(element));
+  document.querySelectorAll(sections.join(",")).forEach(element => {
+    if (!element.closest(".archive-window")) observer.observe(element);
+  });
   motion.addEventListener("change", () => observer.disconnect(), { once: true });
 }

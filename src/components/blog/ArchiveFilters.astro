@@ -1,0 +1,160 @@
+---
+import { postTypePages, type PostType } from "../../data/postTypes";
+import type { BlogPost } from "../../utils/posts";
+import PostCard from "./PostCard.astro";
+import PostList from "./PostList.astro";
+import PageHeader from "../layout/PageHeader.astro";
+import { site } from "../../data/site";
+
+type Props = { posts: BlogPost[]; active?: PostType };
+const { posts, active } = Astro.props;
+const filters = [
+  { type: undefined, path: "/blog", title: "블로그", heading: "블로그", label: "전체",
+    eyebrow: "Writing Archive", summary: "개발하면서 남긴 기록과 깊게 파고든 기술적 판단을 모았습니다.",
+    description: "공개된 개발 로그와 기술 딥다이브 글", count: posts.length },
+  ...postTypePages.map(page => ({
+    ...page,
+    label: page.type === "deep-dive" ? "딥다이브" : page.heading,
+    count: posts.filter(post => post.data.type === page.type).length,
+  })).filter(filter => filter.count || filter.type === active),
+];
+const page = filters.find(filter => filter.type === active)!;
+const visible = posts.filter(post => !active || post.data.type === active);
+---
+
+<PageHeader eyebrow={page.eyebrow} title={page.heading} description={page.summary} />
+<nav data-archive-filters data-order={JSON.stringify(posts.map(post => post.data.type))} aria-label="글 유형">
+  {filters.map(filter => (
+    <a href={filter.path + "/"} aria-current={filter === page ? "page" : undefined}
+       data-type={filter.type} data-title={filter.title + " | " + site.siteName}
+       data-heading={filter.heading} data-eyebrow={filter.eyebrow}
+       data-summary={filter.summary} data-description={filter.description}>
+      {filter.label}<span>{filter.count}</span>
+      {filter === page && <i aria-hidden="true" />}
+    </a>
+  ))}
+</nav>
+<div class="archive-window">
+  <PostList posts={visible} />
+</div>
+{active && (
+  <template id="archive-rest">
+    {posts.filter(post => post.data.type !== active).map(post => <PostCard post={post} />)}
+  </template>
+)}
+
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(18px, 3vw, 32px);
+    margin-top: 28px;
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+
+  a {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 13px 0;
+    border-bottom: 2px solid transparent;
+    color: var(--color-muted);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .35s;
+  }
+
+  span { font: 11px var(--font-mono) }
+  a:hover { color: var(--color-accent-strong) }
+  a[aria-current] {
+    color: var(--color-accent-strong);
+  }
+  i {
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: currentColor;
+    transform-origin: left;
+  }
+
+  :global(html:has([data-archive-filters])) { scrollbar-gutter: stable }
+  .archive-window { overflow: clip }
+
+  @media (max-width: 540px) {
+    :global(.page-header:has(~ [data-archive-filters]) > span) { min-height: 2lh }
+  }
+
+  @media (max-width: 640px) {
+    nav { margin-top: 16px; column-gap: 16px }
+    a { gap: 4px; font-size: 14px; padding: 11px 0 }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>("[data-archive-filters]")!;
+  const links = Array.from(nav.querySelectorAll("a"));
+  const list = document.querySelector<HTMLElement>(".archive-window .post-list");
+  const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+  const marker = nav.querySelector("i")!;
+  const options = { duration: 460, easing: "cubic-bezier(.22,.68,.25,1)" };
+
+  if (list) {
+    let current = links.findIndex(link => link.hasAttribute("aria-current"));
+    // Merge the server-rendered subset and inert cards in publication order once.
+    const visible = Array.from(list.children).values();
+    const rest = Array.from(document.querySelector<HTMLTemplateElement>("#archive-rest")?.content.children ?? []).values();
+    const initial = links[current].dataset.type;
+    const order: string[] = JSON.parse(nav.dataset.order!);
+    const cards = order.map(type => (!initial || initial === type ? visible : rest).next().value!);
+    let slide = motion.matches ? list.animate([{ opacity: .55 }, { opacity: 1 }], 320) : undefined;
+    let underline: Animation | undefined;
+
+    function select(index: number) {
+      if (index < 0 || index === current) return;
+      const link = links[index];
+      const data = link.dataset;
+      const direction = index > current ? 1 : -1;
+      const old = marker.getBoundingClientRect();
+      underline?.cancel();
+      slide?.cancel();
+      links[current].removeAttribute("aria-current");
+      current = index;
+      link.setAttribute("aria-current", "page");
+      link.append(marker);
+      list!.replaceChildren(...cards.filter((_, i) => !data.type || order[i] === data.type));
+
+      document.title = data.title!;
+      document.querySelector(".page-header p")!.textContent = data.eyebrow!;
+      document.querySelector(".page-header h1")!.textContent = data.heading!;
+      document.querySelector(".page-header > span")!.textContent = data.summary!;
+      document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content = data.description!;
+      const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!;
+      canonical.href = new URL(link.pathname.slice(0, -1), canonical.href).href;
+
+      if (!motion.matches) return;
+      const next = marker.getBoundingClientRect();
+      underline = marker.animate([
+        { transform: `translate(${old.x-next.x}px, ${old.y-next.y}px) scaleX(${old.width/next.width})` },
+        { transform: "none" },
+      ], options);
+      slide = list!.animate([
+        { transform: `translateX(${direction * Math.min(56, innerWidth * .08)}px)`, opacity: .58 },
+        { transform: "none", opacity: 1 },
+      ], options);
+    }
+
+    links.forEach((link, index) => link.addEventListener("click", event => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (index === current) return;
+      history.pushState(null, "", link.href);
+      select(index);
+    }));
+    window.addEventListener("popstate", () => {
+      select(links.findIndex(link => link.pathname === location.pathname.replace(/\/?$/, "/")));
+    });
+  }
+</script>

@@ -3,14 +3,16 @@
   max-width: var(--prose-width);
   min-width: 0;
   font-size: 17px;
-  line-height: 1.78;
+  line-height: 1.82;
+  word-break: keep-all;
   overflow-wrap: break-word;
 }
 
 .prose h1,
 .prose h2,
 .prose h3 {
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 

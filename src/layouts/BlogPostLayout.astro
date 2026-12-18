@@ -65,9 +65,12 @@ const jsonLd = {
       </div>
     </header>
 
-    <div class="mobile-toc">
-      <TableOfContents headings={headings} />
-    </div>
+    {headings.some(({ depth }) => depth === 2 || depth === 3) && (
+      <details class="mobile-toc" data-pagefind-ignore>
+        <summary>목차</summary>
+        <TableOfContents headings={headings} compact />
+      </details>
+    )}
 
     <div class="post-grid">
       <div class="prose">
@@ -138,16 +141,18 @@ const jsonLd = {
 
   .post-header h1 {
     margin: 0;
-    font-size: clamp(34px, 5vw, 58px);
-    line-height: 1.12;
-    letter-spacing: 0;
+    font-size: clamp(28px, 4vw, 46px);
+    font-weight: 600;
+    line-height: 1.29;
+    letter-spacing: -.035em;
     text-wrap: balance;
   }
 
   .post-header p {
     margin: 0;
     color: var(--color-muted);
-    font-size: 18px;
+    font-size: clamp(16px, 1.6vw, 18px);
+    word-break: keep-all;
     line-height: 1.7;
   }
 
@@ -211,7 +216,16 @@ const jsonLd = {
 
   .mobile-toc {
     display: none;
-    margin-top: 28px;
+    margin-top: 22px;
+    border-block: 1px solid var(--color-border-strong);
+  }
+
+  .mobile-toc summary {
+    cursor: pointer;
+    padding: 14px 0;
+    color: var(--color-accent);
+    font-size: 14px;
+    font-weight: 600;
   }
 
   .post-nav {
@@ -241,8 +255,10 @@ const jsonLd = {
   }
 
   @media (max-width: 900px) {
+    .post-shell { padding-top: 30px }
     .post-grid {
-      grid-template-columns: 1fr;
+      margin-top: 24px;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0;
     }
 

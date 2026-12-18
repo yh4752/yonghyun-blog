@@ -332,37 +332,26 @@ const contactLinks = [
     overflow-wrap: anywhere;
   }
 
-  .crumb,
   .kicker,
-  .idx,
-  .meta,
   .fact span,
   .note-meta,
-  .stack-card-head span,
   .contact-row span,
   .about-footer {
     color: var(--color-muted);
     font: 400 12px/1.65 var(--font-mono);
   }
 
-  .crumb {
-    display: flex;
-    gap: 9px;
-    padding-top: 26px;
-  }
-
-  .cur { color: var(--color-text) }
-  .slash { color: var(--color-faint) }
+  .crumb { display: none }
 
   .hero {
-    padding: clamp(44px, 6vw, 84px) 0;
+    padding: clamp(40px, 5vw, 70px) 0;
   }
 
   .kicker {
     margin: 0 0 18px;
   }
 
-  .kicker span { font-family: var(--font-kr) }
+  .kicker span { display: none }
 
   .hero h1 {
     margin: 0;
@@ -385,7 +374,7 @@ const contactLinks = [
     display: grid;
     grid-template-columns: 24% minmax(0, 1fr);
     column-gap: 4%;
-    padding: 56px 0;
+    padding: 46px 0;
     border-top: 1px solid var(--rule);
   }
 
@@ -398,14 +387,13 @@ const contactLinks = [
   .sec > :not(.sec-head) { grid-column: 2 }
 
   .sec-head h2 {
-    margin: 6px 0 4px;
-    font: 600 26px/1.25 var(--font-serif);
+    margin: 0;
+    font: 600 25px/1.25 var(--font-serif);
     letter-spacing: -.025em;
   }
 
-  .idx, .note-meta strong, .stack-card .key, .contact-row span { color: var(--color-accent) }
-  .idx { font-size: 11px }
-  .meta { font-style: italic }
+  .note-meta strong, .stack-card .key, .contact-row span { color: var(--color-accent) }
+  .idx, .meta, .stack-card-head span { display: none }
 
   .prose p,
   .note p:not(.note-meta) {
@@ -441,7 +429,7 @@ const contactLinks = [
   }
 
   .note + .note {
-    margin-top: 38px;
+    margin-top: 30px;
   }
 
   .note-meta {
@@ -468,9 +456,9 @@ const contactLinks = [
   }
 
   .stack-card + .stack-card {
-    margin-top: 18px;
+    margin-top: 12px;
     border-top: 1px solid var(--color-border);
-    padding-top: 18px;
+    padding-top: 12px;
   }
 
   .stack-card h3 {
@@ -478,7 +466,6 @@ const contactLinks = [
     font: 600 17px/1.45 var(--font-serif);
   }
 
-  .stack-card-head span { font-size: 11px }
 
   .stack-card ul {
     margin: 0;
@@ -504,11 +491,7 @@ const contactLinks = [
     line-height: 1.8;
   }
 
-  .stack-note span {
-    vertical-align: middle;
-    margin-right: 6px;
-    font-size: 7px;
-  }
+  .stack-note span { display: none }
 
   .projects {
     display: flex;
@@ -684,7 +667,7 @@ const contactLinks = [
       margin-bottom: 22px;
     }
     .sec-head h2 { font-size: 23px; margin: 0 }
-    .meta { margin-left: auto; font-size: 11px }
+
     .hero h1 { font-size: clamp(18px, 5.8vw, 32px) }
     .lede { margin-top: 18px; font-size: 15px }
     .prose p, .note p:not(.note-meta) { font-size: 15px }
@@ -695,7 +678,7 @@ const contactLinks = [
     .about-shell, .about-footer { padding-inline: 6px }
     .fact { grid-template-columns: 66px minmax(0, 1fr) }
     .stack-card { grid-template-columns: 1fr; gap: 6px }
-    .stack-card-head { display: flex; gap: 12px; align-items: baseline }
+
     .stack-card ul { line-height: 1.8 }
     .project-folder { padding: 20px }
     .contact-row { grid-template-columns: 1fr auto; gap: 4px }

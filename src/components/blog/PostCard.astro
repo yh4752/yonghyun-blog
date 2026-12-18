@@ -63,9 +63,10 @@ const { post } = Astro.props;
 
   .post-card h2 {
     margin: 0;
-    font-size: clamp(20px, 2vw, 26px);
+    font-size: clamp(19px, 2vw, 24px);
+    font-weight: 600;
     line-height: 1.35;
-    letter-spacing: 0;
+    letter-spacing: -.025em;
     overflow-wrap: anywhere;
   }
 
@@ -80,6 +81,8 @@ const { post } = Astro.props;
 
   .post-card p {
     max-width: 760px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     margin: 7px 0 0;
     color: var(--color-muted);
     line-height: 1.7;
@@ -127,7 +130,7 @@ const { post } = Astro.props;
     .post-card {
       grid-template-columns: 1fr;
       gap: 10px;
-      padding: 18px 4px;
+      padding: 22px 0;
     }
 
     .date-column {
