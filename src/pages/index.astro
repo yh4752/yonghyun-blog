@@ -71,7 +71,7 @@ const posts = await getPublishedPosts();
 
   .kicker {
     margin: 0 0 22px;
-    color: var(--color-muted);
+    color: var(--color-accent);
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 500;
@@ -86,7 +86,7 @@ const posts = await getPublishedPosts();
   .intro h1 {
     margin: 0;
     max-width: 18em;
-    color: var(--color-text);
+    color: var(--color-heading);
     font-family: var(--font-kr);
     font-size: 33px;
     font-weight: 600;
@@ -141,10 +141,6 @@ const posts = await getPublishedPosts();
       min-height: auto;
       padding: 30px 0;
     }
-
-    .intro h1 {
-      max-width: 18ch;
-    }
   }
 
   @media (max-width: 860px) {
@@ -159,7 +155,7 @@ const posts = await getPublishedPosts();
     }
 
     .intro h1 {
-      font-size: 25px;
+      font-size: clamp(19px, 6vw, 25px);
       line-height: 1.48;
     }
 

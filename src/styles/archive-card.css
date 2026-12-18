@@ -1,0 +1,53 @@
+[data-archive-card] {
+  --folder-tint: color-mix(in srgb, var(--color-bg) 70%, var(--color-border-strong));
+  --folder-accent: var(--color-accent);
+  --folder-face: color-mix(in srgb, var(--color-surface) 42%, var(--folder-tint));
+  --folder-edge: color-mix(in srgb, var(--color-border-strong) 65%, var(--folder-tint));
+  --folder-secondary: color-mix(in srgb, var(--color-text) 68%, var(--folder-face));
+  --folder-motion: 0.68s cubic-bezier(0.33, 0, 0.2, 1);
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--folder-edge);
+  border-radius: var(--radius-object);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--color-surface) 70%, var(--color-bg)), color-mix(in srgb, var(--folder-face) 78%, transparent));
+  box-shadow: var(--shadow-rest);
+  color: var(--color-text);
+  transition: border-color var(--folder-motion), box-shadow var(--folder-motion), transform var(--folder-motion);
+}
+
+[data-archive-card="blog"] {
+  --folder-tint: color-mix(in srgb, var(--color-bg) 65%, var(--color-border));
+}
+
+[data-archive-card]::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 22px;
+  width: clamp(80px, 24%, 126px);
+  height: 13px;
+  border: 1px solid var(--folder-edge);
+  border-bottom: 0;
+  border-radius: 8px 12px 0 0;
+  background: var(--folder-tint);
+  transition: border-color var(--folder-motion);
+}
+
+[data-archive-card]:is(:hover, :focus-within),
+[data-archive-card]:is(:hover, :focus-within)::before {
+  border-color: color-mix(in srgb, var(--folder-accent) 14%, var(--folder-edge));
+}
+
+[data-archive-card]:is(:hover, :focus-within) {
+  box-shadow: var(--shadow-pop);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-archive-card]:is(:hover, :focus-within) {
+    transform: translateY(-4px) rotate(var(--folder-tilt, 0deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-archive-card] { --folder-motion: 0s }
+}

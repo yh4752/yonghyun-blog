@@ -267,7 +267,7 @@ const contactLinks = [
       <div class="projects">
         {
           projects.map((project) => (
-            <a class="project-folder" href={project.href} aria-label={project.linkLabel}>
+            <a class="project-folder" data-archive-card="projects" href={project.href} aria-label={project.linkLabel}>
               <div class="project-top">
                 <span>{project.cap}</span>
                 <em class={project.statusTone}>{project.status}</em>
@@ -322,299 +322,205 @@ const contactLinks = [
 </BaseLayout>
 
 <style>
-  .about-shell {
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 0 24px;
+  .about-shell,
+  .about-footer {
+    --rule: var(--color-border-strong);
+    max-width: 960px;
+    margin-inline: auto;
+    padding-inline: 24px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .crumb,
+  .kicker,
+  .idx,
+  .meta,
+  .fact span,
+  .note-meta,
+  .stack-card-head span,
+  .contact-row span,
+  .about-footer {
+    color: var(--color-muted);
+    font: 400 12px/1.65 var(--font-mono);
   }
 
   .crumb {
     display: flex;
-    gap: 8px;
-    align-items: center;
-    padding-top: 20px;
-    color: var(--color-faint);
-    font-family: var(--font-mono);
-    font-size: 11px;
+    gap: 9px;
+    padding-top: 26px;
   }
 
-  .crumb .seg {
-    color: var(--color-muted);
-  }
-
-  .crumb .cur {
-    color: var(--color-text);
-  }
+  .cur { color: var(--color-text) }
+  .slash { color: var(--color-faint) }
 
   .hero {
-    padding: 46px 0 18px;
-  }
-
-  .kicker,
-  .meta,
-  .idx,
-  .fact span,
-  .note-meta,
-  .stack-card-head span,
-  .project-top span,
-  .project-folder li,
-  .go,
-  .contact-row span,
-  .about-footer {
-    font-family: var(--font-mono);
-    letter-spacing: 0;
+    padding: clamp(44px, 6vw, 84px) 0;
   }
 
   .kicker {
-    margin: 0 0 24px;
-    color: var(--color-muted);
-    font-size: 11px;
-    font-weight: 500;
-    text-transform: uppercase;
+    margin: 0 0 18px;
   }
 
-  .kicker span {
-    color: var(--color-faint);
-  }
+  .kicker span { font-family: var(--font-kr) }
 
   .hero h1 {
-    max-width: 680px;
     margin: 0;
-    color: var(--color-text);
-    font-family: var(--font-kr);
-    font-size: 46px;
-    font-weight: 600;
-    letter-spacing: 0;
-    line-height: 1.36;
-    word-break: keep-all;
+    font: 600 clamp(32px, 4.1vw, 46px)/1.4 var(--font-kr);
+    letter-spacing: -.04em;
   }
 
   .hero h1 span {
-    color: var(--color-accent-strong);
+    color: var(--color-accent);
   }
 
   .lede {
-    max-width: 580px;
-    margin: 26px 0 0;
+    max-width: 39em;
+    margin: 24px 0 0;
     color: var(--color-muted);
-    font-family: var(--font-kr);
-    font-size: 17px;
-    line-height: 1.82;
-    word-break: keep-all;
+    font: 400 17px/1.85 var(--font-kr);
   }
 
   .sec {
-    border-top: 1px solid var(--color-border);
-    padding: 54px 0;
+    display: grid;
+    grid-template-columns: 24% minmax(0, 1fr);
+    column-gap: 4%;
+    padding: 56px 0;
+    border-top: 1px solid var(--rule);
   }
 
   .sec-head {
-    display: flex;
-    gap: 14px;
-    align-items: baseline;
-    margin-bottom: 30px;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
   }
 
-  .idx {
-    color: var(--color-faint);
-    font-size: 12px;
-  }
+  .sec > :not(.sec-head) { grid-column: 2 }
 
   .sec-head h2 {
+    margin: 6px 0 4px;
+    font: 600 26px/1.25 var(--font-serif);
+    letter-spacing: -.025em;
+  }
+
+  .idx, .note-meta strong, .stack-card .key, .contact-row span { color: var(--color-accent) }
+  .idx { font-size: 11px }
+  .meta { font-style: italic }
+
+  .prose p,
+  .note p:not(.note-meta) {
     margin: 0;
     color: var(--color-text);
-    font-family: var(--font-serif);
-    font-size: 21px;
-    font-weight: 600;
-    letter-spacing: 0;
+    font: 400 15.5px/1.9 var(--font-kr);
+    letter-spacing: -.01em;
   }
 
-  .meta {
-    margin-left: auto;
-    color: var(--color-faint);
-    font-size: 10.5px;
-    text-transform: uppercase;
-  }
-
-  .prose p {
-    max-width: 660px;
-    margin: 0 0 16px;
-    color: var(--color-muted);
-    font-family: var(--font-kr);
-    font-size: 15.5px;
-    line-height: 1.85;
-    word-break: keep-all;
-  }
-
-  .prose p:last-child {
-    margin-bottom: 0;
-  }
-
-  .prose strong {
-    color: var(--color-text);
-    font-weight: 500;
-  }
+  .prose p + p { margin-top: 18px }
+  .prose strong { font-weight: 600; color: var(--color-heading) }
 
   .facts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    overflow: hidden;
-    margin-top: 30px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-object);
-    background: var(--color-border);
-    box-shadow: 0 1px 2px rgb(22 28 45 / 0.05);
+    gap: 12px;
+    margin-top: 28px;
+    border-top: 1px solid var(--color-border);
+    padding-top: 24px;
   }
 
-  .fact {
-    min-width: 0;
-    background: var(--color-surface);
-    padding: 16px 18px;
-  }
-
-  .fact span {
-    color: var(--color-muted);
-    font-size: 10px;
-    text-transform: uppercase;
+  .fact,
+  .contact-row {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 12px;
   }
 
   .fact p {
-    margin: 7px 0 0;
+    margin: 0;
     color: var(--color-text);
-    font-family: var(--font-kr);
-    font-size: 13.5px;
-    line-height: 1.5;
-    word-break: keep-all;
+    font: 400 14px/1.75 var(--font-kr);
   }
 
-  .notes,
-  .projects {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .note {
-    position: relative;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-object);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-rest);
-    padding: 22px 24px 22px 26px;
-    transition:
-      border-color 0.22s,
-      box-shadow 0.26s cubic-bezier(0.2, 0.7, 0.3, 1),
-      transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
-  }
-
-  .note::after {
-    position: absolute;
-    top: 18px;
-    bottom: 18px;
-    left: 0;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--color-accent);
-    content: "";
-    opacity: 0.55;
-  }
-
-  .note:hover {
-    border-color: var(--color-border-strong);
-    box-shadow: var(--shadow-pop);
-    transform: translateY(-2px);
+  .note + .note {
+    margin-top: 38px;
   }
 
   .note-meta {
-    display: flex;
-    gap: 9px;
-    align-items: center;
     margin: 0;
-    color: var(--color-muted);
-    font-size: 10.5px;
-    text-transform: uppercase;
+    font-size: 11px;
   }
 
-  .note-meta strong {
-    color: var(--color-accent-strong);
-    font-weight: 600;
-  }
-
+  .note-meta strong { font-weight: 500 }
   .note h3 {
-    margin: 11px 0 9px;
-    color: var(--color-text);
-    font-family: var(--font-kr);
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: 0;
-    line-height: 1.45;
-    word-break: keep-all;
-  }
-
-  .note p:not(.note-meta) {
-    max-width: 720px;
-    margin: 0;
-    color: var(--color-muted);
-    font-family: var(--font-kr);
-    font-size: 14px;
-    line-height: 1.78;
-    word-break: keep-all;
+    margin: 8px 0 10px;
+    font: 600 18px/1.5 var(--font-kr);
+    letter-spacing: -.02em;
   }
 
   .note code {
-    border-radius: 5px;
-    background: var(--color-accent-soft);
+    font: 500 .92em var(--font-mono);
     color: var(--color-accent-strong);
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    padding: 1px 6px;
-  }
-
-  .stack {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
   }
 
   .stack-card {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-object);
-    background: var(--color-surface);
-    box-shadow: 0 1px 2px rgb(22 28 45 / 0.05);
-    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: 31% minmax(0, 1fr);
+    gap: 20px;
   }
 
-  .stack-card.wide {
-    grid-column: 1 / -1;
-  }
-
-  .stack-card-head {
-    display: flex;
-    gap: 10px;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 13px;
-    border-bottom: 1px solid var(--color-border);
-    padding-bottom: 13px;
+  .stack-card + .stack-card {
+    margin-top: 18px;
+    border-top: 1px solid var(--color-border);
+    padding-top: 18px;
   }
 
   .stack-card h3 {
     margin: 0;
-    color: var(--color-text);
-    font-family: var(--font-serif);
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0;
+    font: 600 17px/1.45 var(--font-serif);
   }
 
-  .stack-card-head span {
+  .stack-card-head span { font-size: 11px }
+
+  .stack-card ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-muted);
+    font: 400 14px/1.95 var(--font-sans);
+  }
+
+  .stack-card li { display: inline-block }
+  .stack-card li:not(:last-child)::after {
+    content: "·";
+    margin: 0 .55em;
     color: var(--color-faint);
-    font-size: 10px;
-    text-transform: uppercase;
   }
 
-  .stack-card ul,
+  .stack-card .key { font-weight: 500 }
+
+  .stack-note {
+    margin: 26px 0 0;
+    font-size: 12px;
+    color: var(--color-muted);
+    line-height: 1.8;
+  }
+
+  .stack-note span {
+    vertical-align: middle;
+    margin-right: 6px;
+    font-size: 7px;
+  }
+
+  .projects {
+    display: flex;
+    flex-direction: column;
+    margin-top: 12px;
+    gap: 30px;
+  }
+
+  .project-top span, .project-folder li, .go {
+    font-family: var(--font-mono);
+  }
+
   .project-folder ul {
     display: flex;
     flex-wrap: wrap;
@@ -624,7 +530,6 @@ const contactLinks = [
     list-style: none;
   }
 
-  .stack-card li,
   .project-folder li {
     border: 1px solid var(--color-border);
     border-radius: 7px;
@@ -635,67 +540,14 @@ const contactLinks = [
     padding: 4px 9px;
   }
 
-  .stack-card li.key {
-    border-color: var(--color-accent);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-strong);
-  }
-
-  .stack-note {
-    display: flex;
-    gap: 8px;
-    margin: 16px 0 0;
-    color: var(--color-faint);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.6;
-  }
-
-  .stack-note span {
-    color: var(--color-accent);
-  }
-
   .project-folder {
-    position: relative;
     display: block;
-    overflow: visible;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-object);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-rest);
     padding: 24px 26px;
     text-decoration: none;
-    transition:
-      border-color 0.22s,
-      box-shadow 0.26s cubic-bezier(0.2, 0.7, 0.3, 1),
-      transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 
-  .project-folder::before {
-    position: absolute;
-    top: -9px;
-    left: 26px;
-    width: 78px;
-    height: 11px;
-    border: 1px solid var(--color-border);
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
-    background: var(--color-surface);
-    content: "";
-    transition: border-color 0.22s;
-  }
-
-  .project-folder:hover,
-  .project-folder:focus-visible {
-    border-color: var(--color-border-strong);
-    box-shadow: var(--shadow-pop);
+  .project-folder:hover {
     color: inherit;
-    transform: translateY(-3px);
-  }
-
-  .project-folder:hover::before,
-  .project-folder:focus-visible::before {
-    border-color: var(--color-border-strong);
   }
 
   .project-top {
@@ -730,23 +582,19 @@ const contactLinks = [
   }
 
   .project-top em.progress {
-    border-color: #e59700;
-    background: rgb(229 151 0 / 0.12);
-    color: #9a5c00;
-  }
-
-  [data-theme="dark"] .project-top em.progress {
-    color: #f0b650;
+    border-color: var(--color-border-strong);
+    background: var(--color-inset);
+    color: var(--folder-secondary);
   }
 
   .project-folder h3 {
     margin: 12px 0 0;
-    color: var(--color-text);
+    color: var(--color-heading);
     font-family: var(--font-serif);
     font-size: 23px;
     font-weight: 600;
     letter-spacing: 0;
-    transition: color 0.18s;
+    transition: color var(--folder-motion);
   }
 
   .project-folder:hover h3,
@@ -775,7 +623,7 @@ const contactLinks = [
     margin-top: 16px;
     color: var(--color-faint);
     font-size: 11px;
-    transition: color 0.18s;
+    transition: color var(--folder-motion);
   }
 
   .project-folder:hover .go,
@@ -783,176 +631,76 @@ const contactLinks = [
     color: var(--color-accent);
   }
 
-  .go span,
-  .contact-row em {
-    transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+  .go span {
+    transition: transform var(--folder-motion);
   }
 
   .project-folder:hover .go span,
-  .project-folder:focus-visible .go span,
-  .contact-row:hover em,
-  .contact-row:focus-visible em {
+  .project-folder:focus-visible .go span {
     transform: translateX(3px);
   }
 
-  .contact-rows {
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-object);
-    background: var(--color-surface);
-    box-shadow: 0 1px 2px rgb(22 28 45 / 0.05);
-  }
-
   .contact-row {
-    display: flex;
-    gap: 18px;
-    align-items: center;
-    border-top: 1px solid var(--color-border);
-    padding: 17px 22px;
+    grid-template-columns: 90px minmax(0, 1fr) auto;
+    padding: 14px 0;
     text-decoration: none;
-    transition: background 0.15s;
+    transition: color .5s ease;
   }
 
-  .contact-row:first-child {
-    border-top: 0;
-  }
-
-  .contact-row:hover,
-  .contact-row:focus-visible {
-    background: var(--color-inset);
-    color: inherit;
-  }
-
-  .contact-row span {
-    flex: 0 0 84px;
-    color: var(--color-muted);
-    font-size: 11px;
-    text-transform: uppercase;
-  }
-
-  .contact-row strong {
-    min-width: 0;
-    flex: 1 1 auto;
-    overflow-wrap: anywhere;
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .contact-row:hover strong,
-  .contact-row:focus-visible strong {
-    color: var(--color-accent-strong);
-  }
-
+  .contact-row + .contact-row { border-top: 1px solid var(--color-border) }
+  .contact-row strong { font: 400 15px/1.6 var(--font-sans) }
   .contact-row em {
-    color: var(--color-faint);
-    font-family: var(--font-mono);
-    font-style: normal;
+    color: var(--color-muted);
+    font: 14px var(--font-mono);
+    transition: transform .6s ease;
   }
+  .contact-row:is(:hover, :focus-visible) em { transform: translateX(3px) }
 
-  .contact-row:hover em,
-  .contact-row:focus-visible em {
-    color: var(--color-accent);
-  }
-
-  .about-footer {
-    margin-top: 30px;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .about-footer > div {
-    display: flex;
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 24px 24px 40px;
-    gap: 16px;
-    align-items: center;
-    justify-content: space-between;
-    color: var(--color-faint);
-    font-size: 11px;
-  }
-
+  .about-footer > div,
   .about-footer nav {
     display: flex;
     gap: 18px;
+    flex-wrap: wrap;
   }
 
-  .about-footer a {
-    text-decoration: none;
+  .about-footer > div {
+    border-top: 1px solid var(--rule);
+    justify-content: space-between;
+    padding: 28px 0 46px;
   }
 
-  @media (max-width: 720px) {
-    .about-shell {
-      padding: 0 22px;
-    }
+  .about-footer a { text-decoration: none }
 
-    .hero {
-      padding: 34px 0 12px;
-    }
-
-    .hero h1 {
-      font-size: 34px;
-    }
-
-    .lede,
-    .prose p {
-      font-size: 15px;
-    }
-
+  @media (max-width: 760px) {
+    .about-shell, .about-footer { padding-inline: 12px }
     .sec {
-      padding: 42px 0;
+      display: block;
+      padding: 38px 0;
     }
-
-    .facts,
-    .stack {
-      grid-template-columns: 1fr;
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 22px;
     }
-
-    .stack-card.wide {
-      grid-column: auto;
-    }
+    .sec-head h2 { font-size: 23px; margin: 0 }
+    .meta { margin-left: auto; font-size: 11px }
+    .hero h1 { font-size: clamp(18px, 5.8vw, 32px) }
+    .lede { margin-top: 18px; font-size: 15px }
+    .prose p, .note p:not(.note-meta) { font-size: 15px }
+    .projects { margin-top: 36px }
   }
 
   @media (max-width: 520px) {
-    .about-shell {
-      padding: 0 18px;
-    }
-
-    .hero h1 {
-      font-size: 29px;
-      line-height: 1.42;
-    }
-
-    .sec-head {
-      flex-wrap: wrap;
-      gap: 8px 12px;
-    }
-
-    .meta {
-      width: 100%;
-      margin-left: 0;
-    }
-
-    .note,
-    .project-folder {
-      padding: 20px;
-    }
-
-    .contact-row {
-      flex-wrap: wrap;
-      gap: 6px 18px;
-    }
-
-    .contact-row span {
-      flex-basis: auto;
-    }
-
-    .about-footer > div {
-      align-items: flex-start;
-      flex-direction: column;
-      padding-right: 18px;
-      padding-left: 18px;
-    }
+    .about-shell, .about-footer { padding-inline: 6px }
+    .fact { grid-template-columns: 66px minmax(0, 1fr) }
+    .stack-card { grid-template-columns: 1fr; gap: 6px }
+    .stack-card-head { display: flex; gap: 12px; align-items: baseline }
+    .stack-card ul { line-height: 1.8 }
+    .project-folder { padding: 20px }
+    .contact-row { grid-template-columns: 1fr auto; gap: 4px }
+    .contact-row strong { grid-row: 2; font-size: 14px }
+    .contact-row em { grid-column: 2; grid-row: 2 }
+    .about-footer { font-size: 11px }
   }
 </style>
