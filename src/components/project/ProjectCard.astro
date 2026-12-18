@@ -14,7 +14,7 @@ const statusLabel = {
 }[project.status];
 ---
 
-<article class="project-card">
+<article class="project-card" data-archive-card="projects">
   <span class="folder-label">Project</span>
   <div class="project-top">
     <h2><a href={`/projects/${project.slug}`}>{project.name}</a></h2>
@@ -32,41 +32,21 @@ const statusLabel = {
 
 <style>
   .project-card {
-    position: relative;
     display: grid;
-    gap: 12px;
-    padding: 24px;
-    border: 1px solid var(--color-border);
-    border-radius: 7px;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-soft);
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 14px;
+    padding: 26px 22px 22px;
+    backdrop-filter: blur(14px);
   }
 
   .project-card::before {
-    content: "";
-    position: absolute;
-    top: -8px;
-    left: 22px;
     width: 92px;
-    height: 10px;
-    border: 1px solid var(--color-border);
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
-    background: var(--color-surface);
-  }
-
-  .project-card:hover,
-  .project-card:focus-within {
-    border-color: var(--color-accent);
-    box-shadow: var(--shadow-object);
-    transform: translateY(-2px);
   }
 
   .folder-label {
     position: absolute;
-    top: -7px;
-    left: 30px;
+    top: -11px;
+    left: 38px;
     color: var(--color-accent-strong);
     font-family: var(--font-mono);
     font-size: 10px;
@@ -76,29 +56,33 @@ const statusLabel = {
 
   .project-top {
     display: flex;
-    gap: 16px;
+    gap: 8px 16px;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
   }
 
   .project-card p,
-  .project-card > span {
+  .project-card > span:not(.folder-label) {
     margin: 0;
-    color: var(--color-muted);
+    color: var(--folder-secondary);
+    line-height: 1.65;
   }
 
   .project-card h2 {
     margin: 0;
-    font-size: 24px;
+    font: 600 24px var(--font-serif);
+    overflow-wrap: anywhere;
     line-height: 1.25;
     letter-spacing: 0;
   }
 
   .project-card h2 a {
     text-decoration: none;
+    transition: color var(--folder-motion);
   }
 
-  .project-card h2 a:hover {
+  .project-card:is(:hover, :focus-within) h2 a {
     color: var(--color-accent-strong);
   }
 
@@ -148,10 +132,11 @@ const statusLabel = {
   .project-footer {
     display: flex;
     gap: 12px;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     margin-top: 6px;
-    color: var(--color-faint);
+    color: var(--folder-secondary);
     font-family: var(--font-mono);
     font-size: 12px;
   }
@@ -159,6 +144,7 @@ const statusLabel = {
   .project-footer a {
     color: var(--color-accent-strong);
     text-decoration: none;
+    transition: color var(--folder-motion);
   }
 
   @media (max-width: 560px) {

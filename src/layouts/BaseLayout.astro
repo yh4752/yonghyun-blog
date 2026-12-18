@@ -74,5 +74,8 @@ const serializedJsonLd = Astro.props.jsonLd ? JSON.stringify(Astro.props.jsonLd)
       <slot />
     </main>
     {!Astro.props.hideFooter && <Footer />}
+    <script>
+      import "../scripts/entrances";
+    </script>
   </body>
 </html>

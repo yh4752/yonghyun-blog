@@ -22,7 +22,7 @@ const projectStatusLabels: Record<Project["status"], string> = {
 ---
 
 <section class="archive-board" aria-label="Archive quick access">
-  <article class="fold">
+  <article class="fold" data-archive-card="projects">
     <a class="fhead" href="/projects" aria-label={`Projects folder, ${projectCount} items`}>
       <span>
         <span class="fcap">Folder · {projectCount} {projectCount === 1 ? "item" : "items"}</span>
@@ -50,7 +50,7 @@ const projectStatusLabels: Record<Project["status"], string> = {
     </div>
   </article>
 
-  <article class="fold">
+  <article class="fold" data-archive-card="blog">
     <a class="fhead" href="/blog" aria-label={`Blog folder, ${postCount} notes and logs`}>
       <span>
         <span class="fcap">Folder · {postCount} notes &amp; logs</span>
@@ -84,51 +84,25 @@ const projectStatusLabels: Record<Project["status"], string> = {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 28px;
     width: 100%;
     min-width: 0;
   }
 
   .fold {
-    position: relative;
-    display: block;
+    --folder-tilt: -0.45deg;
     min-width: 0;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-object);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-rest);
-    color: var(--color-text);
-    transition: border-color 0.22s ease, box-shadow 0.26s cubic-bezier(0.2, 0.7, 0.3, 1), transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
+    backdrop-filter: blur(14px);
+    animation: folder-arrive 0.95s cubic-bezier(0.33, 0, 0.2, 1) backwards;
   }
 
-  .fold::before {
-    content: "";
-    position: absolute;
-    top: -9px;
-    left: 24px;
-    width: 80px;
-    height: 11px;
-    border: 1px solid var(--color-border);
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
-    background: var(--color-surface);
-    transition: border-color 0.22s ease;
-  }
-
-  .fold:hover,
-  .fold:focus-within {
-    border-color: var(--color-border-strong);
-    box-shadow: var(--shadow-pop);
-    transform: translateY(-3px);
-  }
-
-  .fold:hover::before,
-  .fold:focus-within::before {
-    border-color: var(--color-border-strong);
+  .fold[data-archive-card="blog"] {
+    --folder-tilt: 0.45deg;
+    animation-delay: 0.16s;
   }
 
   .fold:focus-within {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--folder-accent);
     outline-offset: 3px;
   }
 
@@ -148,7 +122,7 @@ const projectStatusLabels: Record<Project["status"], string> = {
 
   .fcap {
     display: block;
-    color: var(--color-muted);
+    color: var(--folder-secondary);
     font-family: var(--font-mono);
     font-size: 10.5px;
     letter-spacing: 0.13em;
@@ -158,13 +132,13 @@ const projectStatusLabels: Record<Project["status"], string> = {
   .fname {
     display: block;
     margin-top: 5px;
-    color: var(--color-text);
+    color: var(--color-heading);
     font-family: var(--font-serif);
     font-size: 24px;
     font-weight: 600;
     letter-spacing: -0.005em;
     line-height: 1.18;
-    transition: color 0.18s ease;
+    transition: color var(--folder-motion);
   }
 
   .fgo {
@@ -172,26 +146,26 @@ const projectStatusLabels: Record<Project["status"], string> = {
     flex: 0 0 auto;
     gap: 6px;
     align-items: center;
-    color: var(--color-faint);
+    color: var(--folder-secondary);
     font-family: var(--font-mono);
     font-size: 11px;
-    transition: color 0.18s ease;
+    transition: color var(--folder-motion);
     white-space: nowrap;
   }
 
   .arrow {
-    color: var(--color-accent);
-    transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+    color: var(--folder-accent);
+    transition: transform var(--folder-motion);
   }
 
   .fold:hover .fname,
   .fold:focus-within .fname {
-    color: var(--color-accent-strong);
+    color: var(--folder-accent);
   }
 
   .fold:hover .fgo,
   .fold:focus-within .fgo {
-    color: var(--color-accent);
+    color: var(--folder-accent);
   }
 
   .fold:hover .arrow,
@@ -200,29 +174,39 @@ const projectStatusLabels: Record<Project["status"], string> = {
   }
 
   .drawer {
-    max-height: 0;
+    display: grid;
+    grid-template-rows: 0fr;
     overflow: hidden;
     border-radius: 0 0 calc(var(--radius-object) - 1px) calc(var(--radius-object) - 1px);
-    background: var(--color-inset);
+    background: color-mix(in srgb, var(--color-inset) 76%, var(--folder-tint));
     opacity: 0;
-    transition: max-height 0.34s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.28s ease;
+    transition: grid-template-rows var(--folder-motion), opacity var(--folder-motion);
   }
 
   .fold:hover .drawer,
   .fold:focus-within .drawer {
-    max-height: 300px;
+    grid-template-rows: 1fr;
     opacity: 1;
   }
 
   .drawer-in {
-    padding: 13px 14px 12px;
-    border-top: 1px solid var(--color-border);
+    min-height: 0;
+    overflow: hidden;
+    padding: 0 14px;
+    transform: translateY(7px);
+    transition: transform var(--folder-motion);
+  }
+
+  .fold:hover .drawer-in,
+  .fold:focus-within .drawer-in {
+    transform: translateY(0);
   }
 
   .prev-head {
     margin: 0;
-    padding: 2px 10px 8px;
-    color: var(--color-faint);
+    border-top: 1px solid var(--color-border);
+    padding: 15px 10px 8px;
+    color: var(--folder-secondary);
     font-family: var(--font-mono);
     font-size: 9.5px;
     letter-spacing: 0.14em;
@@ -235,21 +219,25 @@ const projectStatusLabels: Record<Project["status"], string> = {
     align-items: baseline;
     padding: 7px 10px;
     border-radius: 7px;
-    color: var(--color-muted);
+    color: var(--folder-secondary);
     text-decoration: none;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background 0.4s ease, color 0.4s ease;
+  }
+
+  .drawer-in > :last-child {
+    margin-bottom: 12px;
   }
 
   .prevrow:hover,
   .prevrow:focus-visible {
-    background: var(--color-accent-soft);
+    background: color-mix(in srgb, var(--folder-tint) 75%, var(--color-surface));
     color: var(--color-text);
   }
 
   .pd {
     flex: 0 0 auto;
     width: 46px;
-    color: var(--color-faint);
+    color: var(--folder-secondary);
     font-family: var(--font-mono);
     font-size: 10.5px;
     white-space: nowrap;
@@ -268,7 +256,7 @@ const projectStatusLabels: Record<Project["status"], string> = {
 
   @media (max-width: 860px) {
     .archive-board {
-      gap: 16px;
+      gap: 24px;
       margin-top: 4px;
     }
 
@@ -283,8 +271,13 @@ const projectStatusLabels: Record<Project["status"], string> = {
     }
 
     .drawer {
+      grid-template-rows: 1fr;
       max-height: 300px;
       opacity: 1;
+    }
+
+    .drawer-in {
+      transform: none;
     }
   }
 
@@ -298,11 +291,23 @@ const projectStatusLabels: Record<Project["status"], string> = {
     }
 
     .drawer-in {
-      padding: 12px 10px;
+      padding: 0 10px;
     }
 
     .pd {
       width: 44px;
+    }
+  }
+
+  @keyframes folder-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 
@@ -313,8 +318,10 @@ const projectStatusLabels: Record<Project["status"], string> = {
     .fgo,
     .arrow,
     .drawer,
+    .drawer-in,
     .prevrow {
       transition: none;
+      animation: none;
     }
 
     .fold:hover,

@@ -34,16 +34,18 @@ test("home page stays a single-screen archive entrance", () => {
   assert.match(source, /검색, RAG, 아키텍처를 만들며<br \/>내린 판단을 보관합니다\./);
 });
 
-test("global tokens include luminous desktop colors from the design handoff", () => {
+test("global tokens define the slate blue palette for light and dark themes", () => {
   const source = readFileSync("src/styles/tokens.css", "utf8");
 
   assert.match(source, /--color-bg:\s*#eef1f6/i);
   assert.match(source, /--color-bg-gradient:/);
   assert.match(source, /--color-inset:\s*#f5f7fb/i);
-  assert.match(source, /--color-accent:\s*#007aff/i);
-  assert.match(source, /--color-accent-strong:\s*#0062cc/i);
+  assert.match(source, /--color-heading:\s*#263e5b/i);
+  assert.match(source, /--color-text:\s*#40546b/i);
+  assert.match(source, /--color-accent:\s*#365f91/i);
+  assert.match(source, /--color-accent-strong:\s*#2e588a/i);
   assert.match(source, /\[data-theme="dark"\]/);
-  assert.match(source, /--color-accent:\s*#0a84ff/i);
+  assert.match(source, /--color-accent:\s*#97bee9/i);
 });
 
 test("mobile archive entrance follows the 390px QA handoff", () => {
