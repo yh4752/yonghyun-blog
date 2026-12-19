@@ -79,4 +79,11 @@ const { project, canonicalPath = `/projects/${project.slug}` } = Astro.props;
     display: flex;
     gap: 12px;
   }
+
+  @media (max-width: 600px) {
+    .project-hero:has(+ :global(.project-overview)) {
+      padding-top: 26px;
+      gap: 10px;
+    }
+  }
 </style>

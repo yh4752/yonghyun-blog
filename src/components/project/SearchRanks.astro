@@ -1,0 +1,47 @@
+---
+type Props = {
+  query: string;
+  rows: { method: string; rank: number; found: number }[];
+};
+const { query, rows } = Astro.props;
+---
+
+<table>
+  <caption>{query}</caption>
+  <thead>
+    <tr><th scope="col">검색 방식</th><th scope="col">핵심 글 순위</th><th scope="col">5위 안 관련 글</th></tr>
+  </thead>
+  <tbody>
+    {rows.map(({ method, rank, found }) => (
+      <tr>
+        <th scope="row">{method}</th>
+        <td>
+          <span class="ranks" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, i) => <i class:list={{ current: i + 1 === rank }}></i>)}
+          </span>
+          {rank}위
+        </td>
+        <td>{found} / 2</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+<style>
+  table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font: 600 15px var(--font-mono); margin-bottom: 12px; color: var(--color-heading); }
+  th, td { padding: 6px 0; }
+  th { font-weight: 550; }
+  thead { color: var(--color-muted); font-size: 13px; }
+  tr > :last-child { text-align: right; }
+  tbody tr { border-top: 1px solid var(--color-border-strong); }
+  tbody tr:last-child, tbody tr:last-child th { color: var(--color-accent-strong); font-weight: 700; }
+  .ranks { display: inline-flex; gap: clamp(4px, .75vw, 10px); margin-right: 12px; vertical-align: middle; }
+  i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-strong); }
+  .current { background: currentColor; transform: scale(1.4); }
+  @media (max-width: 440px) {
+    .ranks { display: flex; gap: 5px; margin: 6px 0; }
+    i { width: 6px; height: 6px; }
+    table { font-size: 13px; }
+  }
+</style>
