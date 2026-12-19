@@ -46,7 +46,7 @@ const { currentPage, lastPage, firstUrl, prevUrl, nextUrl, lastUrl, ariaLabel = 
   .pagination {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: clamp(4px, 1vw, 8px);
     align-items: center;
     justify-content: flex-end;
     margin-top: 24px;
@@ -58,10 +58,12 @@ const { currentPage, lastPage, firstUrl, prevUrl, nextUrl, lastUrl, ariaLabel = 
 
   .page-link,
   .page-status {
-    min-height: 32px;
+    display: inline-grid;
+    place-items: center;
+    min-height: 42px;
     border: 1px solid var(--color-border-strong);
     border-radius: 4px;
-    padding: 7px 10px;
+    padding: 7px clamp(6px, 1.5vw, 12px);
     background: var(--color-paper);
   }
 
@@ -70,18 +72,21 @@ const { currentPage, lastPage, firstUrl, prevUrl, nextUrl, lastUrl, ariaLabel = 
     text-decoration: none;
   }
 
-  .page-link:hover,
-  .page-link:focus-visible {
+  a.page-link:is(:hover, :focus-visible) {
     border-color: var(--color-accent);
     background: color-mix(in srgb, var(--color-accent-soft) 62%, transparent);
   }
 
   .page-link.disabled {
+    background: transparent;
     color: var(--color-faint);
+    border-style: dashed;
   }
 
   .page-status {
-    color: var(--color-muted);
+    background: var(--color-action);
+    color: var(--color-on-action);
+    font-weight: 700;
   }
 
   @media (max-width: 560px) {

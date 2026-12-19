@@ -31,9 +31,9 @@ test("header places the search palette before the theme toggle", () => {
 test("header gives navigation a full second row on narrow screens", () => {
   const header = readSource("src/components/layout/Header.astro");
 
-  assert.match(header, /@media \(max-width: 420px\)/);
-  assert.match(header, /@media \(max-width: 420px\)[\s\S]*?\.site-header\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) auto auto;/);
-  assert.match(header, /@media \(max-width: 420px\)[\s\S]*?\.nav\s*\{[\s\S]*?grid-area:\s*2\s*\/\s*1\s*\/\s*3\s*\/\s*-1;/);
+  assert.match(header, /@media \(max-width: 500px\)/);
+  assert.match(header, /@media \(max-width: 500px\)[\s\S]*?\.site-header\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) auto auto;/);
+  assert.match(header, /@media \(max-width: 500px\)[\s\S]*?\.nav\s*\{[\s\S]*?grid-area:\s*2\s*\/\s*1\s*\/\s*3\s*\/\s*-1;/);
 });
 
 test("search palette provides accessible, lazy, and safe result rendering", () => {
@@ -47,7 +47,7 @@ test("search palette provides accessible, lazy, and safe result rendering", () =
     /role="dialog"/,
     /aria-modal="true"/,
     /data-search-input/,
-    /<input[^>]*aria-label="Search posts"/,
+    /<input[^>]*aria-label="글 검색"/,
     /data-search-results/,
     /aria-live="polite"/,
     /event\.key\.toLowerCase\(\) === "k"/,
@@ -112,4 +112,16 @@ test("blog Pagefind bodies ignore navigation and related cards while retaining f
   assert.match(layout, /data-pagefind-filter="project"/);
   assert.match(layout, /data-pagefind-filter="type"/);
   assert.match(layout, /data-pagefind-filter="tag"/);
+});
+
+test("search results use scoped styles for dynamic links and keyboard navigation beyond the first page", () => {
+  const palette = readSource("src/components/layout/SearchPalette.astro");
+  assert.match(palette, /\.search-results :global\(a\)/);
+  assert.match(palette, /overflow-wrap: anywhere/);
+  assert.match(palette, /grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(palette, /event\.key === "ArrowDown"/);
+  assert.match(palette, /event\.key === "ArrowUp"/);
+  assert.match(palette, /showPage\(hits, requestId, shown\)/);
+  assert.match(palette, /results\.children\[offset\].*focus\(/);
+  assert.match(readSource("src/layouts/BlogPostLayout.astro"), /data-pagefind-meta="summary"/);
 });

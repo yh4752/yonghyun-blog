@@ -89,7 +89,7 @@ const posts = await getPublishedPosts();
   .support {
     max-width: 26em;
     margin-top: 22px;
-    color: var(--color-muted);
+    color: var(--color-text);
     font-family: var(--font-kr);
     font-size: 15.5px;
     font-weight: 400;
@@ -111,10 +111,12 @@ const posts = await getPublishedPosts();
 
   .intro a {
     color: var(--color-accent-strong);
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+    text-underline-offset: 4px;
   }
 
-  .intro a:hover { text-decoration: underline }
+  .intro a:hover { text-decoration-color: currentColor; }
 
   .intro dt {
     color: var(--color-faint);

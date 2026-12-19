@@ -1,4 +1,5 @@
 ---
+import ProjectStatus from "../project/ProjectStatus.astro";
 import type { Project } from "../../data/projects";
 import type { BlogPost } from "../../utils/posts";
 import { formatShortDate } from "../../utils/dates";
@@ -13,12 +14,6 @@ const projectCount = projects.length;
 const postCount = posts.length;
 const projectPreviewItems = projects.slice(0, 4);
 const blogPreviewItems = posts.slice(0, 4);
-
-const projectStatusLabels: Record<Project["status"], string> = {
-  active: "Active",
-  paused: "Paused",
-  complete: "Live",
-};
 ---
 
 <section class="archive-board" aria-label="Archive quick access">
@@ -29,8 +24,8 @@ const projectStatusLabels: Record<Project["status"], string> = {
         <strong class="fname">Projects</strong>
       </span>
       <span class="fgo" aria-hidden="true">
-        /projects
-        <svg class="arrow" width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        프로젝트 보기
+        <svg class="arrow" width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 7h8M7 3l4 4-4 4"></path>
         </svg>
       </span>
@@ -41,7 +36,7 @@ const projectStatusLabels: Record<Project["status"], string> = {
         {
           projectPreviewItems.map((project) => (
             <a class="prevrow" href={`/projects/${project.slug}`}>
-              <span class="pd">{projectStatusLabels[project.status]}</span>
+              <span class="pd"><ProjectStatus status={project.status} /></span>
               <span class="pt">{project.name}</span>
             </a>
           ))
@@ -57,8 +52,8 @@ const projectStatusLabels: Record<Project["status"], string> = {
         <strong class="fname">Blog</strong>
       </span>
       <span class="fgo" aria-hidden="true">
-        /blog
-        <svg class="arrow" width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        글 목록 보기
+        <svg class="arrow" width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 7h8M7 3l4 4-4 4"></path>
         </svg>
       </span>
@@ -124,7 +119,7 @@ const projectStatusLabels: Record<Project["status"], string> = {
     display: block;
     color: var(--folder-secondary);
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 12px;
     letter-spacing: 0.13em;
     text-transform: uppercase;
   }
@@ -146,9 +141,9 @@ const projectStatusLabels: Record<Project["status"], string> = {
     flex: 0 0 auto;
     gap: 6px;
     align-items: center;
-    color: var(--folder-secondary);
-    font-family: var(--font-mono);
-    font-size: 11px;
+    color: var(--color-link);
+    font-weight: 650;
+    font-size: 14px;
     transition: color var(--folder-motion);
     white-space: nowrap;
   }
@@ -208,20 +203,22 @@ const projectStatusLabels: Record<Project["status"], string> = {
     padding: 15px 10px 8px;
     color: var(--folder-secondary);
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
 
   .prevrow {
     display: flex;
-    gap: 12px;
-    align-items: baseline;
-    padding: 7px 10px;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    min-height: 40px;
+    outline-offset: -2px;
     border-radius: 7px;
     color: var(--folder-secondary);
     text-decoration: none;
-    transition: background 0.4s ease, color 0.4s ease;
+    transition: background 0.16s ease, color 0.16s ease;
   }
 
   .drawer-in > :last-child {
@@ -230,16 +227,17 @@ const projectStatusLabels: Record<Project["status"], string> = {
 
   .prevrow:hover,
   .prevrow:focus-visible {
-    background: color-mix(in srgb, var(--folder-tint) 75%, var(--color-surface));
+    background: var(--color-hover);
+    text-decoration: underline;
     color: var(--color-text);
   }
 
   .pd {
     flex: 0 0 auto;
-    width: 46px;
+    width: 62px;
     color: var(--folder-secondary);
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 12px;
     white-space: nowrap;
   }
 
@@ -247,8 +245,7 @@ const projectStatusLabels: Record<Project["status"], string> = {
     min-width: 0;
     overflow: hidden;
     color: var(--color-text);
-    font-family: var(--font-serif);
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.35;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -294,9 +291,15 @@ const projectStatusLabels: Record<Project["status"], string> = {
       padding: 0 10px;
     }
 
-    .pd {
-      width: 44px;
-    }
+    .pd { width: 59px; }
+    .prevrow { min-height: 44px; }
+    .fcap { font-size: 10.5px; letter-spacing: .07em; }
+    .fgo { font-size: 13px; gap: 3px; }
+  }
+
+  @media (max-width: 360px) {
+    .fhead { padding-inline: 14px; gap: 6px; }
+    .fcap { letter-spacing: 0; }
   }
 
   @keyframes folder-arrive {

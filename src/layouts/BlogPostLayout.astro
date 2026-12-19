@@ -56,12 +56,17 @@ const jsonLd = {
         <span data-pagefind-filter="type">{post.data.type}</span>
       </div>
       <h1 data-pagefind-meta="title">{post.data.title}</h1>
-      <p>{post.data.summary}</p>
+      <p data-pagefind-meta="summary">{post.data.summary}</p>
       <div class="post-tools">
         <ul class="tags" aria-label="태그">
           {post.data.tags.map((tag) => <li data-pagefind-filter="tag">{tag}</li>)}
         </ul>
-        <button class="copy-link" type="button" data-copy-link>Copy link</button>
+        <button class="copy-link" type="button" data-copy-link data-pagefind-ignore>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="8" y="8" width="12" height="13" rx="2" /><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v1"/>
+          </svg>
+          <span aria-live="polite">링크 복사</span>
+        </button>
       </div>
     </header>
 
@@ -82,8 +87,8 @@ const jsonLd = {
     </div>
 
     <nav class="post-nav" aria-label="이전 다음 글" data-pagefind-ignore>
-      {previous ? <a href={previous.href}>이전 글<span>{previous.data.title}</span></a> : <span></span>}
-      {next ? <a href={next.href}>다음 글<span>{next.data.title}</span></a> : <span></span>}
+      {previous ? <a href={previous.href}>← 이전 글<span>{previous.data.title}</span></a> : <span></span>}
+      {next ? <a href={next.href}>다음 글 →<span>{next.data.title}</span></a> : <span></span>}
     </nav>
 
     <div data-pagefind-ignore>
@@ -94,23 +99,56 @@ const jsonLd = {
 
   <script>
     const progress = document.querySelector<HTMLElement>("[data-reading-progress]");
+    const content = document.querySelector<HTMLElement>(".post-grid .prose");
+    const headings = Array.from(content?.querySelectorAll<HTMLElement>("h2[id], h3[id]") ?? []).reverse();
+    const links = document.querySelectorAll<HTMLAnchorElement>(".toc a");
+    let currentId: string | undefined;
+
     const updateProgress = () => {
-      if (!progress) return;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const value = max > 0 ? (window.scrollY / max) * 100 : 0;
-      progress.style.width = `${Math.min(100, Math.max(0, value))}%`;
+      if (!progress || !content) return;
+      const bottom = content.getBoundingClientRect().bottom + window.scrollY;
+      const max = Math.max(1, bottom - window.innerHeight);
+      progress.style.width = `${Math.min(100, Math.max(0, window.scrollY / max * 100))}%`;
+
+      const marker = Math.min(150, window.innerHeight * 0.25);
+      const active = headings.find(heading => heading.getBoundingClientRect().top <= marker);
+      if (currentId === active?.id) return;
+      currentId = active?.id;
+      for (const link of links) {
+        if (!currentId || link.getAttribute("href") !== "#" + currentId) {
+          link.removeAttribute("aria-current");
+          continue;
+        }
+        link.setAttribute("aria-current", "location");
+        const list = link.closest<HTMLElement>(".desktop-toc .toc");
+        if (!list || list.contains(document.activeElement)) continue;
+        const rect = link.getBoundingClientRect();
+        const bounds = list.getBoundingClientRect();
+        if (rect.bottom > bounds.bottom || rect.top < bounds.top) {
+          list.scrollTop += rect.top - bounds.top - bounds.height / 3;
+        }
+      }
     };
     updateProgress();
+    if (content) new ResizeObserver(updateProgress).observe(content);
     window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress);
+    document.querySelector(".mobile-toc")?.addEventListener("click", event => {
+      if (event.target instanceof HTMLAnchorElement) event.target.closest("details")?.removeAttribute("open");
+    });
 
-    document.querySelector<HTMLButtonElement>("[data-copy-link]")?.addEventListener("click", async () => {
-      const button = document.querySelector<HTMLButtonElement>("[data-copy-link]");
-      if (!button) return;
-      await navigator.clipboard.writeText(window.location.href);
-      button.textContent = "Copied";
-      window.setTimeout(() => {
-        button.textContent = "Copy link";
-      }, 1400);
+    const button = document.querySelector<HTMLButtonElement>("[data-copy-link]");
+    let reset: number | undefined;
+    button?.addEventListener("click", async () => {
+      const label = button.querySelector("span")!;
+      window.clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        label.textContent = "복사 완료";
+      } catch {
+        label.textContent = "주소창에서 링크를 복사해 주세요";
+      }
+      reset = window.setTimeout(() => { label.textContent = "링크 복사"; }, 2600);
     });
   </script>
 </BaseLayout>
@@ -148,7 +186,7 @@ const jsonLd = {
     text-wrap: balance;
   }
 
-  .post-header p {
+  .post-header > p:not(.post-meta) {
     margin: 0;
     color: var(--color-muted);
     font-size: clamp(16px, 1.6vw, 18px);
@@ -174,25 +212,27 @@ const jsonLd = {
   }
 
   .tags li {
-    border: 1px solid var(--color-border-strong);
-    border-radius: 4px;
-    background: var(--color-paper);
-    padding: 3px 8px;
+    padding: 3px 4px 3px 0;
     color: var(--color-muted);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
   }
+  .tags li::before { content: "#"; }
 
   .copy-link {
-    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
     border: 1px solid var(--color-border-strong);
     border-radius: 5px;
     padding: 6px 10px;
     background: var(--color-paper);
     color: var(--color-muted);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
   }
+  .tags li::before { content: "#"; }
 
   .copy-link:hover {
     border-color: var(--color-accent);
@@ -241,15 +281,19 @@ const jsonLd = {
   .post-nav a {
     display: grid;
     gap: 6px;
+    color: var(--color-link);
+    font-weight: 600;
     text-decoration: none;
   }
 
+  .post-nav a:is(:hover, :focus-visible) span { text-decoration: underline; }
   .post-nav a:last-child {
     text-align: right;
   }
 
   .post-nav span {
-    color: var(--color-muted);
+    color: var(--color-text);
+    font-weight: 400;
     font-size: 14px;
     line-height: 1.5;
   }

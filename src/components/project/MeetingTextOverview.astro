@@ -129,7 +129,9 @@ const trials = [
   label { position: relative; cursor: pointer; padding: 8px 18px; border-radius: 6px; min-height: 44px; }
   input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   label:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-  label:has(:checked) { background: var(--color-accent-soft); color: var(--color-accent-strong); font-weight: 700; }
+  label:hover { background: var(--color-hover); }
+  label:has(:checked) { background: var(--color-action); color: var(--color-on-action); font-weight: 700; }
+  label:has(:checked)::before { content: "✓"; position: absolute; left: 4px; font-size: 12px; top: 11px; }
   .trials .panel { width: 100%; order: 1; margin-top: 12px; border-top: 1px solid var(--color-border-strong); padding-top: 22px; }
   label:not(:has(:checked)) + .panel { display: none; }
   .bars { display: grid; grid-template-columns: auto 1fr 4em; gap: 22px 12px; align-items: center; font-size: 14px; }
@@ -140,6 +142,6 @@ const trials = [
   .explanation { font-size: 15px; }
   @media (max-width: 480px) {
     .bars { gap: 16px 8px; grid-template-columns: auto 1fr 3.5em; }
-    label { padding-inline: 12px; }
+    label { padding-inline: 17px; }
   }
 </style>

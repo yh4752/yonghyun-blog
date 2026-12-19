@@ -1,4 +1,6 @@
 ---
+import { projects } from "../../data/projects";
+import { postTypePages } from "../../data/postTypes";
 import { formatDate } from "../../utils/dates";
 
 type Props = {
@@ -8,19 +10,22 @@ type Props = {
 };
 
 const { date, project, type } = Astro.props;
+const parent = projects.find(item => item.slug === project);
+const category = postTypePages.find(page => page.type === type);
 ---
 
 <p class="post-meta">
   <time datetime={date.toISOString()}>{formatDate(date)}</time>
-  <span>{project}</span>
-  <span>{type}</span>
+  <span>{parent ? <a href={`/projects/${parent.slug}`}>{parent.name}</a> : project}</span>
+  <span>{category ? <a href={category.path + "/"}>{category.heading}</a> : type}</span>
 </p>
 
 <style>
   .post-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 12px;
+    align-items: baseline;
+    gap: 6px 12px;
     margin: 0;
     color: var(--color-muted);
     font-family: var(--font-mono);
@@ -34,7 +39,8 @@ const { date, project, type } = Astro.props;
     color: var(--color-faint);
   }
 
-  .post-meta span:last-child {
-    color: var(--color-accent-strong);
+  .post-meta a {
+    font: 550 14px var(--font-sans);
+    color: var(--color-link);
   }
 </style>

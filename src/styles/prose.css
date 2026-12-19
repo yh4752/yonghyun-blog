@@ -16,6 +16,13 @@
   letter-spacing: 0;
 }
 
+.prose :is(h2, h3) { scroll-margin-top: 28px; }
+
+.prose a:not(:has(img)) {
+  color: var(--color-link);
+  text-underline-offset: .2em;
+}
+
 .prose > h1:first-child {
   display: none;
 }
