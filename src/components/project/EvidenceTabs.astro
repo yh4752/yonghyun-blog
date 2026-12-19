@@ -1,10 +1,10 @@
 ---
-type Props = { labels: [string, string] | [string, string, string] };
-const { labels } = Astro.props;
+type Props = { labels: [string, string] | [string, string, string]; labelledBy?: string };
+const { labels, labelledBy = "run" } = Astro.props;
 const slots = ["first", "second", "third"];
 ---
 
-<div class="switcher" role="group" aria-labelledby="run">
+<div class="switcher" role="group" aria-labelledby={labelledBy}>
   {labels.map((label, i) => (
     <label>
       <input type="radio" name="record" checked={i === 0} aria-controls={slots[i]} />
@@ -21,6 +21,7 @@ const slots = ["first", "second", "third"];
   input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   label {
     position: relative;
+    min-height: 44px;
     padding: 8px clamp(6px, 1.2vw, 18px);
     font-size: clamp(13px, 2.7vw, 15px);
     cursor: pointer;

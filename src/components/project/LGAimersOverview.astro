@@ -1,6 +1,5 @@
 ---
 import Overview from "./Overview.astro";
-import EvidenceTabs from "./EvidenceTabs.astro";
 
 const source = "https://github.com/yh4752/lg-aimers-9th-competition/blob/3de445bcec00ba5a5c757d6ec18a3cd0ed97f544";
 const code = source + "/experiments/tree_expert/";
@@ -12,127 +11,173 @@ const scores = [
 ];
 const steps = [
   {
-    icon: "/news-search/python.png",
-    title: "시즌 경계 정하기",
-    text: "2021년까지의 기록으로 2022년을 예측한다. 학습 기간을 한 해씩 늘려 2023년과 2024년도 검증한다.",
-    href: code + "e2_baseline.py", link: "e2_baseline.py",
-  },
-  {
     icon: "/project-icons/pandas.svg",
-    title: "출발 확률 만들기",
-    text: "투수의 통산·시즌·최근 성공률을 조합한다. 투수의 던지는 손과 타자의 타석 방향도 같은 투구 기록에서 짝지었다.",
+    title: "투수별 기준 확률 계산",
+    text: "통산·시즌·최근 제구 성공률을 조합한다. 우완 투수와 좌타자처럼 투수와 타자의 조합도 함께 기록한다.",
     href: code + "features.py", link: "features.py",
   },
   {
-    icon: "/project-icons/kaggle.svg",
-    title: "남은 오차 학습하기",
-    text: "실제 결과에서 출발 확률을 뺀 값을 CatBoost로 학습한다. 난수 시드가 다른 세 모델의 예측을 평균한다.",
+    icon: "/news-search/python.png",
+    title: "CatBoost로 오차 보정",
+    text: "실제 결과에서 기준 확률을 뺀 값을 학습한다. 난수 시드가 다른 세 모델이 예측한 보정값을 평균한다.",
     href: code + "e2_training.py", link: "e2_training.py",
   },
   {
     icon: "/project-icons/numpy.svg",
-    title: "한 행씩 다시 예측하기",
-    text: "행 순서와 배치 크기를 바꿔도 예측이 같은지 대조했다. 245,789행의 최대 차이는 0이었다.",
+    title: "투구별로 예측 검증",
+    text: "다른 투구의 정보가 섞이지 않는지 행 순서와 배치 크기를 바꿔 검사했다. 245,789행에서 예측값의 최대 차이는 0이었다.",
     href: code + "e2_inference.py#L214", link: "e2_inference.py",
   },
 ];
 ---
 
 <Overview
-  intro="같은 투수라도 볼카운트와 상대 타자에 따라 다음 공을 던지는 상황이 달라진다. 투구 직전에 알 수 있는 정보만으로 제구 성공 가능성을 추정하고, 다음 시즌 경기에서도 예측이 얼마나 정확한지 확인했다."
-  featuresTitle="데이터와 예측 목표"
-  features={[
-    { name: "입력", description: "한 행이 투구 한 건이다. 이닝과 볼카운트, 투수와 타자의 손잡이, 투수의 과거 제구 기록 등을 사용한다." },
-    { name: "출력", description: "각 투구에 대해 제구에 성공할 확률을 하나씩 반환한다. 학습 데이터에는 성공이 1, 실패가 0으로 기록돼 있다." },
-    { name: "예측 조건", description: "평가할 때는 현재 투구의 정보와 학습 때 확정한 통계만 쓴다. 다른 평가 행의 값이나 순서가 예측을 바꿔서는 안 된다." },
-  ]}
-  guideTitle="평가 방법"
-  stepsTitle="학습과 검증 과정"
-  stepsIntro="미래 시즌의 정보가 학습에 섞이지 않도록 시즌 순서대로 데이터를 나눴다. 첫 모델은 CatBoost였고, 표 형식 데이터를 다루는 신경망 TabM과 투수별 기록을 보정하는 Tree Expert E2를 차례로 비교했다."
+  stepsTitle="Tree Expert E2가 다음 시즌을 예측하는 과정"
+  stepsIntro="2021년까지의 기록으로 2022년을 예측했다. 이후 학습 기간을 한 시즌씩 늘려 2023년과 2024년에도 같은 방식으로 검증했다."
   steps={steps}
-  evidenceTitle="세 시즌을 다시 예측해 보니 어떤 모델이 남았을까?"
-  evidenceIntro="LG Aimers 9기 · 2022~2024년 시즌별 검증과 DACON Public 제출 기록"
 >
-  <figure slot="preview">
-    <table>
-      <caption>투구 한 건의 예시</caption>
-      <tbody>
-        <tr><th scope="row">경기 상황</th><td>5회 · 2볼 1스트라이크</td></tr>
-        <tr><th scope="row">선수 조합</th><td>우완 투수 · 좌타자</td></tr>
-        <tr><th scope="row">예측 확률</th><td><strong>0.70</strong> (70%)</td></tr>
-        <tr><th scope="row">실제 결과</th><td>제구 성공 (1)</td></tr>
-      </tbody>
-    </table>
-    <figcaption>입력과 출력의 관계를 설명하기 위해 만든 가상 예시다.</figcaption>
-  </figure>
-  <Fragment slot="guide">
-    <p>예측 확률과 실제 결과의 차이를 제곱해 모든 투구에 대해 평균하면 Brier 점수가 된다. 위 예시처럼 70%로 예측하고 성공하면 오차는 (1 − 0.7)² = 0.09다. 같은 예측에서 실패하면 (0 − 0.7)² = 0.49로 커진다.</p>
-    <p>로컬에서는 Brier 점수가 낮을수록 좋다. 대회가 별도로 환산해 공개하는 DACON Public 점수는 높을수록 좋다.</p>
-  </Fragment>
-  <Fragment slot="results">
-    <p>실험 방향을 정하고 Kaggle과 Colab에서 전체 학습을 실행한 뒤 제출할 모델을 골랐다. 실험 코드와 결과 분석에는 Codex를 활용했다. <a href={source + "/docs/PROJECT_RETROSPECTIVE.md"}>프로젝트 회고 ↗</a></p>
-    <p>대회 원본 데이터와 학습한 모델은 공개 저장소에 포함하지 않았다. 저장소에서 <a href={source + "/docs/EXPERIMENT_JOURNEY.md"}>실험 순서</a>와 검증 코드를 확인할 수 있다.</p>
-  </Fragment>
-  <Fragment slot="evidence">
-    <EvidenceTabs labels={["E2 채택", "T3 기각", "E3 중단"]}>
-      <div slot="first" class="panel">
-        <div class="chart">
-          <header><strong>DACON Public 점수</strong><span>높을수록 좋음</span></header>
-          {scores.map(({ model, score }) => (
-            <div class="row">
-              <span>{model}</span>
-              <div class="track" aria-hidden="true"><i style={{ width: ((score - 800) / 200) * 100 + "%" }}></i></div>
-              <strong>{score.toFixed(2)}</strong>
-            </div>
-          ))}
-          <small class="axis" aria-hidden="true"><span>800</span><span>900</span><span>1,000</span></small>
+  <h2 id="structure">다음 공을 원하는 곳에 던질 확률은?</h2>
+  <p>가상 투구의 예측 확률을 바꾸면 제구에 성공했을 때와 실패했을 때의 오차를 비교할 수 있다.</p>
+  <div class="pitch">
+    <div class="matchup">
+      <svg viewBox="0 0 160 146" width="160" height="146" fill="none" aria-hidden="true">
+        <path d="M80 132 9 61Q80 -21 151 61Z" fill="currentColor" opacity=".09"/>
+        <g stroke="currentColor" stroke-linejoin="round">
+          <path d="M80 132 9 61Q80 -21 151 61Z" stroke-width="2"/>
+          <path d="M80 132 35 87 80 42 125 87Z" stroke-width="1.5"/>
+          <path d="M22 74Q80 5 138 74M68 120a17 17 0 0 0 24 0" stroke-dasharray="3 4"/>
+          <circle cx="80" cy="87" r="11"/>
+        </g>
+        <g fill="currentColor">
+          <path d="M80 36l6 6-6 6-6-6ZM35 81l6 6-6 6-6-6ZM125 81l6 6-6 6-6-6ZM74 126h12v6l-6 5-6-5Z"/>
+          <circle cx="80" cy="87" r="4" fill="var(--color-warm)"/>
+        </g>
+      </svg>
+      <div>
+        <span class="subtle">가상 투구 · 5회</span>
+        <b>우완 투수 vs 좌타자</b>
+        <div class="lights" aria-label="2볼 1스트라이크">
+          <span aria-hidden="true">B <i></i><i></i><i></i></span>
+          <span aria-hidden="true">S <i></i><i></i></span>
         </div>
-        <div>
-          <b>세 시즌 모두 TabM보다 오차가 작았다</b>
-          <p>TabM보다 가중 평균 Brier가 0.0008375 낮았다. 세 시즌 모두 개선된 E2를 제출해 Public 977.38점을 받았다. 첫 CatBoost보다 148.38점 높았다.</p>
-          <a href={code + "e2_decisions.py"}>채택 기준 보기 ↗</a> · <a href={ledger}>전체 제출 기록 ↗</a>
-        </div>
+        <span class="subtle">2볼 1스트라이크</span>
       </div>
-      <div slot="second" class="panel">
-        <div class="stat">가중 평균 Brier 증가량<strong>0.0000505772</strong>모델을 고르는 두 구간에서 모두 악화</div>
+    </div>
+    <div class="prediction">
+      <label for="chance">예측한 제구 성공 확률 <output for="chance" id="probability">70%</output></label>
+      <input id="chance" type="range" min="0" max="100" step="5" value="70" aria-valuetext="70%" />
+      <div class="errors" aria-live="polite" aria-atomic="true">
+        <span>성공하면 <strong id="hit">0.09</strong></span>
+        <span>실패하면 <strong id="miss">0.49</strong></span>
+      </div>
+    </div>
+  </div>
+  <p class="subtle">성공은 1, 실패는 0으로 두고 실제 결과와 예측 확률의 차이를 제곱한다. 모든 투구의 오차를 평균한 Brier 점수는 낮을수록 좋다.</p>
+
+  <h2>첫 제출부터 최종 모델까지</h2>
+  <div class="pair scores">
+    <div class="chart">
+      <header><strong>DACON Public 점수</strong><span>높을수록 좋음</span></header>
+      {scores.map(({ model, score }) => (
+        <div class="row">
+          <span>{model}</span>
+          <div class="track" aria-hidden="true"><i style={{ width: ((score - 800) / 200) * 100 + "%" }}></i></div>
+          <strong>{score.toFixed(2)}</strong>
+        </div>
+      ))}
+      <small class="axis" aria-hidden="true"><span>800</span><span>900</span><span>1,000</span></small>
+    </div>
+    <div>
+      <b>세 시즌 모두 TabM보다 오차가 작았다</b>
+      <p>투수별 기준 확률을 보정한 Tree Expert E2는 TabM보다 가중 평균 Brier가 0.0008375 낮았다. 이 결과로 E2를 골랐고, 대회 공개 점수는 첫 CatBoost보다 148.38점 올랐다.</p>
+      <a href={code + "e2_decisions.py"}>채택 기준 ↗</a> · <a href={ledger}>전체 실험 기록 ↗</a>
+    </div>
+  </div>
+
+  <Fragment slot="results">
+    <p><a href={code + "e2_baseline.py"}>시즌 분할 코드 ↗</a> · <a href="/blog/lg-aimers-9th-competition/2026-09-02-temporal-oof-validation/">시즌을 나눈 이유 →</a></p>
+    <section class="evidence" aria-labelledby="run">
+      <h3 id="run">후속 실험에서도 E2를 유지한 이유</h3>
+      <p>두 실험 중 하나는 오차가 커졌고, 다른 하나는 검증을 마치지 못했다.</p>
+      <div class="pair">
         <div>
-          <b>최근 시즌을 따로 학습해도 나아지지 않았다</b>
-          <p>최근 기록에 집중한 모델과 과거 기록의 비중을 줄인 모델을 조합했다. 검증을 끝냈지만 오차가 커져 E2를 유지했다.</p>
+          <b>T3 · 최근 시즌에 더 큰 가중치</b>
+          <span class="stat">+0.0000506</span> 가중 평균 Brier
+          <p>최근 기록에 집중한 모델과 과거 기록의 비중을 줄인 모델을 조합했다. 모델을 고르는 두 구간에서 모두 오차가 커졌다.</p>
           <a href={ledger}>시간 가중 실험 기록 ↗</a>
         </div>
-      </div>
-      <div slot="third" class="panel">
-        <div class="stat">완료한 검증 작업<strong>53 / 63</strong>약 9시간 21분 뒤 메모리 부족</div>
         <div>
-          <b>끝나지 않은 실험의 성능은 판단을 보류했다</b>
-          <p>실패 유형별 모델을 더한 E3는 전체 검증을 마치기 전에 멈췄다. 이후 장시간 학습에 앞서 대표 작업 하나의 최대 메모리와 소요 시간을 먼저 재기로 했다.</p>
+          <b>E3 · 실패 유형별 모델 추가</b>
+          <span class="stat">53 / 63</span> 검증 작업 완료
+          <p>약 9시간 21분 뒤 메모리 부족으로 중단돼 성능 판단을 보류했다. 이후 장시간 학습 전에 대표 작업의 최대 메모리와 소요 시간을 먼저 재기로 했다.</p>
           <a href={source + "/reports/evidence/failure_regime_e3_20260902.json"}>실행 중단 기록 ↗</a>
         </div>
       </div>
-    </EvidenceTabs>
+    </section>
+    <p>실험 방향을 정하고 Kaggle과 Colab에서 학습을 실행한 뒤 제출 모델을 골랐다. 코드 작성과 분석에는 Codex를 활용했다. 대회 원본 데이터와 학습한 모델은 공개 저장소에서 제외했다.</p>
+    <a href={source + "/docs/PROJECT_RETROSPECTIVE.md"}>프로젝트 회고 ↗</a> · <a href={source + "/docs/EXPERIMENT_JOURNEY.md"}>실험 순서 ↗</a>
   </Fragment>
 </Overview>
 
+<script>
+  const chance = document.querySelector<HTMLInputElement>("#chance");
+  if (chance) {
+    const error = (delta: number) => (delta ** 2).toFixed(4).replace(/0{1,2}$/, "");
+    const update = () => {
+      const p = chance.valueAsNumber / 100;
+      const percent = chance.value + "%";
+      chance.setAttribute("aria-valuetext", percent);
+      document.getElementById("probability")!.textContent = percent;
+      document.getElementById("hit")!.textContent = error(1 - p);
+      document.getElementById("miss")!.textContent = error(p);
+    };
+    chance.addEventListener("input", update);
+    update();
+  }
+</script>
+
 <style>
-  table { width: 100%; border-collapse: collapse; background: var(--color-paper); text-align: left; }
-  caption { background: var(--color-accent-soft); padding: 12px 18px; font-weight: 650; text-align: left; border-radius: 8px 8px 0 0; }
-  th, td { border-bottom: 1px solid var(--color-border-strong); padding: 12px clamp(10px, 2vw, 18px); font-size: 15px; }
-  th { white-space: nowrap; font-weight: 550; }
-  td strong { color: var(--color-accent-strong); font-family: var(--font-mono); }
+  .pitch, .chart {
+    background: var(--color-paper);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 10px;
+    padding: clamp(16px, 2.5vw, 28px);
+  }
+  .pitch { display: grid; align-items: center; grid-template-columns: 45% 55%; }
+  .matchup, .lights, .lights span, label, .errors, .errors span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .matchup { gap: clamp(12px, 3vw, 36px); }
+  svg { color: var(--color-accent-strong); width: 40%; height: auto; }
+  .lights { font: 600 14px var(--font-mono); gap: 20px; margin: 12px 0 8px; }
+  .lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-border-strong); }
+  .lights span:first-child i:nth-of-type(-n+2) { background: #39af97; }
+  .lights span:last-child i:first-of-type { background: #d49a3e; }
+  .prediction { padding-left: 8%; border-left: 1px solid var(--color-border-strong); }
+  label, .errors { justify-content: space-between; font-weight: 600; }
+  output, .errors strong, .stat { font: 600 clamp(21px, 3vw, 32px) var(--font-mono); color: var(--color-accent-strong); }
+  .errors strong { font-size: 18px; color: var(--color-heading); }
+  input { width: 100%; margin: 6px 0; accent-color: var(--color-accent-strong); cursor: pointer; height: 44px; }
+  .scores { align-items: center; font-size: 15px; margin: 22px 0; }
+  .stat { display: inline-block; margin: 6px 6px 0 0; font-size: clamp(20px, 2.5vw, 26px); }
+  .evidence .pair { font-size: 15px; }
+  @media (max-width: 800px) {
+    .pitch { grid-template-columns: 100%; gap: 16px; }
+    .matchup { justify-content: center; gap: 6%; }
+    svg { max-width: 114px; }
+    .prediction { border: 0; border-top: 1px solid var(--color-border-strong); padding: 16px 0 0; }
+    .errors span { flex-direction: column; gap: 0; align-items: start; font-size: 14px; }
+    .errors span:last-child { align-items: end; }
+  }
+  @media (max-width: 380px) { svg { width: 30%; } .lights { gap: 10px; } }
   .chart {
     display: grid;
-    grid-template-columns: 8em 1fr 5em;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 14px 12px;
     font-size: 14px;
-    padding: 20px;
-    background: #f7f9fc;
-    color: #263e5b;
-    --color-muted: #536981;
-    --color-inset: #e0e6ef;
-    --color-accent: #365f91;
-    border: 1px solid var(--color-border-strong);
-    border-radius: 10px;
   }
   header, .axis { display: flex; justify-content: space-between; align-items: baseline; }
   header { grid-column: 1 / -1; }
@@ -141,11 +186,10 @@ const steps = [
   .row strong { text-align: right; font: 600 15px var(--font-mono); }
   .track { height: 10px; background: var(--color-inset); border-radius: 8px; }
   .track i { display: block; height: 100%; border-radius: inherit; background: var(--color-muted); }
-  .row:last-of-type i { background: var(--color-accent); }
+  .row:last-of-type i { background: var(--color-accent-strong); }
+  .row:last-of-type { color: var(--color-accent-strong); font-weight: 700; }
   .axis { grid-column: 2; font-family: var(--font-mono); margin-top: -10px; }
-  .stat { background: var(--color-inset); padding: 22px; border-radius: 6px; }
-  .stat strong { display: block; color: var(--color-accent-strong); font: 600 clamp(20px, 4vw, 36px)/1.8 var(--font-mono); }
-  @media (max-width: 640px) {
+  @media (max-width: 480px) {
     .chart { grid-template-columns: 1fr auto; font-size: 14px; }
     .row { row-gap: 6px; }
     .track { grid-area: 2 / 1 / 3 / -1; }
