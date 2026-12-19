@@ -1,108 +1,142 @@
 ---
+import Overview from "./Overview.astro";
+import EvidenceTabs from "./EvidenceTabs.astro";
+
 const base = "/news-search";
-const repo = "https://github.com/yh4752/news-indexing-pipeline/blob/cdce33b/src/news_rag_reconstruction";
+const source = "https://github.com/yh4752/news-indexing-pipeline/blob/cdce33b6a4f0366fe54276d924be237112187d73";
+const code = source + "/src/news_rag_reconstruction";
+const query = "昨日の国土交通省の報道発表を教えて";
 const steps = [
-  { icon: "airflow", name: "원본 ES에서 읽기", desc: "RSS 링크로 기사 ID를 만든다. 10분마다 Airflow가 컨테이너를 실행해 원본 ID와 SQLite의 완료 기록을 비교한다.", code: "incremental" },
-  { icon: "python", name: "제목과 본문 벡터화", desc: "새 기사만 읽고 본문을 작은 단위인 청크로 나눈다. 청크마다 제목과 해당 청크의 벡터를 한 쌍으로 묶는다.", code: "v2_pipeline" },
-  { icon: "qdrant", name: "두 저장소에 쓰기", desc: "검색용 ES에는 기사 한 건을, Qdrant에는 청크마다 포인트 하나를 쓴다. 두 곳을 검증한 후 완료 ID를 기록한다.", code: "incremental" },
-  { icon: "fastapi", name: "기사 단위로 반환", desc: "질문에서 읽은 날짜를 두 검색에 적용한다. 같은 기사의 청크를 묶고 키워드·벡터 검색 순위를 합쳐 기사 목록을 돌려준다.", code: "search" },
+  {
+    title: "새 기사 찾기",
+    text: "RSS 링크로 기사 ID를 만든다. Airflow가 10분마다 Docker 작업을 실행해 원본 Elasticsearch의 ID를 SQLite의 처리 완료 목록과 대조한다.",
+    href: code + "/incremental.py",
+    link: "완료 기록 대조",
+  },
+  {
+    title: "제목과 본문 벡터화",
+    text: "새 기사의 본문을 작은 단위인 청크로 나눈다. 각 청크에 제목과 본문의 의미를 나타내는 벡터를 한 쌍씩 만든다.",
+    href: code + "/v2_pipeline.py",
+    link: "청크와 벡터 생성",
+  },
+  {
+    title: "검색 저장소 갱신",
+    text: "검색용 Elasticsearch에는 기사 단위로, Qdrant에는 청크 단위로 저장한다. 두 곳에 모두 기록됐는지 확인한 뒤 완료 목록에 ID를 추가한다.",
+    href: code + "/incremental.py",
+    link: "저장 결과 확인",
+  },
+  {
+    title: "기사 목록 반환",
+    text: "두 검색에 같은 날짜 조건을 적용한다. 같은 기사의 청크를 묶고 각 검색에서 얻은 순위를 RRF로 합쳐 FastAPI가 기사 목록을 반환한다.",
+    href: code + "/search.py",
+    link: "검색과 순위 결합",
+  },
 ];
 ---
-<section class="news" aria-labelledby="structure">
-  <h2 id="structure">뉴스 한 건이 답변의 근거가 되기까지</h2>
-  <p>팀원은 수집한 기사를 MinIO에서 원본 Elasticsearch(ES)로 옮겼다. 나는 이 저장소를 읽는 색인 작업부터 검색 API와 자체 화면의 답변 생성까지 맡았다.</p>
-  <figure>
-    <a class="diagram" href={base + "/architecture.png"} aria-label="발표자료의 전체 구조도 원본 열기">
-      <img src={base + "/architecture.png"} width="2652" height="873" alt="팀원의 MinIO와 원본 ES에서 출발해 Airflow와 Python 작업을 거쳐 검색용 ES와 Qdrant로 나뉜다. FastAPI가 두 순위를 합쳐 연동 API와 자체 UI로 보낸다." />
-    </a>
-    <figcaption><span class="pan">옆으로 밀어 전체 흐름 보기 →</span> 발표자료 1장에 사용한 기능 구성도 · 회색은 팀원 담당, 초록색은 내 담당 범위다. <a href={base + "/architecture.png"}>원본 확대 ↗</a></figcaption>
+
+<Overview
+  intro="공군에서 2025년 8월부터 2026년 2월까지 팀으로 개발했다. 예를 들어 “어제 발표한 리콜 자료를 찾아줘”라고 물으면 시스템이 날짜와 주제를 파악해 기사를 찾는다. 자체 화면에서는 찾은 기사를 근거로 답변을 생성한다. 이 과정을 검색 증강 생성(RAG)이라고 한다."
+  features={[
+    { name: "날짜를 포함한 검색", description: "‘어제’처럼 질문한 날에 따라 달라지는 표현을 실제 날짜 범위로 바꿔 해당 기간에 발행한 기사를 찾는다." },
+    { name: "키워드와 의미로 검색", description: "기관명이나 제품명이 일치하는 기사와 표현은 달라도 주제가 비슷한 기사를 함께 찾는다." },
+    { name: "기사 목록과 요약 답변", description: "연동한 서비스에는 검색한 기사 목록을 돌려준다. 자체 화면에서는 여러 기사의 내용을 종합한 답변을 실시간으로 읽을 수 있다." },
+  ]}
+  guideTitle="공개 복원본 실행 방법"
+  stepsTitle="공개 복원본의 색인과 검색 과정"
+  stepsIntro="전역 후 AI 개발 도구를 활용해 일본어 RSS 기사로 색인과 검색을 다시 구현했다. 아래 네 단계는 공개 저장소의 코드와 연결된다."
+  steps={steps}
+  evidenceTitle="실행 기록 보기 · 새 기사 색인부터 검색 응답까지"
+  evidenceIntro="2026년 12월 17일 · 한국 시각 · 일본어 RSS 기사 49건을 사용한 로컬 실행 기록이다. 위의 가상 기사 3건으로 진행하는 데모와는 데이터와 기준 날짜가 다르다."
+>
+  <figure slot="preview">
+    <div class="example">
+      <div class="question">
+        <span>검색 질문 · 한국어 번역</span>
+        <b>어제 국토교통성이 발표한 보도자료를 알려줘.</b>
+      </div>
+      <div class="matches">
+        <span>2026년 12월 15일 발행 · 기본 검색 결과 2건</span>
+        <ol>
+          <li><strong>국토교통성</strong>교량 점검 계획 발표</li>
+          <li><strong>NHK</strong>국토교통성 점검 계획에 대한 전문가 해설</li>
+        </ol>
+      </div>
+    </div>
+    <figcaption>공개 데모의 가상 기사와 검색 결과를 번역해 정리했다. <a href={source + "/evaluation/demo-result.json"}>실행 결과 원본 ↗</a></figcaption>
   </figure>
-  <p>“어제 발표한 리콜 자료를 찾아줘”라고 입력하면, 당시에는 LLM이 ‘어제’를 해석하고 서버가 날짜 범위를 만들어 두 저장소에 적용했다. 키워드와 의미로 각각 찾은 기사를 순위 기반 방식인 RRF로 합쳤다.</p>
-  <div class="branches">
-    <div><b>연동 API → 기사 목록</b>다른 서비스가 도구로 호출하면 검색한 기사를 그대로 돌려줬다.</div>
-    <div><b>자체 UI → 요약 답변</b>LangChain으로 검색한 기사를 요약하고 FastAPI에서 Spring을 거쳐 React 화면에 답변을 조금씩 전달했다.</div>
-  </div>
-  <h2 id="trace">공개 코드로 따라가는 데이터 흐름</h2>
-  <p>전역 후 AI 개발 도구와 함께 일본어 RSS로 색인과 검색을 재구성했다. 공개 코드는 기사 목록을 반환하는 단계까지 다룬다. 아래 단계마다 해당 구현을 연결했다.</p>
-  <ol>
-    {steps.map((step, i) => (
-      <li>
-        <div class="stage"><img width="26" height="26" alt="" src={base + "/" + step.icon + ".png"} />0{i + 1}</div>
-        <b>{step.name}</b>{step.desc}
-        <a href={repo + "/" + step.code + ".py"}>{step.code}.py ↗</a>
-      </li>
-    ))}
-  </ol>
-  <section class="evidence" aria-labelledby="run">
-    <h3 id="run">두 번 다 성공했는데, 어느 쪽에서 새 기사를 썼을까?</h3>
-    <p>2026년 12월 17일 · 한국 시각 · 공개용 재구성 환경에서 저장한 실행 기록</p>
-    <div class="switcher">
-      <input type="radio" name="record" id="first" checked /><label for="first">19:40 색인</label>
-      <input type="radio" name="record" id="second" /><label for="second">19:50 재확인</label>
-      <input type="radio" name="record" id="result" /><label for="result">19:52 검색</label>
-      {["1940","1950"].map((time, i) => (
-        <div class:list={["panel", i ? "second" : "first"]}>
-          <a href={base + "/airflow-" + time + ".png"} class="shot">
-            <img width="2310" height="1605" src={base + "/airflow-" + time + ".png"} alt={i ? "19시 50분 Airflow의 DockerOperator 성공 로그 원본" : "19시 40분 Airflow의 DockerOperator 성공 로그 원본"} />
-          </a>
-          <div>
-            <b>{i ? "49건 모두 처리 완료" : "49건 중 48건 건너뜀"}</b>
-            <p>{i ? "앞선 실행에서 저장한 기사도 완료 목록에 들어갔다. 임베딩 입력과 두 저장소 쓰기가 모두 0건이었다." : "새 기사 한 건의 제목과 본문을 벡터화했다. 검색용 ES에 문서 하나, Qdrant에 포인트 하나를 썼다."}</p>
-            <a href={base + "/detail-" + time + ".png"}>로그 상세 화면 ↗</a> · <a href={base + (i ? "/1050" : "/1040") + "-worker.json"}>워커 JSON ↗</a>
-          </div>
-        </div>
-      ))}
-      <div class="panel result">
-        <div class="request"><code>POST /v1/search · 200</code><b lang="ja">昨日の国土交通省の報道発表を教えて</b>어제 국토교통성이 발표한 보도자료를 알려줘.</div>
+
+  <Fragment slot="guide">
+    <p>공개 저장소에서는 새 기사를 등록하고 검색 API로 기사 목록을 받는 단계까지 실행할 수 있다. 당시 시스템의 답변 생성 기능과 자체 화면은 공개 코드에 포함되지 않는다.</p>
+    <ol class="guide">
+      <li>Python 3.11, uv, Docker Compose v2를 준비하고 <a href={source + "/docs/demo.md"}>로컬 실습 안내</a>에 따라 Elasticsearch와 Qdrant를 실행한다.</li>
+      <li><a href={source + "/evaluation/seed_demo.py"}>가상 기사 3건</a>을 등록하고 색인 작업을 두 번 실행한다. 빈 환경에서는 처음에 3건을 쓰고 두 번째에는 모두 건너뛴다.</li>
+      <li>검색 서버를 켜고 <code>POST /v1/search</code>에 예시 질문 <span lang="ja">“{query}”</span>를 보낸다. 기본 데모는 이 질문만 지원하며 기준일은 2026년 12월 16일로 고정돼 있다.</li>
+    </ol>
+    <p><code>baseline</code>은 전날 발행한 발표문과 해설 기사를 함께 반환한다. 발행처까지 확인하는 <code>enhanced</code>에서는 국토교통성이 직접 발표한 자료 한 건만 남는다.</p>
+
+    <h2>당시 시스템 구성과 담당 범위</h2>
+    <p>팀원은 수집한 기사를 MinIO에서 원본 Elasticsearch로 옮겼다. 나는 원본을 읽어 검색용으로 색인하는 작업부터 검색 API와 답변 생성까지 맡았다.</p>
+    <figure>
+      <a class="architecture" href={base + "/architecture.png"} aria-label="당시 시스템 구성도 원본 열기">
+        <img src={base + "/architecture.png"} width="2652" height="873" loading="lazy" alt="원본 Elasticsearch에서 기사를 읽어 Airflow와 Python으로 색인하고, 검색용 Elasticsearch와 Qdrant의 결과를 FastAPI로 합쳐 연동 API와 자체 화면에 전달하는 구조" />
+      </a>
+      <figcaption><span class="pan">옆으로 밀어 전체 흐름 보기 →</span> 당시 발표 자료의 구성도 · 회색은 팀원, 초록색은 내가 맡은 부분이다. <a href={base + "/architecture.png"}>원본 확대 ↗</a></figcaption>
+    </figure>
+    <p>당시에는 언어 모델이 질문 속 날짜 표현을 해석하고 서버가 검색 기간을 정했다. 자체 화면에서 질문하면 LangChain으로 검색한 기사를 요약하고 FastAPI와 Spring을 거쳐 React 화면에 답변을 조금씩 전달했다.</p>
+  </Fragment>
+
+  <Fragment slot="evidence">
+    <EvidenceTabs labels={["19:40 색인", "19:50 재확인", "19:52 검색"]}>
+      <div slot="first" class="panel">
+        <a class="diagram" href={base + "/airflow-1940.png"}>
+          <img width="2310" height="1605" loading="lazy" src={base + "/airflow-1940.png"} alt="19시 40분 Airflow 색인 작업 성공 로그" />
+        </a>
         <div>
-          <b>12월 16일 발행한 자료 두 건</b>
-          <p>MLIT 기사 <code>6cd369e1…</code>와 <code>7d2daea6…</code>가 돌아왔다. 두 ID 모두 원본 ES, 검색 ES와 Qdrant에 있었다. 이 로그만으로는 두 건 중 19시 40분에 색인한 기사가 있는지 알 수 없다.</p>
+          <b>49건 중 새 기사 한 건 색인</b>
+          <p>처리를 마친 48건을 건너뛰고 새 기사의 제목과 본문을 벡터화했다. 검색용 Elasticsearch에 문서 하나, Qdrant에 포인트 하나를 썼다.</p>
+          <a href={base + "/detail-1940.png"}>로그 상세 화면 ↗</a> · <a href={base + "/1040-worker.json"}>워커 JSON ↗</a>
+        </div>
+      </div>
+      <div slot="second" class="panel">
+        <a class="diagram" href={base + "/airflow-1950.png"}>
+          <img width="2310" height="1605" loading="lazy" src={base + "/airflow-1950.png"} alt="19시 50분 Airflow 색인 작업 성공 로그" />
+        </a>
+        <div>
+          <b>10분 뒤에는 49건 모두 건너뜀</b>
+          <p>앞선 실행에서 저장한 기사도 완료 목록에 들어갔다. 새로 벡터화한 텍스트와 두 저장소에 쓴 데이터가 모두 0건이었다.</p>
+          <a href={base + "/detail-1950.png"}>로그 상세 화면 ↗</a> · <a href={base + "/1050-worker.json"}>워커 JSON ↗</a>
+        </div>
+      </div>
+      <div slot="third" class="panel">
+        <div class="request"><code>POST /v1/search · 200</code><b lang="ja">{query}</b>어제 국토교통성이 발표한 보도자료를 알려줘.</div>
+        <div>
+          <b>12월 16일 발행한 국토교통성 자료 두 건</b>
+          <p>검색 결과의 기사 ID <code>6cd369e1…</code>와 <code>7d2daea6…</code>를 원본과 검색용 Elasticsearch, Qdrant에서 모두 확인했다. 이 기록만으로는 두 건 중 19시 40분에 색인한 기사가 있는지 알 수 없다.</p>
           <a href={base + "/request.json"}>요청 ↗</a> · <a href={base + "/response-excerpt.json"}>응답 발췌 ↗</a> · <a href={base + "/article-ids.csv"}>ID 대조표 ↗</a>
         </div>
       </div>
-    </div>
-  </section>
-</section>
+    </EvidenceTabs>
+  </Fragment>
+</Overview>
+
 <style>
-  .news {line-height:1.75; word-break:keep-all; overflow-wrap:anywhere; margin:42px 0}
-  h2,h3,b {color:var(--color-heading); line-height:1.4; letter-spacing:-.025em}
-  h2 {font-size:clamp(22px,3vw,28px); margin:44px 0 12px}
-  h3 {font-size:21px; margin:0}
-  p {max-width:830px; margin:10px 0 20px}
-  b {display:block; margin-bottom:6px; font-size:17px}
-  a {color:var(--color-accent-strong); text-underline-offset:4px}
-  figure {margin:24px 0}
-  .diagram,.shot {display:block; overflow:auto; cursor:zoom-in; border-radius:8px}
-  img {display:block; height:auto}
-  .diagram img,.shot img {width:100%}
-  figcaption,.evidence > p {font-size:14px; color:var(--color-muted); margin-top:8px}
-  .branches,ol,.panel {display:grid; grid-template-columns:1fr 1fr; gap:24px; font-size:15px}
-  .branches div {padding-left:16px; border-left:3px solid var(--color-accent)}
-  ol {margin:24px 0; padding:0; grid-template-columns:repeat(4,1fr); gap:30px}
-  li {display:flex; flex-direction:column; position:relative}
-  li a {font:13px var(--font-mono); margin-top:auto; padding-top:12px}
-  .stage {display:flex; gap:10px; align-items:center; color:var(--color-muted); font:14px var(--font-mono); margin-bottom:14px}
-  .stage img {background:white; padding:4px; width:36px; height:36px; object-fit:contain; border-radius:7px}
-  li:not(:last-child)::after {content:"→"; position:absolute; right:-14px; top:0; font:24px var(--font-mono); color:var(--color-accent)}
-  .evidence {margin-top:34px; background:var(--color-paper); padding:clamp(16px,3vw,30px); border-radius:10px; border:1px solid var(--color-border-strong)}
-  .switcher {position:relative; display:flex; flex-wrap:wrap}
-  input {position:absolute; width:1px; height:1px; opacity:0}
-  input:focus-visible + label {outline:2px solid var(--color-accent); outline-offset:2px}
-  label {padding:8px clamp(6px,1.2vw,18px); font-size:clamp(13px,2.7vw,15px); cursor:pointer; border-bottom:3px solid transparent}
-  input:checked + label {font-weight:700; color:var(--color-accent-strong); border-color:currentColor}
-  .panel {width:100%; display:none; align-items:center; grid-template-columns:1.3fr 1fr; border-top:1px solid var(--color-border-strong); padding-top:20px}
-  #first:checked ~ .first,#second:checked ~ .second,#result:checked ~ .result {display:grid}
-  .shot {aspect-ratio:3.4; overflow:hidden; border:1px solid var(--color-border)}
-  .request {padding:22px; background:var(--color-inset); border-radius:6px}
-  .request b {margin-top:12px; text-wrap:balance}
-  code {font:13px var(--font-mono)}
-  .pan {display:none}
-  @media(max-width:800px){
-    .pan {display:block; color:var(--color-accent-strong)}
-    .diagram img {width:850px; max-width:none}
-    .branches,ol,.panel {grid-template-columns:1fr; gap:18px}
-    li {padding-left:52px}
-    .stage {position:absolute; left:0; top:0; flex-direction:column; gap:3px}
-    li:not(:last-child)::after {content:"↓"; top:auto; bottom:0; left:10px; right:auto}
+  .example { overflow: hidden; background: var(--color-paper); border: 1px solid var(--color-border-strong); border-radius: 9px; }
+  .question, .matches, .request { padding: clamp(16px, 2.5vw, 26px); }
+  .question { background: var(--color-accent-soft); }
+  .example span { font-size: 14px; color: var(--color-muted); }
+  .question b, .request b { margin: 8px 0 0; }
+  .matches ol { margin: 8px 0 0; padding: 0; list-style: none; }
+  .matches li { display: grid; grid-template-columns: 7em 1fr; padding: 10px 0; border-top: 1px solid var(--color-border); font-size: 15px; }
+  strong { color: var(--color-accent-strong); }
+  .request { background: var(--color-inset); border-radius: 6px; }
+  .architecture { display: block; overflow-x: auto; border-radius: 8px; cursor: zoom-in; }
+  .architecture img { display: block; width: 100%; height: auto; }
+  .pan { display: none; }
+  @media (max-width: 800px) {
+    .architecture img { width: 850px; max-width: none; }
+    .pan { display: block; color: var(--color-accent-strong); }
+  }
+  @media (max-width: 520px) {
+    .matches li { grid-template-columns: 1fr; }
   }
 </style>
