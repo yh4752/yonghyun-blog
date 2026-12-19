@@ -1,0 +1,119 @@
+---
+const steps = [
+  {
+    title: "기사를 먼저 저장한다",
+    text: "RSS·Atom 피드에서 새 글을 찾아 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다.",
+    href: "/blog/sigak/2026-11-02-url-source-registry-and-archive-retention",
+    link: "출처 검증과 기사 보관",
+  },
+  {
+    title: "두 검색 결과를 합친다",
+    text: "Elasticsearch는 키워드로, Qdrant는 의미로 기사를 찾는다. 두 목록의 순위를 합치고 한쪽이 실패하면 남은 결과를 보여 준다.",
+    href: "/blog/sigak/2026-11-03-strict-hybrid-public-search-evaluation",
+    link: "검색 품질과 장애 대응",
+  },
+  {
+    title: "처음 열 때 요약한다",
+    text: "본문이 준비된 기사를 열면 Spring Boot가 요약 작업을 등록한다. FastAPI를 거쳐 만든 요약을 저장해 다음 독자에게 바로 보여 준다.",
+    href: "/blog/sigak/2026-11-02-on-demand-ai-summary-budget",
+    link: "동시 요청과 중복 비용",
+  },
+];
+---
+<section class="overview" aria-labelledby="reading-flow">
+  <h2 id="reading-flow">글 한 편이 독자에게 닿기까지</h2>
+  <ol>
+    {steps.map((step, index) => (
+      <li>
+        <span aria-hidden="true">0{index + 1}</span>
+        <h3>{step.title}</h3>
+        <p>{step.text}</p>
+        <a href={step.href}>{step.link} →</a>
+      </li>
+    ))}
+  </ol>
+  <p class="detail">
+    상세 화면에는 <a href="/blog/sigak/2026-11-03-graph-detail-explainability-evaluation">Neo4j로 찾은 관련 글과 연결 이유</a>도 표시한다. <a href="/blog/sigak/2026-11-03-ops-document-rag-evaluation">운영 문서 RAG 평가</a>는 기사 요약과 별개로 준비 중인 실험이다.
+  </p>
+
+  <section class="case" aria-labelledby="feed-check">
+    <div>
+      <span>2026.11.03 · 로컬 배포 점검</span>
+      <h2 id="feed-check">기사가 293건인데 홈은 왜 비었을까?</h2>
+      <p>HTTP 검사 7개가 모두 통과했다. ‘성능’을 검색하면 20건이 나왔지만 최신 글은 한 건도 없었다. 수집기가 세 출처를 차단하자 홈도 그 출처의 기존 글을 모두 숨겼다. 이 상태에서 정식 공개를 보류했다.</p>
+      <a href="/blog/sigak/2026-11-03-deployable-service-boundaries#기사-293건이-있는데-홈은-왜-비었을까">검사가 놓친 조건과 코드 보기 →</a>
+    </div>
+    <table aria-label="두 날짜의 자동 수집과 홈 표시 결과">
+      <thead>
+        <tr><th scope="col">점검 항목</th><th scope="col">11월 2일</th><th scope="col">11월 3일</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">조회한 출처</th><td>3곳</td><td>0곳</td></tr>
+        <tr><th scope="row">신규 기사</th><td>0건</td><td>0건</td></tr>
+        <tr><th scope="row">홈에 보인 기사</th><td>50건</td><td>0건</td></tr>
+      </tbody>
+    </table>
+  </section>
+</section>
+
+<style>
+  .overview {
+    margin-top: 42px;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  h2, h3 {
+    margin: 0;
+    line-height: 1.4;
+    letter-spacing: -.025em;
+  }
+
+  h2 { font-size: clamp(22px, 3vw, 28px); }
+  h3 { font-size: 19px; }
+  p { margin: 8px 0 16px; }
+  a { color: var(--color-accent-strong); text-underline-offset: 4px; font-weight: 600; }
+  span { color: var(--color-accent-strong); font: 600 14px var(--font-mono); }
+
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 26px 0 22px;
+    padding: 0;
+    gap: 32px;
+  }
+
+  li { display: flex; flex-direction: column; }
+  li span { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  li span::after { content: ""; height: 1px; flex: 1; background: var(--color-border-strong); }
+  li a { margin-top: auto; }
+  .detail { font-size: 15px; color: var(--color-muted); }
+
+  .case {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    align-items: center;
+    gap: 40px;
+    padding: clamp(16px, 3vw, 32px);
+    margin-top: 32px;
+    background: var(--color-paper);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-object);
+  }
+
+  .case h2 { font-size: 22px; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 10px 6px; }
+  th:first-child { text-align: left; font-weight: 500; }
+  thead { color: var(--color-muted); }
+  tbody tr { border-top: 1px solid var(--color-border); }
+  tbody tr:last-child { color: var(--color-heading); font-weight: 700; }
+
+  @media (max-width: 800px) {
+    ol, .case { grid-template-columns: 1fr; gap: 22px; }
+    li p { margin-bottom: 6px; }
+    table { font-size: 14px; }
+    th, td { padding: 8px 2px; }
+  }
+</style>

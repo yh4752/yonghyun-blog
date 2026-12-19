@@ -19,18 +19,20 @@
   {
     "slug": "sigak",
     "name": "Sigak",
-    "description": "AI-powered tech news insight platform focused on backend architecture, search projections, and RAG experimentation.",
+    "description": "여러 기술 블로그를 한곳에서 검색한다. 글을 처음 열면 AI가 본문을 한국어로 요약하고, 다음 독자에게는 저장한 요약을 보여 준다.",
     "stack": [
+      "Kotlin",
       "Spring Boot",
+      "PostgreSQL",
       "FastAPI",
       "React",
-      "PostgreSQL",
       "Elasticsearch",
-      "Qdrant"
+      "Qdrant",
+      "Neo4j"
     ],
     "status": "active",
     "featured": true,
-    "repositoryUrl": null,
+    "repositoryUrl": "https://github.com/yh4752/sigak/tree/cba988cb40c5e23c2b541c088dca7c7839d70665",
     "demoUrl": null
   },
   {
