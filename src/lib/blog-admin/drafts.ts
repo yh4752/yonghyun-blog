@@ -8,6 +8,7 @@ import { postTypes, type PostType } from "../../data/postTypes";
 import { allowedTags } from "../../data/tags";
 import { AdminError } from "./auth";
 import type { GitHubRepository } from "./github";
+import { editTarget, postPaths, type EditTarget, type PublishedSource } from "./published";
 import { isDraftId } from "./locations";
 
 export const maxImageBytes = 2 * 1024 * 1024;
@@ -21,7 +22,8 @@ export type Draft = {
   body: string;
 };
 
-export type StoredDraft = Draft & { id: string; revision: string };
+type DraftContent = Draft & { target?: EditTarget };
+export type StoredDraft = DraftContent & { id: string; revision: string; hasHtml?: boolean };
 export type DraftSummary = Omit<StoredDraft, "body" | "tags" | "summary" | "revision">;
 
 const repoDirectory = "drafts";
@@ -73,7 +75,7 @@ export function draftPath(id: string) {
   return repoDirectory + "/" + id + ".json";
 }
 
-export function draftBytes(draft: Draft) {
+export function draftBytes(draft: DraftContent) {
   return Buffer.from(JSON.stringify(draft, null, 2) + "\n");
 }
 
@@ -84,7 +86,10 @@ export function parseDraftMarkdown(body: string) {
 export async function getDraft(repo: GitHubRepository, id: string): Promise<StoredDraft> {
   const file = await repo.file(draftPath(id));
   if (!file) throw new AdminError(404, "이 초안을 찾을 수 없습니다.");
-  return { ...readDraft(JSON.parse(file.bytes.toString("utf8"))), id, revision: file.sha };
+  const stored = asRecord(JSON.parse(file.bytes.toString("utf8")));
+  const draft: DraftContent = readDraft(stored);
+  if (stored.target) draft.target = editTarget(stored.target);
+  return { ...draft, id, revision: file.sha };
 }
 
 export async function listDrafts(repo: GitHubRepository, page: number) {
@@ -94,19 +99,24 @@ export async function listDrafts(repo: GitHubRepository, page: number) {
     .map((entry) => entry.name.slice(0, -5)).filter(isDraftId).sort().reverse();
   const offset = (page - 1) * pageSize;
   const drafts = await Promise.all(paths.slice(offset, offset + pageSize).map(async (id): Promise<DraftSummary> => {
-    const { title, date, type } = await getDraft(repo, id);
-    return { id, title, date, type };
+    const { title, date, type, target } = await getDraft(repo, id);
+    return { id, title, date, type, target };
   }));
   return { drafts, hasMore: offset + pageSize < paths.length };
 }
 
 export async function saveDraft(repo: GitHubRepository, input: unknown): Promise<StoredDraft> {
   const values = asRecord(input);
-  const draft = readDraft(values.draft);
+  const draft: DraftContent = readDraft(values.draft);
   const id = values.id == null ? draft.date + "-" + randomUUID().replaceAll("-", "").slice(0, 16) : draftId(values.id);
   const expected = values.id == null ? undefined : requiredRevision(values.revision);
-  if (expected && (await getDraft(repo, id)).revision !== expected) {
-    throw new AdminError(409, "다른 탭에서 수정된 초안입니다. 본문을 복사한 뒤 최신 초안을 다시 열어 주세요.");
+  if (expected) {
+    const current = await getDraft(repo, id);
+    if (current.revision !== expected) {
+      throw new AdminError(409, "다른 탭에서 수정된 초안입니다. 본문을 복사한 뒤 최신 초안을 다시 열어 주세요.");
+    }
+    // Only the authenticated revision endpoint can bind a draft to a public file.
+    if (current.target) draft.target = current.target;
   }
   const revision = await repo.save(draftPath(id), draftBytes(draft), "Save blog draft " + id, expected);
   return { ...draft, id, revision };
@@ -128,15 +138,19 @@ export function assetPath(id: string, name: string) {
 export async function uploadImage(repo: GitHubRepository, id: string, bytes: Buffer) {
   const format = imageFormat(bytes);
   if (!format) throw new AdminError(415, "PNG, JPEG 또는 WebP 이미지 파일을 선택해 주세요.");
-  await getDraft(repo, id);
+  const { target } = await getDraft(repo, id);
   const name = randomUUID().replaceAll("-", "") + "." + format.extension;
   await repo.save(assetPath(id, name), bytes, "Add image to blog draft " + id);
-  return "./" + assetPath(id, name);
+  return "./" + assetPath(target?.file ?? id, name);
 }
 
 export async function readImage(repo: GitHubRepository, id: string, name: string) {
   if (!imageName.test(name)) throw new AdminError(404, "이 이미지를 찾을 수 없습니다.");
   const asset = await repo.file(assetPath(id, name));
+  return checkedImage(asset, name);
+}
+
+export function checkedImage(asset: { bytes: Buffer } | null, name: string) {
   const format = asset && imageFormat(asset.bytes);
   if (!asset || !format || !name.endsWith("." + format.extension) || asset.bytes.length > maxImageBytes) {
     throw new AdminError(404, "이 이미지를 찾을 수 없습니다.");
@@ -144,7 +158,35 @@ export async function readImage(repo: GitHubRepository, id: string, name: string
   return { bytes: asset.bytes, type: format.type };
 }
 
-export function publishableFiles(draft: StoredDraft) {
+export function forEditor(draft: StoredDraft): StoredDraft {
+  if (!draft.target) return draft;
+  return { ...draft, hasHtml: existingContent(draft.body).html.length > 0 };
+}
+
+function existingContent(body: string) {
+  const ast = parseDraftMarkdown(body);
+  const images = new Set<string>();
+  const html: string[] = [];
+  const references = new Set<string>();
+  visit(ast, "html", node => { html.push(node.value); });
+  visit(ast, "image", node => { images.add(node.url); });
+  visit(ast, "imageReference", node => { references.add(node.identifier); });
+  visit(ast, "definition", node => {
+    if (references.has(node.identifier)) images.add(node.url);
+  });
+  return { images, html };
+}
+
+export function publishableFiles(draft: StoredDraft, original?: PublishedSource) {
+  if (draft.target || original) {
+    if (!draft.target || !original || draft.target.project !== original.target.project
+      || draft.target.file !== original.target.file || draft.target.sha !== original.target.sha) {
+      throw new AdminError(409, "수정 대상과 현재 공개 글의 버전이 다릅니다.");
+    }
+    const before = readDraft({ ...original.fields, body: original.body });
+    const comparable = (value: Draft) => JSON.stringify({ ...readDraft(value), tags: [...value.tags].sort(), body: value.body.trim() });
+    if (comparable(before) === comparable(draft)) throw new AdminError(422, "공개 글과 달라진 내용이 없습니다.");
+  }
   if (!draft.title || !draft.summary || !draft.body.trim() || !draft.tags.length) {
     throw new AdminError(422, "발행하려면 제목, 요약, 본문, 태그를 입력해 주세요.");
   }
@@ -159,13 +201,19 @@ export function publishableFiles(draft: StoredDraft) {
   visit(ast, "link", (node) => validateLink(node.url));
   const definitions = new Map<string, string>();
   const names = new Set<string>();
+  const retained = new Set<string>();
   visit(ast, "definition", (node) => {
     validateLink(node.url);
     if (!definitions.has(node.identifier)) definitions.set(node.identifier, node.url);
   });
-  const prefix = "./assets/" + draft.id + "/";
+  const existing = original ? existingContent(original.body) : undefined;
+  const prefix = "./assets/" + (draft.target?.file ?? draft.id) + "/";
   function validateImage(url: string, alt: string | null | undefined) {
     if (!alt?.trim()) throw new AdminError(422, "본문 이미지마다 대체 텍스트를 작성해 주세요.");
+    if (existing?.images.has(url)) {
+      retained.add(url);
+      return;
+    }
     if (!url.startsWith(prefix) || !imageName.test(url.slice(prefix.length))) {
       throw new AdminError(422, "본문 이미지에는 이 글의 첨부 기능으로 추가한 파일을 사용해 주세요.");
     }
@@ -173,12 +221,21 @@ export function publishableFiles(draft: StoredDraft) {
   }
   visit(ast, "image", (node) => validateImage(node.url, node.alt));
   visit(ast, "imageReference", (node) => validateImage(definitions.get(node.identifier) ?? "", node.alt));
-  visit(ast, "html", () => {
-    throw new AdminError(422, "본문의 HTML 태그를 Markdown 문법으로 바꿔 주세요.");
-  });
-  if (names.size > 12) throw new AdminError(422, "글 하나에 이미지를 최대 12개까지 넣을 수 있습니다.");
+  const html: string[] = [];
+  visit(ast, "html", node => { html.push(node.value); });
+  if (JSON.stringify(html) !== JSON.stringify(existing?.html ?? [])) {
+    throw new AdminError(422, original
+      ? "원문의 HTML 블록은 그대로 유지해 주세요. 새 내용은 Markdown으로 작성할 수 있습니다."
+      : "본문의 HTML 태그를 Markdown 문법으로 바꿔 주세요.");
+  }
+  if (names.size + retained.size > 12) throw new AdminError(422, "글 하나에 이미지를 최대 12개까지 넣을 수 있습니다.");
 
-  const frontmatter = stringify({
+  const frontmatter = stringify(original ? {
+    ...original.fields,
+    title: draft.title, date: draft.date, type: draft.type, tags: draft.tags, summary: draft.summary,
+    updated: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()),
+    ...(postPaths(original.target).length === 1 ? { adminEdited: true } : {}),
+  } : {
     title: draft.title, date: draft.date, type: draft.type, project: "yonghyun-blog",
     tags: draft.tags, summary: draft.summary, draft: false,
     canonicalProjectPath: "docs/blog/" + draft.id + ".md",

@@ -56,6 +56,7 @@ export function initStudio(root: HTMLElement) {
   const mergeButton = element<HTMLButtonElement>("[data-merge]");
   const attachButton = element<HTMLButtonElement>("[data-pick-image]");
   const refreshButton = element<HTMLButtonElement>("[data-refresh]");
+  const homeShortcut = element<HTMLInputElement>("[data-home-shortcut]");
   const logoutButton = element<HTMLButtonElement>("[data-logout]");
   const newButton = element<HTMLButtonElement>("[data-new]");
   const dashboardHeading = element("[data-dashboard-heading]");
@@ -87,6 +88,16 @@ export function initStudio(root: HTMLElement) {
   let page = 1;
   let publication: Publication = { stage: "draft" };
   const publishedRows = all("[data-public-row]");
+  const editButtons = all<HTMLButtonElement>("[data-edit-post]");
+  const editAgain = element<HTMLButtonElement>("[data-edit-again]");
+  const originalLink = element<HTMLAnchorElement>("[data-original]");
+  let returnToPost: HTMLButtonElement | undefined;
+
+  function publishedButton(draft: DraftSummary) {
+    return editButtons.find(button => draft.target
+      ? button.dataset.project === draft.target.project && button.dataset.file === draft.target.file
+      : button.closest("li")?.querySelector("a")?.getAttribute("href") === "/blog/yonghyun-blog/" + draft.id);
+  }
 
   function announce(message: string, error = false) {
     status.hidden = !message;
@@ -95,10 +106,12 @@ export function initStudio(root: HTMLElement) {
   }
 
   function setButtons() {
+    homeShortcut.disabled = !!busy;
     const submitted = publication.stage !== "draft";
     const locked = submitted || busy === "open" || busy === "publish";
     for (const button of [newButton, saveButton, publishButton, refreshButton, mergeButton,
       logoutButton, element<HTMLButtonElement>("[data-back]")]) button.disabled = !!busy;
+    for (const button of [editAgain, ...editButtons]) button.disabled = !!busy;
     for (const button of modeButtons) button.disabled = !!busy || (editorFailed && button.dataset.mode !== "source");
     saveButton.hidden = publishButton.hidden = submitted;
     attachButton.hidden = submitted || mode === "preview";
@@ -128,7 +141,7 @@ export function initStudio(root: HTMLElement) {
 
   function showError(error: unknown) {
     const message = error instanceof Error ? error.message : "다시 시도해 주세요.";
-    if (composer.hidden) {
+    if (composer.hidden && !element("[data-panel=drafts]").hidden) {
       element("[data-list-info]").textContent = message;
       element("[data-reload]").hidden = false;
     } else announce(message, true);
@@ -139,9 +152,11 @@ export function initStudio(root: HTMLElement) {
   }
 
   function readForm(): Draft {
+    const selected = new Set(tagInputs.filter(input => input.checked).map(input => input.value));
+    const retained = saved?.tags.filter(tag => selected.delete(tag)) ?? [];
     return {
       title: title.value, date: date.value, summary: summary.value, type: type.value as Draft["type"],
-      tags: tagInputs.filter((input) => input.checked).map((input) => input.value), body: readBody(),
+      tags: [...retained, ...selected], body: readBody(),
     };
   }
 
@@ -165,7 +180,7 @@ export function initStudio(root: HTMLElement) {
       : dirty ? "저장하지 않은 변경" : saved ? "✓ 저장됨" + savedAt : "새 초안";
     if (state !== saveState.textContent) saveState.textContent = state;
     saveState.toggleAttribute("data-dirty", dirty && !busy && !submitted);
-    element("[data-save-label]").textContent = busy === "save" ? "저장 중…" : "초안 저장";
+    element("[data-save-label]").textContent = busy === "save" ? "저장 중…" : saved?.target ? "수정본 저장" : "초안 저장";
     element("[data-title-count]").textContent = draft.title.length + " / " + title.maxLength;
     element("[data-body-count]").textContent = "본문 " + draft.body.length.toLocaleString("ko-KR") + "자";
     element("[data-summary-count]").textContent = draft.summary.length + " / " + summary.maxLength;
@@ -210,9 +225,10 @@ export function initStudio(root: HTMLElement) {
         button.addEventListener("click", () => void open(draft.id).catch(showError));
         const meta = document.createElement("span");
         meta.className = "studio-list-meta";
-        const deployed = publishedRows.some((row) => row.querySelector("a")?.getAttribute("href") === "/blog/yonghyun-blog/" + draft.id);
+        const deployed = !draft.target && !!publishedButton(draft);
         const label = Array.from(type.options).find(option => option.value === draft.type)?.text;
-        meta.textContent = draft.date + " · " + (deployed ? "발행됨" : label ?? draft.type);
+        const detail = draft.target ? draft.target.project + " · 수정본" : deployed ? "발행됨" : label ?? draft.type;
+        meta.textContent = draft.date + " · " + detail;
         item.append(button, meta);
         list.append(item);
       }
@@ -275,9 +291,12 @@ export function initStudio(root: HTMLElement) {
               }
             },
             proxyDomURL: (path) => {
-              const prefix = "./assets/" + saved?.id + "/";
-              return saved && path.startsWith(prefix) && /^[a-f0-9]{32}\.(?:png|jpg|webp)$/.test(path.slice(prefix.length))
-                ? "/admin/" + path.slice(2) : "";
+              if (!saved) return "";
+              if (saved.target && /^\/news-search\/[a-zA-Z0-9_-]+\.(?:png|jpg|webp)$/.test(path)) return path;
+              const prefix = "./assets/" + (saved.target?.file ?? saved.id) + "/";
+              const name = path.slice(prefix.length);
+              return path.startsWith(prefix) && /^[a-zA-Z0-9_-]+\.(?:png|jpg|webp)$/.test(name)
+                ? "/admin/assets/" + saved.id + "/" + name : "";
             },
             inlineUploadButton: "이미지 첨부",
             blockUploadButton: "이미지 첨부",
@@ -325,6 +344,23 @@ export function initStudio(root: HTMLElement) {
       merged: "PR이 병합되었습니다. 공개 블로그에 반영되기까지 시간이 걸릴 수 있습니다.",
       closed: "발행 PR이 닫혔습니다. GitHub에서 요청을 확인하세요.",
     };
+    const editing = !!saved?.target;
+    const current = saved && publishedButton(saved);
+    const href = current?.closest("li")?.querySelector("a")?.href;
+    element("[data-composer-title]").textContent = editing ? "공개 글 수정" : saved ? "글 편집" : "새 글";
+    publishButton.textContent = editing ? "재발행 요청" : "발행 요청";
+    mergeButton.textContent = editing ? "병합하고 재발행" : "병합하고 발행";
+    editAgain.hidden = !current || (publication.stage !== "merged" && !(editing && publication.stage === "closed"));
+    element("[data-revision]").hidden = !editing;
+    if (saved?.target) {
+      originalLink.hidden = !href;
+      if (href) originalLink.href = href;
+      const external = !["yonghyun-blog", "news-search"].includes(saved.target.project);
+      element("[data-revision-info]").textContent = publication.stage === "merged"
+        ? "수정본을 병합했습니다. 배포가 끝나면 같은 주소에서 확인할 수 있습니다."
+        : "저장해도 현재 글은 그대로 유지됩니다. 재발행하면 같은 주소에 반영됩니다."
+          + (external ? " 외부 프로젝트 원본은 유지하고 이후 동기화에서 이 글을 제외합니다." : "");
+    }
     panel.hidden = publication.stage === "draft";
     element("[data-publication-text]").textContent = message[publication.stage];
     pullLink.hidden = !publication.url;
@@ -350,10 +386,19 @@ export function initStudio(root: HTMLElement) {
     editorActions.hidden = !show;
   }
 
-  async function open(id?: string) {
+  async function open(id?: string, published?: HTMLButtonElement) {
     await run(async () => {
-      element("[data-list-info]").textContent = id ? "초안을 여는 중입니다." : "";
-      saved = id ? await api<StoredDraft>("drafts?id=" + encodeURIComponent(id)) : undefined;
+      if (published) {
+        announce("공개 글의 최신 버전과 저장된 수정본을 확인하고 있습니다.");
+        const { project, file } = published.dataset;
+        saved = await post<StoredDraft>("revisions", { project, file });
+        id = saved.id;
+        returnToPost = element("[data-panel=published]").hidden ? undefined : published;
+      } else {
+        returnToPost = undefined;
+        element("[data-list-info]").textContent = id ? "초안을 여는 중입니다." : "";
+        saved = id ? await api<StoredDraft>("drafts?id=" + encodeURIComponent(id)) : undefined;
+      }
       await editor?.destroy();
       editor = undefined;
       editorRoot.replaceChildren();
@@ -373,10 +418,11 @@ export function initStudio(root: HTMLElement) {
       type.value = saved?.type ?? "dev-log";
       source.value = saved?.body ?? "";
       for (const input of tagInputs) input.checked = saved?.tags.includes(input.value) ?? false;
-      element("[data-composer-title]").textContent = id ? "글 편집" : "새 글";
       displayPublication();
       setAddress(id);
-      await displayMode("edit");
+      const hasHtml = saved?.hasHtml;
+      await displayMode(hasHtml ? "source" : "edit");
+      if (hasHtml) announce("기존 HTML을 보존하기 위해 Markdown으로 열었습니다. HTML 블록은 유지해 주세요.");
       baseline = JSON.stringify(readForm());
       await refreshPublication();
     }, "open");
@@ -387,10 +433,11 @@ export function initStudio(root: HTMLElement) {
 
   async function save() {
     const draft = readForm();
+    if (saved && JSON.stringify(draft) === baseline) return saved;
     const current = await post<StoredDraft>("drafts", { id: saved?.id, revision: saved?.revision, draft });
     saved = current;
     savedAt = " · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
-    element("[data-composer-title]").textContent = "글 편집";
+    if (!current.target) element("[data-composer-title]").textContent = "글 편집";
     baseline = JSON.stringify(draft);
     setAddress(current.id);
     return current;
@@ -405,11 +452,28 @@ export function initStudio(root: HTMLElement) {
     return result.path;
   }
 
+  for (const button of editButtons) {
+    button.addEventListener("click", async () => {
+      button.textContent = "여는 중…";
+      try {
+        await open(undefined, button);
+      } catch (error) {
+        showError(error);
+        if (composer.hidden) status.scrollIntoView({ block: "center" });
+      } finally {
+        button.textContent = "수정";
+      }
+    });
+  }
+  editAgain.addEventListener("click", () => {
+    const button = saved && publishedButton(saved);
+    if (button) void open(undefined, button).catch(showError);
+  });
   newButton.addEventListener("click", () => void open().catch(showError));
   element("[data-back]").addEventListener("click", () => {
     if (busy || (hasChanges() && !window.confirm("저장하지 않은 변경 사항이 있습니다. 글 목록으로 돌아갈까요?"))) return;
     showComposer(false);
-    newButton.focus();
+    (returnToPost ?? newButton).focus();
     setAddress();
     void readList();
   });
@@ -418,6 +482,7 @@ export function initStudio(root: HTMLElement) {
   element("[data-reload]").addEventListener("click", () => void readList());
   for (const button of all<HTMLButtonElement>("[data-view]")) {
     button.addEventListener("click", () => {
+      announce("");
       for (const tab of all("[data-view]")) tab.setAttribute("aria-pressed", String(tab === button));
       for (const region of all("[data-panel]")) region.hidden = region.dataset.panel !== button.dataset.view;
     });
@@ -510,7 +575,10 @@ export function initStudio(root: HTMLElement) {
   for (const field of [title, summary, date, type, source]) field.addEventListener("input", updateState);
   for (const button of modeButtons) {
     button.addEventListener("click", () => {
-      if (!busy && button.dataset.mode !== mode) void displayMode(button.dataset.mode as Mode).catch(showError);
+      if (busy || button.dataset.mode === mode) return;
+      const next = button.dataset.mode as Mode;
+      const change = () => displayMode(next);
+      void (editor ? change() : run(change)).catch(showError);
     });
   }
   document.addEventListener("keydown", event => {
@@ -570,11 +638,14 @@ export function initStudio(root: HTMLElement) {
     const missing = missingFields(draft);
     const dialog = element<HTMLDialogElement>("[data-confirm]");
     const incomplete = missing.length > 0;
-    element("#studio-confirm-title").textContent = incomplete ? "발행 전에 채워 주세요" : "발행을 요청할까요?";
+    const editing = !!saved?.target;
+    element("#studio-confirm-title").textContent = incomplete ? "발행 전에 채워 주세요"
+      : editing ? "수정본을 재발행할까요?" : "발행을 요청할까요?";
     element("[data-confirm-caption]").textContent = incomplete
       ? missing.map(([name]) => name).join(" · ") : draft.title + " · " + draft.date;
     element("[data-confirm-message]").textContent = incomplete
       ? (draft.date ? "빠진 항목이 있어도 비공개 초안으로 저장할 수 있습니다." : "초안을 저장하려면 날짜를 입력해 주세요.")
+      : editing ? "수정 내용과 새 첨부 파일이 공개 GitHub PR에 올라갑니다. 검증 후 병합하면 기존 주소의 글이 바뀝니다."
       : "현재 글과 본문에서 사용한 이미지가 공개 GitHub PR에 올라갑니다. 검증을 통과하고 병합하면 블로그에 배포됩니다.";
     element("[value=fix]").hidden = !incomplete;
     element("[value=publish]").hidden = incomplete;
@@ -611,6 +682,18 @@ export function initStudio(root: HTMLElement) {
       announce("");
       displayPublication();
     }).catch(showError);
+  });
+
+  homeShortcut.addEventListener("change", async () => {
+    const pinned = homeShortcut.checked;
+    announce("");
+    try {
+      await run(() => post("session", { pinned }));
+      announce(pinned ? "홈에 관리 메뉴를 고정했습니다." : "고정을 해제했습니다. 로그인 중에는 관리 메뉴가 보입니다.");
+    } catch (error) {
+      homeShortcut.checked = !pinned;
+      announce(error instanceof Error ? error.message : "메뉴 설정을 저장하지 못했습니다.", true);
+    }
   });
 
   logoutButton.addEventListener("click", () => {

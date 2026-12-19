@@ -1,9 +1,10 @@
 ---
 import { postTypePages } from "../../data/postTypes";
 import { allowedTags } from "../../data/tags";
+import { slugFromId } from "../../utils/slugs";
 import type { BlogPost } from "../../utils/posts";
 
-const { posts } = Astro.props as { posts: BlogPost[] };
+const { posts, pinned = false } = Astro.props as { posts: BlogPost[]; pinned?: boolean };
 const formatDate = (date: Date) => date.toISOString().slice(0, 10);
 ---
 
@@ -30,6 +31,13 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
   </header>
 
   <div data-dashboard>
+    <div class="studio-shortcut">
+      <label>
+        <input type="checkbox" data-home-shortcut checked={pinned} aria-describedby="shortcut-help" />
+        이 브라우저의 홈에 ‘관리’ 고정
+      </label>
+      <span id="shortcut-help">로그인이 만료돼도 90일간 바로가기를 표시합니다. 로그아웃하면 해제됩니다.</span>
+    </div>
     <div class="studio-folders" role="group" aria-label="글 목록">
       <button type="button" data-view="drafts" aria-pressed="true">작성한 글</button>
       <button type="button" data-view="published" aria-pressed="false">공개 글 <span>{posts.length}</span></button>
@@ -47,14 +55,18 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
 
     <section class="studio-list studio-public" data-panel="published" aria-label="공개 글" hidden>
       <label for="studio-search">공개 글 검색</label>
-      <p class="studio-help">제목을 누르면 발행된 글이 열립니다. 수정은 각 프로젝트의 원본에서 진행하세요.</p>
+      <p class="studio-help">제목을 누르면 현재 공개된 글이 열립니다. 수정 버튼을 누르면 비공개 수정본을 만들거나 이어서 편집합니다.</p>
       <input id="studio-search" data-public-search type="search" placeholder="제목 또는 프로젝트" />
       <p class="studio-list-info" data-public-empty hidden>검색 결과가 없습니다.</p>
       <ul>
         {posts.map((post) => (
           <li data-public-row>
-            <a class="studio-list-title" href={post.href}>{post.data.title}</a>
-            <span class="studio-list-meta">{post.project} <time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time></span>
+            <div>
+              <a class="studio-list-title" href={post.href}>{post.data.title}</a>
+              <span class="studio-list-meta">{post.project} <time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time></span>
+            </div>
+            <button type="button" class="studio-button" data-edit-post data-project={post.project}
+              data-file={slugFromId(post.filePath ?? post.id)} aria-label={post.data.title + " 수정"}>수정</button>
           </li>
         ))}
       </ul>
@@ -62,9 +74,14 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
   </div>
 
   <div data-composer hidden>
+    <div class="studio-revision" data-revision hidden>
+      <a data-original target="_blank" rel="noopener noreferrer">공개 글 보기 ↗</a>
+      <span data-revision-info></span>
+    </div>
     <section class="studio-publication studio-banner" data-publication aria-label="발행 상태" hidden>
       <span data-publication-text></span>
       <a data-pull target="_blank" rel="noreferrer" hidden>GitHub PR 보기 ↗</a>
+      <button type="button" class="studio-button" data-edit-again hidden>공개 글 수정</button>
       <button type="button" class="studio-button" data-refresh>상태 확인</button>
       <button type="button" class="studio-button studio-primary" data-merge hidden>병합하고 발행</button>
     </section>

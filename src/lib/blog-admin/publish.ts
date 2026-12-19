@@ -1,5 +1,6 @@
 import { AdminError, type AdminSettings } from "./auth";
-import { getDraft, publishableFiles, readImage } from "./drafts";
+import { draftBytes, draftPath, getDraft, publishableFiles, readDraft, readImage } from "./drafts";
+import { editId, postPaths, publishedSource, type PostKey } from "./published";
 import { getRepository, type GitHubRepository, type GitTreeEntry } from "./github";
 
 type Pull = {
@@ -24,11 +25,46 @@ function branchFor(id: string) {
   return "blog-admin/" + id;
 }
 
-function pathsFor(id: string) {
-  return ["docs/blog/", "src/content/blog/yonghyun-blog/"].map((prefix) => ({
-    post: prefix + id + ".md",
-    image: (name: string) => prefix + "assets/" + id + "/" + name,
-  }));
+async function publicHead(repo: GitHubRepository, branch: string) {
+  const base = await repo.branch(branch);
+  if (!base) throw new AdminError(503, "공개 블로그 저장소의 기본 브랜치를 찾을 수 없습니다.");
+  return base.object.sha;
+}
+
+export async function openRevision(settings: AdminSettings, key: PostKey) {
+  const [{ repo: privateRepo }, { repo, info }] = await Promise.all([
+    getRepository(settings, "draft"), getRepository(settings, "public"),
+  ]);
+  const original = await publishedSource(repo, key, await publicHead(repo, info.default_branch));
+  const draft = readDraft({ ...original.fields, body: original.body });
+  let id = editId(original);
+  // A PR that was closed without merging must not lock this public version forever.
+  while (true) {
+    const previous = await getDraft(privateRepo, id).catch(error => {
+      if (error instanceof AdminError && error.status === 404) return null;
+      throw error;
+    });
+    if (!previous) {
+      try {
+        const content = { ...draft, target: original.target };
+        const revision = await privateRepo.save(draftPath(id), draftBytes(content), "Start post revision " + id);
+        return { ...content, id, revision };
+      } catch (error) {
+        // Another tab may have created the same revision after the read.
+        if (!(error instanceof AdminError && error.status === 409)) throw error;
+        const concurrent = await getDraft(privateRepo, id);
+        if (concurrent.target?.sha === original.target.sha && concurrent.target.project === key.project
+          && concurrent.target.file === key.file) return concurrent;
+        throw error;
+      }
+    }
+    if (previous.target?.sha !== original.target.sha || previous.target.project !== key.project || previous.target.file !== key.file) {
+      throw new AdminError(409, "기존 수정본의 대상이 다릅니다. 초안 목록을 확인해 주세요.");
+    }
+    const pull = await findPull(repo, info.owner.login, info.default_branch, id);
+    if (pull?.state !== "closed") return previous;
+    id = editId(original, pull.number);
+  }
 }
 
 async function findPull(repo: GitHubRepository, owner: string, base: string, id: string) {
@@ -66,7 +102,9 @@ export async function requestPublication(settings: AdminSettings, id: string, re
   const existing = await findPull(repo, info.owner.login, info.default_branch, id);
   if (existing) return describe(repo, existing);
 
-  const { markdown, images } = publishableFiles(draft);
+  const base = await publicHead(repo, info.default_branch);
+  const original = draft.target ? await publishedSource(repo, draft.target, base, draft.target.sha) : undefined;
+  const { markdown, images } = publishableFiles(draft, original);
   const attachments = await Promise.all(images.map(async (name) => {
     try {
       return { name, bytes: (await readImage(privateRepo, id, name)).bytes };
@@ -79,16 +117,16 @@ export async function requestPublication(settings: AdminSettings, id: string, re
   }));
 
   const branch = branchFor(id);
-  const paths = pathsFor(id);
+  const paths = postPaths(draft.target ?? { project: "yonghyun-blog", file: id });
   const message = "Publish blog draft " + id + "\n\nDraft revision: " + revision;
   let prepared = await repo.branch(branch);
   if (!prepared) {
-    const base = await repo.branch(info.default_branch);
-    if (!base) throw new AdminError(503, "공개 블로그 저장소의 기본 브랜치를 찾을 수 없습니다.");
-    for (const { post } of paths) {
-      if (await repo.file(post, base.object.sha)) throw new AdminError(409, "이 경로에 발행된 글이 이미 있습니다.");
+    if (!draft.target) {
+      for (const { post } of paths) {
+        if (await repo.file(post, base)) throw new AdminError(409, "이 경로에 발행된 글이 이미 있습니다.");
+      }
     }
-    const parent = await repo.commit(base.object.sha);
+    const parent = await repo.commit(base);
     const entries: GitTreeEntry[] = paths.map(({ post }) => ({
       path: post, mode: "100644", type: "blob", content: markdown,
     }));
@@ -108,8 +146,8 @@ export async function requestPublication(settings: AdminSettings, id: string, re
 
   try {
     const pull = await repo.request<Pull>("/pulls", {
-      method: "POST", body: { title: "Publish: " + draft.title, head: branch, base: info.default_branch,
-        body: "Created from the blog admin.\n\nPost: " + id },
+      method: "POST", body: { title: (draft.target ? "Update: " : "Publish: ") + draft.title, head: branch, base: info.default_branch,
+        body: "Created from the blog admin.\n\nPost: " + paths.at(-1)!.post },
     });
     return describe(repo, pull);
   } catch (error) {
@@ -129,8 +167,13 @@ export async function mergePublication(settings: AdminSettings, id: string, expe
     throw new AdminError(409, "현재 PR의 CI가 통과해야 병합할 수 있습니다. 상태를 새로고침해 주세요.");
   }
   const actual = await repo.commit(expectedHead);
-  if (!actual.message.startsWith("Publish blog draft " + id + "\n\nDraft revision: ")) {
+  const { repo: privateRepo } = await getRepository(settings, "draft");
+  const draft = await getDraft(privateRepo, id);
+  if (actual.message !== "Publish blog draft " + id + "\n\nDraft revision: " + draft.revision) {
     throw new AdminError(409, "발행 브랜치가 변경되었습니다. GitHub에서 PR을 확인해 주세요.");
+  }
+  if (draft.target) {
+    await publishedSource(repo, draft.target, await publicHead(repo, info.default_branch), draft.target.sha);
   }
   try {
     const result = await repo.request<{ merged: boolean }>("/pulls/" + pull.number + "/merge", {

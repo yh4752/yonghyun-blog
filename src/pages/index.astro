@@ -26,21 +26,34 @@ const posts = await getPublishedPosts();
   const homeAdminLink = document.querySelector<HTMLAnchorElement>("[data-admin-home-link]");
 
   if (homeAdminLink) {
+    let pending: AbortController | undefined;
     const checkSession = async () => {
-      homeAdminLink.hidden = true;
+      pending?.abort();
+      const request = new AbortController();
+      pending = request;
       try {
-        const response = await fetch("/admin/api/session", { credentials: "same-origin", cache: "no-store" });
-        if (!response.ok) return;
-        const { signedIn } = await response.json();
-        homeAdminLink.hidden = signedIn !== true;
+        const response = await fetch("/admin/api/session", {
+          credentials: "same-origin", cache: "no-store", signal: request.signal,
+        });
+        const state = response.ok ? await response.json() : null;
+        if (request.signal.aborted) return;
+        homeAdminLink.hidden = state?.signedIn !== true && state?.pinned !== true;
+        homeAdminLink.title = state?.signedIn === true ? "블로그 관리" : "로그인 후 블로그 관리";
       } catch {
-        // Keep the link hidden if the session cannot be checked.
+        if (!request.signal.aborted) homeAdminLink.hidden = true;
       }
     };
 
     void checkSession();
-    window.addEventListener("pageshow", (event) => {
+    window.addEventListener("pagehide", () => {
+      pending?.abort();
+      homeAdminLink.hidden = true;
+    });
+    window.addEventListener("pageshow", event => {
       if (event.persisted) void checkSession();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void checkSession();
     });
   }
 </script>
