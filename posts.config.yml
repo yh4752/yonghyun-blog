@@ -35,3 +35,10 @@ sources:
     exclude:
       - README.md
       - topic-queue.md
+  - project: news-search
+    label: 뉴스 검색과 RAG
+    path: docs/news-search
+    include:
+      - "*.md"
+    exclude:
+      - README.md

@@ -139,7 +139,7 @@ for (const file of files) {
   }
 
   const slug = frontmatter.slug ?? path.basename(file, path.extname(file));
-  const key = `${frontmatter.project}/${slug}`;
+  const key = `${frontmatter.permalinkProject ?? frontmatter.project}/${slug}`;
   if (seenSlugs.has(key)) {
     errors.push(`${relative}: duplicate slug '${key}'가 ${seenSlugs.get(key)}와 충돌합니다.`);
   }

@@ -1,0 +1,28 @@
+{
+  "reconstruction_status": "RECONSTRUCTED",
+  "query": "昨日の国土交通省の報道発表を教えて",
+  "date_interpretation": {
+    "status": "resolved",
+    "reference_time": "2026-12-17T10:52:44.310493Z",
+    "timezone": "Asia/Seoul",
+    "start_date": "2026-12-16",
+    "end_date": "2026-12-16",
+    "temporal_text": "昨日",
+    "date_range": {
+      "start": "2026-12-15T15:00:00Z",
+      "end": "2026-12-16T15:00:00Z"
+    }
+  },
+  "articles": [
+    {
+      "article_id": "6cd369e138ab2b47dc5de92539cde6848e8d17056c11a70f9c0b9c1291543b6e",
+      "organization": "MLIT",
+      "published_at": "2026-12-15T20:00:00Z"
+    },
+    {
+      "article_id": "7d2daea60c0d864a5fdecf592ea603f5f30d095fd2f7d1b0d4b9117bf7a1fd3f",
+      "organization": "MLIT",
+      "published_at": "2026-12-15T20:00:00Z"
+    }
+  ]
+}

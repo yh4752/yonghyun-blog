@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths, Page } from "astro";
+import NewsSearchOverview from "../../../components/project/NewsSearchOverview.astro";
 import ProjectLayout from "../../../layouts/ProjectLayout.astro";
 import ProjectPostList from "../../../components/project/ProjectPostList.astro";
 import PaginationNav from "../../../components/layout/PaginationNav.astro";
@@ -26,6 +27,7 @@ const canonicalPath = page.currentPage === 1 ? `/projects/${project.slug}` : `/p
 ---
 
 <ProjectLayout project={project} canonicalPath={canonicalPath}>
+  {project.slug === "news-search" && page.currentPage === 1 && <NewsSearchOverview />}
   <ProjectPostList posts={page.data} projectName={project.name} />
   <PaginationNav
     currentPage={page.currentPage}
