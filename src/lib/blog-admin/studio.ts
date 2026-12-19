@@ -40,7 +40,7 @@ export function initStudio(root: HTMLElement) {
   const dashboard = element("[data-dashboard]");
   const composer = element("[data-composer]");
   const form = element<HTMLFormElement>("#blog-draft");
-  const title = element<HTMLInputElement>("[name=title]");
+  const title = element<HTMLTextAreaElement>("[name=title]");
   const date = element<HTMLInputElement>("[name=date]");
   const summary = element<HTMLTextAreaElement>("[name=summary]");
   const type = element<HTMLSelectElement>("[name=type]");
@@ -62,51 +62,76 @@ export function initStudio(root: HTMLElement) {
   const composerHeading = element("[data-composer-heading]");
   const editorActions = element("[data-editor-actions]");
 
+  const saveState = element("[data-save-state]");
+  const settingsButton = element<HTMLButtonElement>("[data-settings]");
+  const tagSearch = element<HTMLInputElement>("[data-tag-search]");
+  const tags = all("[data-tag]");
+  const compact = matchMedia("(max-width: 800px)");
+  const modeButtons = all<HTMLButtonElement>("[data-mode]");
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) element("[data-save-keys]").textContent = "⌘ S";
+
+  const toolbarNames: Record<string, string> = {
+    bold: "굵게", italic: "기울임", strikethrough: "취소선", code: "인라인 코드",
+    "bullet-list": "글머리 기호", "ordered-list": "번호 매기기", "task-list": "체크리스트",
+    link: "링크", image: "이미지", table: "표", "code-block": "코드 블록", quote: "인용", hr: "구분선",
+  };
+  let toolbarLabels: string[] = [];
   let editor: Crepe | undefined;
   let editorFailed = false;
   let mode: Mode = "edit";
   let saved: StoredDraft | undefined;
   let baseline = "";
-  let busy = false;
+  type Operation = "open" | "save" | "publish" | "other";
+  let busy: Operation | undefined;
+  let savedAt = "";
   let page = 1;
   let publication: Publication = { stage: "draft" };
   const publishedRows = all("[data-public-row]");
 
   function announce(message: string, error = false) {
+    status.hidden = !message;
     status.textContent = message;
     status.toggleAttribute("data-error", error);
   }
 
   function setButtons() {
     const submitted = publication.stage !== "draft";
-    saveButton.disabled = busy || submitted;
-    publishButton.disabled = busy || submitted;
-    attachButton.disabled = busy || submitted || mode === "preview";
-    refreshButton.disabled = busy;
-    mergeButton.disabled = busy;
-    logoutButton.disabled = busy;
-    publishButton.hidden = submitted;
-    for (const control of [title, date, summary, type, ...tagInputs]) control.disabled = submitted;
-    source.readOnly = submitted;
-    editor?.setReadonly(submitted || mode !== "edit");
+    const locked = submitted || busy === "open" || busy === "publish";
+    for (const button of [newButton, saveButton, publishButton, refreshButton, mergeButton,
+      logoutButton, element<HTMLButtonElement>("[data-back]")]) button.disabled = !!busy;
+    for (const button of modeButtons) button.disabled = !!busy || (editorFailed && button.dataset.mode !== "source");
+    saveButton.hidden = publishButton.hidden = submitted;
+    attachButton.hidden = submitted || mode === "preview";
+    attachButton.disabled = !!busy;
+    for (const control of [title, date, summary, type]) control.disabled = locked;
+    source.readOnly = locked;
+    const readonly = locked || mode !== "edit";
+    if (editor && editor.readonly !== readonly) {
+      editor.setReadonly(readonly);
+      if (!readonly) requestAnimationFrame(labelToolbar);
+    }
+    updateTags(locked);
+    updateState();
   }
 
-  async function run<T>(action: () => Promise<T>): Promise<T> {
+  async function run<T>(action: () => Promise<T>, operation: Operation = "other"): Promise<T> {
     if (busy) throw new Error("처리 중인 작업이 끝난 뒤 다시 시도해 주세요.");
-    busy = true;
+    busy = operation;
     setButtons();
     try {
       return await action();
     } finally {
-      busy = false;
+      busy = undefined;
       setButtons();
     }
   }
 
   function showError(error: unknown) {
     const message = error instanceof Error ? error.message : "다시 시도해 주세요.";
-    if (composer.hidden) element("[data-list-info]").textContent = message;
-    else announce(message, true);
+    if (composer.hidden) {
+      element("[data-list-info]").textContent = message;
+      element("[data-reload]").hidden = false;
+    } else announce(message, true);
   }
 
   function readBody() {
@@ -120,8 +145,44 @@ export function initStudio(root: HTMLElement) {
     };
   }
 
+  function missingFields(draft: Draft) {
+    const fields: [string, HTMLElement, boolean][] = [
+      ["제목", title, !!draft.title.trim()],
+      ["본문", mode === "source" ? source : element("[data-editor] .ProseMirror"), !!draft.body.trim()],
+      ["날짜", date, !!draft.date],
+      ["요약", summary, !!draft.summary.trim()],
+      ["태그", tagSearch, draft.tags.length > 0],
+    ];
+    return fields.filter(([, , complete]) => !complete);
+  }
+
+  function updateState() {
+    if (composer.hidden || busy === "open") return;
+    const draft = readForm();
+    const dirty = JSON.stringify(draft) !== baseline;
+    const submitted = publication.stage !== "draft";
+    const state = submitted ? "읽기 전용" : busy === "save" ? "저장 중…" : busy === "publish" ? "발행 요청 중…"
+      : dirty ? "저장하지 않은 변경" : saved ? "✓ 저장됨" + savedAt : "새 초안";
+    if (state !== saveState.textContent) saveState.textContent = state;
+    saveState.toggleAttribute("data-dirty", dirty && !busy && !submitted);
+    element("[data-save-label]").textContent = busy === "save" ? "저장 중…" : "초안 저장";
+    element("[data-title-count]").textContent = draft.title.length + " / " + title.maxLength;
+    element("[data-body-count]").textContent = "본문 " + draft.body.length.toLocaleString("ko-KR") + "자";
+    element("[data-summary-count]").textContent = draft.summary.length + " / " + summary.maxLength;
+    element("[data-tag-count]").textContent = draft.tags.length + " / 15";
+    const missing = missingFields(draft);
+    element("[data-progress]").textContent = missing.length ? "필수 항목 " + (5 - missing.length) + " / 5" : "✓ 필수 항목 완료";
+    element("[data-editor-hint]").hidden = submitted || mode === "preview";
+    if (mode === "preview") {
+      element("[data-preview-meta]").textContent = [type.selectedOptions[0].text, draft.date].filter(Boolean).join(" · ");
+      element("[data-preview-title]").textContent = draft.title.trim() || "제목 없는 글";
+      element("[data-preview-summary]").textContent = draft.summary.trim();
+      element("[data-preview-tags]").textContent = draft.tags.map(tag => "#" + tag).join("  ");
+    }
+  }
+
   function hasChanges() {
-    return !composer.hidden && JSON.stringify(readForm()) !== baseline && publication.stage === "draft";
+    return !composer.hidden && busy !== "open" && JSON.stringify(readForm()) !== baseline && publication.stage === "draft";
   }
 
   function setAddress(id?: string) {
@@ -150,7 +211,8 @@ export function initStudio(root: HTMLElement) {
         const meta = document.createElement("span");
         meta.className = "studio-list-meta";
         const deployed = publishedRows.some((row) => row.querySelector("a")?.getAttribute("href") === "/blog/yonghyun-blog/" + draft.id);
-        meta.textContent = draft.date + " · " + (deployed ? "발행됨" : draft.type);
+        const label = Array.from(type.options).find(option => option.value === draft.type)?.text;
+        meta.textContent = draft.date + " · " + (deployed ? "발행됨" : label ?? draft.type);
         item.append(button, meta);
         list.append(item);
       }
@@ -161,6 +223,23 @@ export function initStudio(root: HTMLElement) {
       retry.hidden = false;
     }
   }
+
+  // Crepe recreates these icon buttons on leaving read-only mode.
+  function labelToolbar() {
+    all<HTMLButtonElement>(".milkdown-top-bar .top-bar-item").forEach((button, i) => {
+      button.title = toolbarLabels[i];
+      button.setAttribute("aria-label", button.title);
+    });
+  }
+
+  // Crepe binds formatting commands to pointerdown only. Forward keyboard clicks.
+  editorRoot.addEventListener("click", event => {
+    if (event.detail !== 0 || !(event.target instanceof Element)) return;
+    const button = event.target.closest(".milkdown-top-bar button");
+    if (!button) return;
+    if (!button.matches(".top-bar-heading-button")) element("[data-editor] .ProseMirror").focus();
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+  });
 
   async function initializeEditor() {
     if (editor || editorFailed) return;
@@ -174,6 +253,17 @@ export function initStudio(root: HTMLElement) {
         preserveSource: true,
         features: { [Crepe.Feature.Latex]: false, [Crepe.Feature.TopBar]: true },
         featureConfigs: {
+          [Crepe.Feature.TopBar]: {
+            buildTopBar(builder) {
+              toolbarLabels = builder.build().flatMap(group => group.items
+                .filter(item => !item.selector && item.onRun)
+                .map(item => toolbarNames[item.key] ?? item.key));
+            },
+            headingOptions: [
+              { label: "본문", level: null },
+              ...[1, 2, 3, 4, 5, 6].map(level => ({ label: "제목 " + level, level })),
+            ],
+          },
           [Crepe.Feature.Placeholder]: { text: "본문을 작성하세요." },
           [Crepe.Feature.ImageBlock]: {
             onUpload: async (file) => {
@@ -195,8 +285,12 @@ export function initStudio(root: HTMLElement) {
           },
         },
       });
+      instance.on(listener => listener.updated(() => {
+        if (editor === instance && mode === "edit") updateState();
+      }));
       await instance.create();
       editor = instance;
+      labelToolbar();
       editorRoot.querySelector("[contenteditable]")?.setAttribute("aria-label", "글 본문");
     } catch {
       editorFailed = true;
@@ -205,18 +299,19 @@ export function initStudio(root: HTMLElement) {
   }
 
   async function displayMode(next: Mode) {
-    const body = readBody();
-    source.value = body;
-    if (next !== "source") {
-      await initializeEditor();
-      editor?.setMarkdown(body, { origin: "host" });
+    if (next === "source") source.value = readBody();
+    else if (!editor) await initializeEditor();
+    else if (mode === "source" && editor.getMarkdown() !== source.value) {
+      editor.setMarkdown(source.value, { origin: "host" });
     }
     mode = editor ? next : "source";
     editorRoot.hidden = mode === "source";
     source.hidden = mode !== "source";
-    for (const button of all<HTMLButtonElement>("[data-mode]")) {
+    form.toggleAttribute("data-previewing", mode === "preview");
+    element("[data-title-row]").hidden = mode === "preview";
+    element("[data-preview]").hidden = mode !== "preview";
+    for (const button of modeButtons) {
       button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
-      button.disabled = editorFailed && button.dataset.mode !== "source";
     }
     setButtons();
   }
@@ -247,7 +342,9 @@ export function initStudio(root: HTMLElement) {
   function showComposer(show: boolean) {
     dashboard.hidden = show;
     dashboardHeading.hidden = show;
-    newButton.hidden = show;
+    newButton.hidden = logoutButton.hidden = show;
+    root.toggleAttribute("data-composing", show);
+    announce("");
     composer.hidden = !show;
     composerHeading.hidden = !show;
     editorActions.hidden = !show;
@@ -257,9 +354,19 @@ export function initStudio(root: HTMLElement) {
     await run(async () => {
       element("[data-list-info]").textContent = id ? "초안을 여는 중입니다." : "";
       saved = id ? await api<StoredDraft>("drafts?id=" + encodeURIComponent(id)) : undefined;
+      await editor?.destroy();
+      editor = undefined;
+      editorRoot.replaceChildren();
+      savedAt = "";
       publication = { stage: "draft" };
       showComposer(true);
+      saveState.textContent = "여는 중…";
+      saveState.removeAttribute("data-dirty");
       mode = "source";
+      setDetails(false);
+      tagSearch.value = "";
+      element(".studio-tags").scrollTop = 0;
+      filterTags();
       title.value = saved?.title ?? "";
       date.value = saved?.date ?? today();
       summary.value = saved?.summary ?? "";
@@ -267,20 +374,23 @@ export function initStudio(root: HTMLElement) {
       source.value = saved?.body ?? "";
       for (const input of tagInputs) input.checked = saved?.tags.includes(input.value) ?? false;
       element("[data-composer-title]").textContent = id ? "글 편집" : "새 글";
-      announce("");
       displayPublication();
       setAddress(id);
       await displayMode("edit");
       baseline = JSON.stringify(readForm());
-      title.focus();
       await refreshPublication();
-    });
+    }, "open");
+    window.scrollTo(0, 0);
+    fitTitle();
+    (id ? element("[data-back]") : title).focus({ preventScroll: true });
   }
 
   async function save() {
     const draft = readForm();
     const current = await post<StoredDraft>("drafts", { id: saved?.id, revision: saved?.revision, draft });
     saved = current;
+    savedAt = " · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    element("[data-composer-title]").textContent = "글 편집";
     baseline = JSON.stringify(draft);
     setAddress(current.id);
     return current;
@@ -318,21 +428,109 @@ export function initStudio(root: HTMLElement) {
     for (const row of publishedRows) row.hidden = !row.textContent?.toLowerCase().includes(term);
     element("[data-public-empty]").hidden = publishedRows.some((row) => !row.hidden);
   });
-  const tags = all("[data-tag]");
-  element<HTMLInputElement>("[data-tag-search]").addEventListener("input", (event) => {
-    const term = (event.currentTarget as HTMLInputElement).value.trim().toLowerCase();
+
+  function filterTags() {
+    const term = tagSearch.value.trim().toLowerCase();
     for (const tag of tags) tag.hidden = !tag.textContent?.toLowerCase().includes(term);
+    element("[data-tag-info]").textContent = tags.every(tag => tag.hidden) ? "일치하는 태그가 없습니다." : "";
+  }
+
+  function updateTags(locked: boolean) {
+    const selected = tagInputs.filter(input => input.checked);
+    for (const input of tagInputs) input.disabled = locked || (!input.checked && selected.length >= 15);
+    const chips = selected.map(input => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.disabled = locked;
+      chip.textContent = input.value + (locked ? "" : " ×");
+      chip.setAttribute("aria-label", input.value + (locked ? "" : " 태그 해제"));
+      chip.addEventListener("click", () => {
+        input.checked = false;
+        input.dispatchEvent(new Event("change"));
+        tagSearch.focus();
+      });
+      return chip;
+    });
+    element("[data-selected]").replaceChildren(...chips);
+  }
+
+  tagSearch.addEventListener("input", filterTags);
+  tagSearch.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) event.preventDefault();
+  });
+  for (const input of tagInputs) input.addEventListener("change", () => {
+    updateTags(false);
+    updateState();
   });
 
-  for (const button of all<HTMLButtonElement>("[data-mode]")) {
+  function setDetails(open: boolean) {
+    form.toggleAttribute("data-settings-open", open);
+    settingsButton.setAttribute("aria-expanded", String(open));
+    settingsButton.textContent = open ? "본문으로" : "글 정보";
+  }
+
+  let documentScroll = 0;
+  function toggleDetails() {
+    const open = !form.hasAttribute("data-settings-open");
+    if (open) documentScroll = window.scrollY;
+    setDetails(open);
+    window.scrollTo(0, open ? 0 : documentScroll);
+    settingsButton.focus({ preventScroll: true });
+  }
+  settingsButton.addEventListener("click", toggleDetails);
+  element("[data-return]").addEventListener("click", toggleDetails);
+  compact.addEventListener("change", () => setDetails(false));
+
+  // Keep the formatting toolbar below the sticky save bar, even with a multi-line error.
+  new ResizeObserver(([entry]) => {
+    form.style.setProperty("--studio-bar-height", entry.target.getBoundingClientRect().height + "px");
+  }).observe(element(".studio-heading"));
+
+  // Resize on wrapping, including when the mobile details panel closes.
+  function fitTitle() {
+    if (!title.clientWidth) return;
+    title.style.height = "auto";
+    title.style.height = title.scrollHeight + "px";
+  }
+  let titleWidth = 0;
+  new ResizeObserver(() => {
+    if (title.clientWidth === titleWidth) return;
+    titleWidth = title.clientWidth;
+    fitTitle();
+  }).observe(title);
+  title.addEventListener("input", () => {
+    if (title.value.includes("\n")) title.value = title.value.replace(/\n+/g, " ");
+    fitTitle();
+  });
+  title.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    (mode === "source" ? source : element("[data-editor] .ProseMirror")).focus();
+  });
+  for (const field of [title, summary, date, type, source]) field.addEventListener("input", updateState);
+  for (const button of modeButtons) {
     button.addEventListener("click", () => {
-      if (!busy) void displayMode(button.dataset.mode as Mode).catch(showError);
+      if (!busy && button.dataset.mode !== mode) void displayMode(button.dataset.mode as Mode).catch(showError);
     });
   }
-  form.addEventListener("submit", (event) => {
+  document.addEventListener("keydown", event => {
+    if (composer.hidden || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s" || event.altKey || event.shiftKey) return;
     event.preventDefault();
-    if (publication.stage !== "draft") return;
-    void run(async () => { announce("초안을 저장하는 중입니다."); await save(); announce("비공개 초안을 저장했습니다."); }).catch(showError);
+    if (!event.isComposing && !busy && publication.stage === "draft" && !document.querySelector("dialog[open]")) {
+      form.requestSubmit(saveButton);
+    }
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (busy || publication.stage !== "draft") return;
+    if (!date.value) {
+      if (compact.matches && !form.hasAttribute("data-settings-open")) toggleDetails();
+      if (mode === "preview" && !compact.matches) void displayMode("edit");
+      date.focus();
+      return announce("저장할 글의 날짜를 입력해 주세요.", true);
+    }
+    announce("");
+    void run(save, "save").catch(showError);
   });
 
   attachButton.addEventListener("click", () => picker.click());
@@ -346,7 +544,14 @@ export function initStudio(root: HTMLElement) {
     if (!file) return;
     altInput.value = "";
     attachConfirm.disabled = true;
-    if (!await ask(altDialog, "attach")) return;
+    if (file.size > 2 * 1024 * 1024) return announce("2MB 이하의 이미지를 선택해 주세요.", true);
+    const thumbnail = element<HTMLImageElement>("[data-thumbnail]");
+    thumbnail.src = URL.createObjectURL(file);
+    element("[data-file-info]").textContent = file.name + " · " + Math.ceil(file.size / 1024) + " KB";
+    const attach = await ask(altDialog, "attach");
+    URL.revokeObjectURL(thumbnail.src);
+    thumbnail.removeAttribute("src");
+    if (!attach) return;
     const alt = altInput.value.trim().replace(/[\\[\]]/g, "\\$&");
     void run(async () => {
       const path = await upload(file);
@@ -361,14 +566,40 @@ export function initStudio(root: HTMLElement) {
   });
 
   publishButton.addEventListener("click", async () => {
-    if (!await ask(element<HTMLDialogElement>("[data-confirm]"), "publish")) return;
+    const draft = readForm();
+    const missing = missingFields(draft);
+    const dialog = element<HTMLDialogElement>("[data-confirm]");
+    const incomplete = missing.length > 0;
+    element("#studio-confirm-title").textContent = incomplete ? "발행 전에 채워 주세요" : "발행을 요청할까요?";
+    element("[data-confirm-caption]").textContent = incomplete
+      ? missing.map(([name]) => name).join(" · ") : draft.title + " · " + draft.date;
+    element("[data-confirm-message]").textContent = incomplete
+      ? (draft.date ? "빠진 항목이 있어도 비공개 초안으로 저장할 수 있습니다." : "초안을 저장하려면 날짜를 입력해 주세요.")
+      : "현재 글과 본문에서 사용한 이미지가 공개 GitHub PR에 올라갑니다. 검증을 통과하고 병합하면 블로그에 배포됩니다.";
+    element("[value=fix]").hidden = !incomplete;
+    element("[value=publish]").hidden = incomplete;
+    if (incomplete) {
+      if (!await ask(dialog, "fix")) return;
+      const field = missing[0][1];
+      const details = !!field.closest("[data-details]");
+      if (mode === "preview") await displayMode("edit");
+      if (field === tagSearch) {
+        tagSearch.value = "";
+        filterTags();
+      }
+      if (compact.matches && details !== form.hasAttribute("data-settings-open")) toggleDetails();
+      field.focus();
+      field.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (!await ask(dialog, "publish")) return;
     void run(async () => {
       announce("발행용 검증을 시작하는 중입니다.");
       const draft = await save();
       publication = await post<Publication>("publication", { action: "publish", id: draft.id, revision: draft.revision });
       announce("");
       displayPublication();
-    }).catch(showError);
+    }, "publish").catch(showError);
   });
   refreshButton.addEventListener("click", () => void run(refreshPublication).then(() => announce("발행 상태를 확인했습니다.")).catch(showError));
   mergeButton.addEventListener("click", () => {

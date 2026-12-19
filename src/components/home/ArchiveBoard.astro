@@ -85,20 +85,18 @@ const blogPreviewItems = posts.slice(0, 4);
   }
 
   .fold {
-    --folder-tilt: -0.45deg;
     min-width: 0;
     backdrop-filter: blur(14px);
     animation: folder-arrive 0.95s cubic-bezier(0.33, 0, 0.2, 1) backwards;
   }
 
   .fold[data-archive-card="blog"] {
-    --folder-tilt: 0.45deg;
     animation-delay: 0.16s;
   }
 
-  .fold:focus-within {
-    outline: 2px solid var(--folder-accent);
-    outline-offset: 3px;
+  .fhead:focus-visible {
+    border-radius: var(--radius-object);
+    outline-offset: -4px;
   }
 
   .fhead {
