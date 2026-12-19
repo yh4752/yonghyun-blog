@@ -1,5 +1,5 @@
 ---
-import { postTypes } from "../../data/postTypes";
+import { postTypePages } from "../../data/postTypes";
 import { allowedTags } from "../../data/tags";
 import type { BlogPost } from "../../utils/posts";
 
@@ -13,15 +13,20 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
     <div data-composer-heading hidden>
       <button type="button" class="studio-back" data-back>← 글 목록</button>
       <h1 data-composer-title>새 글</h1>
+      <span class="studio-save-state" role="status" data-save-state></span>
     </div>
     <div class="studio-bar-actions">
-      <button type="button" class="studio-button studio-primary" data-new>새 글</button>
+      <button type="button" class="studio-button studio-primary" data-new>＋ 새 글</button>
       <div class="studio-bar-actions" data-editor-actions hidden>
-        <button type="submit" form="blog-draft" class="studio-button" data-save>초안 저장</button>
-        <button type="button" class="studio-button studio-primary" data-publish>발행 요청</button>
+        <button type="button" class="studio-button" data-settings aria-controls="studio-details" aria-expanded="false">글 정보</button>
+        <button type="submit" form="blog-draft" class="studio-button studio-primary" data-save aria-keyshortcuts="Control+S Meta+S">
+          <span data-save-label>초안 저장</span><kbd data-save-keys>Ctrl S</kbd>
+        </button>
+        <button type="button" class="studio-button" data-publish aria-haspopup="dialog">발행 요청</button>
       </div>
       <button type="button" class="studio-logout" data-logout>로그아웃</button>
     </div>
+    <p class="studio-status" data-status role="status" aria-live="polite" hidden></p>
   </header>
 
   <div data-dashboard>
@@ -42,6 +47,7 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
 
     <section class="studio-list studio-public" data-panel="published" aria-label="공개 글" hidden>
       <label for="studio-search">공개 글 검색</label>
+      <p class="studio-help">제목을 누르면 발행된 글이 열립니다. 수정은 각 프로젝트의 원본에서 진행하세요.</p>
       <input id="studio-search" data-public-search type="search" placeholder="제목 또는 프로젝트" />
       <p class="studio-list-info" data-public-empty hidden>검색 결과가 없습니다.</p>
       <ul>
@@ -56,7 +62,6 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
   </div>
 
   <div data-composer hidden>
-    <p class="studio-status" data-status role="status" aria-live="polite"></p>
     <section class="studio-publication studio-banner" data-publication aria-label="발행 상태" hidden>
       <span data-publication-text></span>
       <a data-pull target="_blank" rel="noreferrer" hidden>GitHub PR 보기 ↗</a>
@@ -67,38 +72,68 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
     <form id="blog-draft" class="studio-composer" novalidate>
       <fieldset class="studio-document" data-document>
         <legend class="studio-sr-only">글 작성</legend>
-        <label for="studio-title" class="studio-sr-only">제목</label>
-        <input name="title" id="studio-title" class="studio-title-input" maxlength="180" placeholder="글 제목" />
+        <div class="studio-title-row" data-title-row>
+          <label for="studio-title" class="studio-sr-only">제목</label>
+          <textarea name="title" id="studio-title" class="studio-title-input" rows="1" maxlength="180" placeholder="글 제목을 입력하세요"></textarea>
+          <span class="studio-counter" data-title-count></span>
+        </div>
         <div class="studio-tools">
           <div class="studio-tabs" role="group" aria-label="편집 모드">
             <button type="button" data-mode="edit" aria-pressed="true">편집</button>
             <button type="button" data-mode="source" aria-pressed="false">Markdown</button>
             <button type="button" data-mode="preview" aria-pressed="false">미리보기</button>
           </div>
-          <button type="button" class="studio-button" data-pick-image>이미지 첨부</button>
+          <button type="button" class="studio-button" data-pick-image aria-label="이미지 첨부" title="이미지 첨부">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m4 18 5-4 3 2 4-5 5 6"/>
+            </svg>
+            <span>이미지 첨부</span>
+          </button>
           <input type="file" accept="image/png,image/jpeg,image/webp" data-image hidden />
         </div>
+        <header class="studio-preview" data-preview hidden>
+          <p data-preview-meta></p>
+          <h2 data-preview-title></h2>
+          <p data-preview-summary></p>
+          <div data-preview-tags></div>
+        </header>
         <div class="studio-editor" data-editor></div>
         <textarea name="body" aria-label="Markdown 본문" rows="18" class="studio-source" placeholder="본문을 작성하세요." hidden></textarea>
-        <p class="studio-editor-note">이미지를 편집 영역에 놓을 수 있습니다. 첨부 후 대체 텍스트를 입력하세요.</p>
+        <p class="studio-editor-note"><span data-body-count></span><span data-editor-hint>이미지 첨부 · PNG, JPG, WebP 각 2MB 이하</span></p>
       </fieldset>
 
-      <fieldset class="studio-details" data-details>
+      <fieldset class="studio-details" id="studio-details" data-details>
         <legend class="studio-sr-only">글 정보</legend>
-        <h2>글 정보</h2>
-        <label for="studio-date">날짜</label>
-        <input type="date" name="date" id="studio-date" />
-        <label for="studio-type">글 유형</label>
-        <select name="type" id="studio-type">
-          {postTypes.map((type) => <option value={type}>{type}</option>)}
-        </select>
-        <label for="studio-summary">요약</label>
-        <textarea name="summary" id="studio-summary" rows="4" maxlength="300"></textarea>
-        <label for="studio-tag-search">태그</label>
+        <div class="studio-field-heading">
+          <h2>글 정보</h2>
+          <span class="studio-counter" data-progress></span>
+        </div>
+        <div class="studio-fields">
+          <div>
+            <label for="studio-date">날짜</label>
+            <input type="date" name="date" id="studio-date" />
+          </div>
+          <div>
+            <label for="studio-type">글 유형</label>
+            <select name="type" id="studio-type">
+              {postTypePages.map(({type, heading}) => <option value={type}>{heading}</option>)}
+            </select>
+          </div>
+        </div>
+        <div class="studio-field-heading">
+          <label for="studio-summary">요약</label><span class="studio-counter" data-summary-count></span>
+        </div>
+        <textarea name="summary" id="studio-summary" rows="4" maxlength="300" placeholder="글 목록에 보여 줄 내용을 적어 주세요."></textarea>
+        <div class="studio-field-heading">
+          <label for="studio-tag-search">태그</label><span class="studio-counter" data-tag-count></span>
+        </div>
+        <div class="studio-selected" data-selected></div>
         <input type="search" id="studio-tag-search" data-tag-search placeholder="태그 검색" />
+        <p class="studio-help" role="status" data-tag-info></p>
         <div class="studio-tags">
           {allowedTags.map((tag) => <label data-tag><input type="checkbox" name="tags" value={tag} />{tag}</label>)}
         </div>
+        <button type="button" class="studio-button" data-return>본문으로 돌아가기</button>
       </fieldset>
     </form>
   </div>
@@ -106,6 +141,8 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
   <dialog data-alt-dialog aria-labelledby="studio-alt-title">
     <form method="dialog" class="studio-dialog">
       <h2 id="studio-alt-title">이미지 대체 텍스트</h2>
+      <img class="studio-attachment" alt="" data-thumbnail />
+      <p class="studio-help" data-file-info></p>
       <label for="studio-alt">이미지에 어떤 내용이 담겨 있나요?</label>
       <input id="studio-alt" maxlength="250" data-alt autocomplete="off" />
       <div class="studio-bar-actions">
@@ -117,9 +154,11 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
   <dialog data-confirm aria-labelledby="studio-confirm-title">
     <form method="dialog" class="studio-dialog">
       <h2 id="studio-confirm-title">발행을 요청할까요?</h2>
-      <p>현재 글과 본문에 첨부한 이미지만 공개 GitHub PR에 올라갑니다. 블로그에는 검증을 통과하고 병합한 뒤 배포됩니다.</p>
+      <p class="studio-confirm-caption" data-confirm-caption></p>
+      <p data-confirm-message></p>
       <div class="studio-bar-actions">
         <button class="studio-button" value="cancel">취소</button>
+        <button class="studio-button studio-primary" value="fix" hidden>입력하러 가기</button>
         <button class="studio-button studio-primary" value="publish">공개 PR 만들기</button>
       </div>
     </form>
