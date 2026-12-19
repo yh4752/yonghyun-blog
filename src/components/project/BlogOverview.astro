@@ -1,0 +1,102 @@
+---
+import Overview from "./Overview.astro";
+import EvidenceTabs from "./EvidenceTabs.astro";
+
+const source = "https://github.com/yh4752/yonghyun-blog/blob/98adff8ddf8ef0da65814a7702ce5251a8ee367d";
+const tests = source + "/scripts/blog-admin.test.mjs";
+const steps = [
+  {
+    title: "비공개 초안 저장",
+    text: "제목이나 태그를 다 정하지 않아도 저장할 수 있다. 다시 저장할 때는 처음 열었던 버전과 저장소의 최신 버전이 같은지 확인한다.",
+    href: source + "/src/lib/blog-admin/drafts.ts", link: "초안 저장과 검증",
+  },
+  {
+    title: "공개 변경 요청",
+    text: "발행을 요청하면 선택한 글과 본문이 참조한 이미지만 복사한다. 원본과 빌드용 파일을 함께 담아 GitHub에 공개 PR을 연다.",
+    href: source + "/src/lib/blog-admin/publish.ts", link: "공개 파일 선택",
+  },
+  {
+    title: "변경 사항 검사",
+    text: "GitHub Actions가 글의 형식과 테스트, 사이트 빌드를 검사한다. 관리자는 현재 PR의 최신 커밋이 검사를 통과하면 병합할 수 있다.",
+    href: source + "/.github/workflows/ci.yml", link: "CI 실행 순서",
+  },
+  {
+    title: "배포와 검색",
+    text: "Vercel에서 사이트를 다시 빌드할 때 Pagefind가 글을 색인한다. 별도 스크립트로 프로젝트·글 유형·태그 필터를 확인한다.",
+    href: source + "/scripts/verify-pagefind-output.mjs", link: "검색 색인 검사",
+  },
+];
+---
+
+<Overview
+  title="초안 저장과 발행을 두 버튼으로 나눈 이유"
+  stepsTitle="관리자에서 쓴 글 한 편이 검색에 나오기까지"
+  stepsIntro="발행을 요청하면 GitHub에 공개 변경 요청(PR)이 열려 누구나 원고를 볼 수 있다. 블로그에 글이 나타나려면 검사를 통과하고 병합과 배포까지 끝나야 한다."
+  steps={steps}
+  evidenceTitle="발행 직전에 내용이 바뀌면 어떻게 될까?"
+  evidenceIntro="GitHub 응답을 모의한 자동 테스트에서 저장과 발행을 멈춰야 하는 경우를 확인했다. 각 사례에서 실제로 어떤 요청이 나가는지 검사한다."
+>
+  <p>기술 글은 코드와 함께 고치기도 하고 브라우저에서 초안으로 시작하기도 한다. 두 경로를 모두 쓰면서, 작성 중인 메모와 첨부 파일이 의도치 않게 공개되지 않도록 글을 저장하는 단계와 공개하는 단계를 나눴다.</p>
+  <figure class="panel">
+    <a class="diagram" href="/blog-editor.png">
+      <img src="/blog-editor.png" width="1734" height="1151" alt="관리자에서 예시 원고와 글 정보를 미리 보는 모습. 오른쪽 위에 초안 저장과 발행 요청 버튼이 있다." />
+    </a>
+    <figcaption>
+      <b>한 원고를 세 가지 방식으로 보기</b>
+      <p>시각 편집기에서 본문을 쓰고 Markdown으로 이미지 경로를 확인한다. 미리보기로 제목과 목록을 읽어 본 뒤, 공개할 준비가 됐을 때만 발행을 요청한다.</p>
+      로컬 관리자에 예시 글을 입력한 화면 · <a href="/blog-editor.png">원본 확대 ↗</a>
+    </figcaption>
+  </figure>
+  <div class="branches">
+    <div><b>프로젝트에서 시작한 글</b>각 프로젝트의 <code>docs/blog</code>에 원본을 둔다. 수정할 때도 원본을 고친 뒤 <a href={source + "/scripts/sync-posts.mjs"}>동기화 스크립트</a>로 블로그에 반영한다.</div>
+    <div><b>관리자에서 시작한 글</b>블로그 개발기는 브라우저에서도 바로 쓸 수 있다. 초안과 첨부 이미지는 별도의 비공개 저장소에 보관한다.</div>
+  </div>
+  <Fragment slot="evidence">
+    <EvidenceTabs labels={["동시 편집", "이미지 누락", "커밋 변경"]}>
+      <div slot="first" class="panel">
+        <div class="trace">
+          <span>먼저 저장한 탭 <strong>버전 B</strong></span>
+          <span>나중에 저장하려는 탭 <strong>버전 A</strong></span>
+          <span>저장 거절 <code>409</code></span>
+        </div>
+        <div>
+          <b>뒤늦게 누른 저장 버튼이 새 원고를 지우지 않도록</b>
+          <p>두 탭이 같은 원고를 열었어도 한쪽이 먼저 저장하면 버전이 달라진다. 이전 버전으로 저장을 요청하면 파일 쓰기 함수를 호출하기 전에 멈춘다.</p>
+          <a href={tests + "#L81-L89"}>저장 충돌 테스트 ↗</a>
+        </div>
+      </div>
+      <div slot="second" class="panel">
+        <div class="trace">
+          <span>본문에 이미지 경로 <strong>있음</strong></span>
+          <span>비공개 저장소에 파일 <strong>없음</strong></span>
+          <span>공개 저장소 쓰기 <strong>0회</strong></span>
+        </div>
+        <div>
+          <b>이미지 하나가 빠지면 글도 옮기지 않는다</b>
+          <p>본문에서 참조한 파일을 모두 읽고 나서 공개 저장소에 쓰기 시작한다. 첨부가 사라졌을 때 글만 먼저 공개되는 일을 막는다.</p>
+          <a href={tests + "#L162-L169"}>첨부 누락 테스트 ↗</a>
+        </div>
+      </div>
+      <div slot="third" class="panel">
+        <div class="trace">
+          <span>화면에서 확인한 커밋 <strong>A</strong></span>
+          <span>현재 PR의 커밋 <strong>B</strong></span>
+          <span>이전 화면의 병합 요청 <strong>거절</strong></span>
+        </div>
+        <div>
+          <b>검사를 통과한 버전과 보고 있던 버전을 대조한다</b>
+          <p>현재 커밋이 검사를 통과해도 화면에서 확인한 커밋과 다르면 병합하지 않는다. 둘이 일치하면 해당 커밋의 식별자를 GitHub에 함께 보낸다.</p>
+          <a href={tests + "#L171-L180"}>병합 조건 테스트 ↗</a>
+        </div>
+      </div>
+    </EvidenceTabs>
+  </Fragment>
+</Overview>
+
+<style>
+  .trace { padding: 12px 20px; border-radius: 7px; background: var(--color-inset); }
+  .trace span { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+  .trace span + span { border-top: 1px solid var(--color-border-strong); }
+  .trace span:last-child { color: var(--color-accent-strong); font-weight: 650; }
+  .trace strong { white-space: nowrap; }
+</style>

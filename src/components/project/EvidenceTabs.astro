@@ -1,0 +1,40 @@
+---
+type Props = { labels: [string, string] | [string, string, string] };
+const { labels } = Astro.props;
+const slots = ["first", "second", "third"];
+---
+
+<div class="switcher" role="group" aria-labelledby="run">
+  {labels.map((label, i) => (
+    <label>
+      <input type="radio" name="record" checked={i === 0} aria-controls={slots[i]} />
+      {label}
+    </label>
+  ))}
+  <div id="first"><slot name="first" /></div>
+  <div id="second"><slot name="second" /></div>
+  {labels.length === 3 && <div id="third"><slot name="third" /></div>}
+</div>
+
+<style>
+  .switcher { display: flex; flex-wrap: wrap; }
+  input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  label {
+    position: relative;
+    padding: 10px clamp(6px, 1.2vw, 18px);
+    font-size: clamp(13px, 2.7vw, 15px);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+  label:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  label:has(:checked) { font-weight: 700; color: var(--color-accent-strong); border-color: currentColor; }
+  .switcher > div {
+    display: none;
+    width: 100%;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border-strong);
+  }
+  .switcher:has([aria-controls="first"]:checked) #first,
+  .switcher:has([aria-controls="second"]:checked) #second,
+  .switcher:has([aria-controls="third"]:checked) #third { display: block; }
+</style>

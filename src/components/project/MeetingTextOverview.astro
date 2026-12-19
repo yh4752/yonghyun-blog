@@ -1,0 +1,106 @@
+---
+import Overview from "./Overview.astro";
+import EvidenceTabs from "./EvidenceTabs.astro";
+import room from "../../content/blog/meeting-text-analysis/assets/2026-12-10-meeting-keyword-concurrency/01-room.png";
+import flow from "../../content/blog/meeting-text-analysis/assets/2026-12-10-meeting-keyword-concurrency/02-message-flow.png";
+import timeline from "../../content/blog/meeting-text-analysis/assets/2026-12-10-meeting-keyword-concurrency/03-lost-update.png";
+import results from "../../content/blog/meeting-text-analysis/assets/2026-12-10-meeting-keyword-concurrency/04-keyword-results.png";
+
+const article = "/blog/meeting-text-analysis/2026-12-10-meeting-keyword-concurrency/";
+const sql = article + "#3-복원본은-메시지별-기록을-남긴-뒤-조회할-때-더한다";
+const steps = [
+  {
+    title: "단어 추출",
+    text: "Spring이 메시지를 FastAPI로 보낸다. 한국어는 Kiwi, 일본어는 Janome으로 명사를 찾아 단어별 등장 횟수를 돌려준다.",
+    href: flow.src, link: "처리 순서도",
+  },
+  {
+    title: "메시지별로 저장",
+    text: "메시지와 단어별 횟수를 SQLite에 쓰고 방의 변경 번호를 1 올린다. 한 단계라도 실패하면 세 작업을 모두 되돌린다.",
+    href: article + "#1-예약-3회는-어떻게-만들어질까", link: "트랜잭션 범위",
+  },
+  {
+    title: "변경된 방만 조회",
+    text: "React가 5초마다 해당 방의 변경 번호를 확인한다. 번호가 달라졌을 때만 메시지 목록과 키워드 집계를 다시 요청한다.",
+    href: sql, link: "변경 번호 갱신 SQL",
+  },
+  {
+    title: "방별로 합산해 표시",
+    text: "서버가 방 안의 메시지에서 단어별 횟수를 더하고 상위 20개를 고른다. D3로 그린 워드클라우드와 순위표가 함께 바뀐다.",
+    href: room.src, link: "참가자 화면",
+  },
+];
+---
+
+<Overview
+  title="메시지는 두 건인데 ‘예약’은 왜 세 번일까?"
+  stepsTitle="한 사람이 보낸 메시지가 다른 사람의 화면에 뜨기까지"
+  stepsIntro="채팅이 없는 동안 같은 메시지 목록을 계속 내려받지 않도록 방마다 변경 번호를 뒀다. 메시지를 보낼 때와 다른 참가자가 변화를 확인할 때의 흐름을 따라가 보자."
+  steps={steps}
+  evidenceTitle="32건이 모두 저장됐는데 합계는 왜 5일까?"
+  evidenceIntro="2026년 12월 10일 · 로컬 복원본에서 ‘예약’이 3회인 방에 ‘예약 예약’을 동시에 보냈다. FastAPI 응답을 2회로 고정하고 Spring과 SQLite의 저장 결과를 세 차례 대조했다."
+>
+  <p>군 복무 당시 설계 기록을 바탕으로 채팅에서 자주 나온 단어를 보여 주는 회의방을 복원했다. 한 메시지 안에서 같은 단어를 여러 번 썼을 때와 여러 사람이 동시에 보냈을 때 모두 횟수가 맞는지 확인했다.</p>
+  <figure class="panel">
+    <a class="diagram" href={room.src}>
+      <img src={room.src} width={room.width} height={room.height} alt="제품 기획 회의의 두 메시지와 워드클라우드에서 가장 크게 보이는 단어 예약" />
+    </a>
+    <figcaption>
+      <b>제품 기획 회의 · 복원본 실행 화면</b>
+      <p>“회의에서 예약 기능과 API를 점검합니다.”에서 한 번, “예약 예약 오류를 확인합니다.”에서 두 번 등장한다. 두 메시지에 들어 있는 횟수를 더하면 ‘예약’이 3회로 맨 위에 온다.</p>
+      <a href={room.src}>원본 확대 ↗</a>
+    </figcaption>
+  </figure>
+  <div class="branches">
+    <div><b>당시 설계에서 가져온 부분</b>한글과 영어가 섞인 채팅에서 키워드를 찾고, 방의 상태가 달라지면 참여자의 화면을 갱신한다.</div>
+    <div><b>복원하면서 정한 부분</b>SQLite와 데모용 API를 사용하고 단어 크기를 정하는 계산식을 새로 정했다. 아래 실험은 이 복원본에서 Codex와 함께 진행했다.</div>
+  </div>
+  <Fragment slot="evidence">
+    <EvidenceTabs labels={["집계 비교", "덮어쓰기", "조회 시 합산"]}>
+      <div slot="first" class="panel">
+        <a class="diagram" href={results.src}>
+          <img src={results.src} width={results.width} height={results.height} loading="lazy" alt="동시 요청 2·6·32건일 때 복원본은 7·15·67회, 시험용 총계는 모두 5회" />
+        </a>
+        <div>
+          <b>기대값은 3 + 32 × 2 = 67회</b>
+          <p>두 방식 모두 기존 메시지 2건에 새 메시지 32건을 더해 34건을 저장했다. 복원본은 67회를 반환했고, 갱신 누락을 재현하려고 만든 시험용 총계에는 5회만 남았다.</p>
+          <a href={article + "#검증-결과"}>동시 요청별 결과표 ↗</a>
+        </div>
+      </div>
+      <div slot="second" class="panel">
+        <a class="diagram" href={timeline.src}>
+          <img src={timeline.src} width={timeline.width} height={timeline.height} loading="lazy" alt="두 작업이 같은 이전 값 3을 읽고 차례로 5를 쓰는 순서도" />
+        </a>
+        <div>
+          <b>모두 3을 읽고 각자 5를 썼다</b>
+          <p>시험용 코드에서는 모든 요청이 이전 값 3을 읽을 때까지 기다렸다가 쓰기를 시작했다. 마지막 요청도 3에 2를 더한 5를 덮어써서 앞선 요청들의 증가분이 사라졌다.</p>
+          <a href={article + "#2-한-사람씩-저장해도-숫자는-틀릴-수-있다"}>갱신 누락 재현 과정 ↗</a>
+        </div>
+      </div>
+      <div slot="third" class="panel">
+        <pre><code>{`SELECT mt.term, SUM(mt.count)
+FROM messages AS m
+JOIN message_terms AS mt
+  ON mt.message_id = m.id
+WHERE m.room_id = ?
+GROUP BY mt.term`}</code></pre>
+        <div>
+          <b>각 메시지에 남은 횟수를 더한다</b>
+          <p>복원본은 공유 총계를 따로 쓰지 않는다. 대신 화면을 갱신할 때마다 이 방의 단어 기록을 읽어야 한다. 이번 실험에서는 조회 비용이나 실제 네트워크 지연까지 측정하지 않았다.</p>
+          <a href={sql}>RoomStore의 집계 SQL ↗</a>
+        </div>
+      </div>
+    </EvidenceTabs>
+  </Fragment>
+</Overview>
+
+<style>
+  pre {
+    margin: 0;
+    padding: clamp(12px, 2vw, 24px);
+    background: var(--color-inset);
+    border-radius: 7px;
+    white-space: pre-wrap;
+    font-size: clamp(13px, 2.4vw, 16px);
+  }
+</style>

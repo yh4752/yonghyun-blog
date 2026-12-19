@@ -19,7 +19,7 @@
   {
     "slug": "sigak",
     "name": "Sigak",
-    "description": "AI-powered tech news insight platform focused on backend architecture, search projections, and RAG experimentation.",
+    "description": "여러 출처에서 모은 기술 뉴스를 키워드와 의미로 검색하고, 한국어 AI 요약을 원문과 대조할 수 있다.",
     "stack": [
       "Spring Boot",
       "FastAPI",
@@ -30,26 +30,29 @@
     ],
     "status": "active",
     "featured": true,
-    "repositoryUrl": null,
+    "repositoryUrl": "https://github.com/yh4752/sigak",
     "demoUrl": null
   },
   {
     "slug": "yonghyun-blog",
     "name": "Yonghyun Blog",
-    "description": "Astro-based personal tech blog and portfolio with a one-way content sync pipeline that publishes posts authored in each project's own repository.",
+    "description": "프로젝트별로 작성한 개발 기록을 한곳에 모으는 개인 기술 블로그다. 비공개 초안 작성부터 검토, 발행과 검색까지 연결했다.",
     "stack": [
       "Astro",
-      "TypeScript"
+      "TypeScript",
+      "GitHub Actions",
+      "Pagefind",
+      "Vercel"
     ],
     "status": "active",
     "featured": false,
-    "repositoryUrl": null,
+    "repositoryUrl": "https://github.com/yh4752/yonghyun-blog",
     "demoUrl": null
   },
   {
     "slug": "lg-aimers-9th-competition",
     "name": "LG Aimers 9th Competition",
-    "description": "야구 제구 성공 확률을 예측하며 시간 전이 검증, 규칙 준수 추론과 잔차 보정을 연구한 프로젝트",
+    "description": "투구 직전의 정보로 제구 성공 확률을 예측했다. 투수의 과거 기록으로 구한 확률을 CatBoost로 보정해 다음 시즌에 검증했다.",
     "stack": [
       "Python",
       "CatBoost",
@@ -64,7 +67,7 @@
   {
     "slug": "meeting-text-analysis",
     "name": "회의 텍스트 분석 시스템 복원",
-    "description": "회의 메시지에서 키워드를 추출해 방별 워드클라우드로 시각화하고, 동시 요청에서 메시지 저장과 집계의 정확성을 검증한 복원 프로젝트.",
+    "description": "회의 채팅에서 키워드를 뽑아 방별 워드클라우드로 보여 준다. 여러 사람이 동시에 보낸 메시지도 빠짐없이 집계되는지 검증했다.",
     "stack": [
       "Spring Boot",
       "Kotlin",
