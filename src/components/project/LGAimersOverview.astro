@@ -12,24 +12,28 @@ const scores = [
 ];
 const steps = [
   {
+    icon: "/news-search/python.png",
     title: "시즌 경계 정하기",
-    text: "2021년까지의 기록으로 2022년을 예측한다. 학습 종료 시점을 한 해씩 옮겨 2023년과 2024년도 같은 방식으로 검증한다.",
-    href: code + "e2_baseline.py", link: "시즌별 비교 기준",
+    text: "2021년까지의 기록으로 2022년을 예측한다. 학습 기간을 한 해씩 늘려 2023년과 2024년도 검증한다.",
+    href: code + "e2_baseline.py", link: "e2_baseline.py",
   },
   {
+    icon: "/project-icons/pandas.svg",
     title: "출발 확률 만들기",
     text: "투수의 통산·시즌·최근 성공률을 조합한다. 투수의 던지는 손과 타자의 타석 방향도 같은 투구 기록에서 짝지었다.",
-    href: code + "features.py", link: "입력 변수 구성",
+    href: code + "features.py", link: "features.py",
   },
   {
+    icon: "/project-icons/kaggle.svg",
     title: "남은 오차 학습하기",
-    text: "실제 결과에서 출발 확률을 뺀 값을 CatBoost로 학습한다. 서로 다른 난수 시드 세 개로 학습한 모델의 보정된 확률을 평균한다.",
-    href: code + "e2_inference.py", link: "보정과 평균 계산",
+    text: "실제 결과에서 출발 확률을 뺀 값을 CatBoost로 학습한다. 난수 시드가 다른 세 모델의 예측을 평균한다.",
+    href: code + "e2_training.py", link: "e2_training.py",
   },
   {
+    icon: "/project-icons/numpy.svg",
     title: "한 행씩 다시 예측하기",
-    text: "평가 행의 순서를 섞거나 한 행만 넣었을 때도 예측이 같은지 대조했다. 245,789행에서 확인한 최대 차이는 0이었다.",
-    href: ledger, link: "실험 장부 17번",
+    text: "행 순서와 배치 크기를 바꿔도 예측이 같은지 대조했다. 245,789행의 최대 차이는 0이었다.",
+    href: code + "e2_inference.py#L214", link: "e2_inference.py",
   },
 ];
 ---
@@ -46,8 +50,8 @@ const steps = [
   stepsTitle="학습과 검증 과정"
   stepsIntro="미래 시즌의 정보가 학습에 섞이지 않도록 시즌 순서대로 데이터를 나눴다. 첫 모델은 CatBoost였고, 표 형식 데이터를 다루는 신경망 TabM과 투수별 기록을 보정하는 Tree Expert E2를 차례로 비교했다."
   steps={steps}
-  evidenceTitle="모델별 실험 기록 보기 · 채택, 기각, 실행 중단"
-  evidenceIntro="제출 전에는 평균 오차와 시즌별 오차를 함께 비교했다. 학습이 중간에 멈춰 성능을 판단할 수 없는 경우는 따로 기록했다."
+  evidenceTitle="세 시즌을 다시 예측해 보니 어떤 모델이 남았을까?"
+  evidenceIntro="LG Aimers 9기 · 2022~2024년 시즌별 검증과 DACON Public 제출 기록"
 >
   <figure slot="preview">
     <table>
@@ -66,32 +70,27 @@ const steps = [
     <p>로컬에서는 Brier 점수가 낮을수록 좋다. 대회가 별도로 환산해 공개하는 DACON Public 점수는 높을수록 좋다.</p>
   </Fragment>
   <Fragment slot="results">
-    <h2>대회 결과</h2>
-    <figure>
-      <div class="chart">
-        <header><strong>DACON Public 점수</strong><span>높을수록 좋음</span></header>
-        {scores.map(({ model, score }) => (
-          <div class="row">
-            <span>{model}</span>
-            <div class="track" aria-hidden="true"><i style={{ width: ((score - 800) / 200) * 100 + "%" }}></i></div>
-            <strong>{score.toFixed(2)}</strong>
-          </div>
-        ))}
-        <small class="axis" aria-hidden="true"><span>800</span><span>900</span><span>1,000</span></small>
-      </div>
-      <figcaption>주요 제출 세 건 · 눈금은 800점부터 시작한다. E2는 첫 CatBoost보다 148.38점, TabM보다 104.99점 높았다. <a href={ledger}>전체 제출 기록 ↗</a></figcaption>
-    </figure>
     <p>실험 방향을 정하고 Kaggle과 Colab에서 전체 학습을 실행한 뒤 제출할 모델을 골랐다. 실험 코드와 결과 분석에는 Codex를 활용했다. <a href={source + "/docs/PROJECT_RETROSPECTIVE.md"}>프로젝트 회고 ↗</a></p>
     <p>대회 원본 데이터와 학습한 모델은 공개 저장소에 포함하지 않았다. 저장소에서 <a href={source + "/docs/EXPERIMENT_JOURNEY.md"}>실험 순서</a>와 검증 코드를 확인할 수 있다.</p>
   </Fragment>
   <Fragment slot="evidence">
     <EvidenceTabs labels={["E2 채택", "T3 기각", "E3 중단"]}>
       <div slot="first" class="panel">
-        <div class="stat">세 시즌의 가중 평균 Brier 감소량<strong>0.0008375137</strong>가장 작은 감소량도 0.0003439904</div>
+        <div class="chart">
+          <header><strong>DACON Public 점수</strong><span>높을수록 좋음</span></header>
+          {scores.map(({ model, score }) => (
+            <div class="row">
+              <span>{model}</span>
+              <div class="track" aria-hidden="true"><i style={{ width: ((score - 800) / 200) * 100 + "%" }}></i></div>
+              <strong>{score.toFixed(2)}</strong>
+            </div>
+          ))}
+          <small class="axis" aria-hidden="true"><span>800</span><span>900</span><span>1,000</span></small>
+        </div>
         <div>
           <b>세 시즌 모두 TabM보다 오차가 작았다</b>
-          <p>TabM을 비교 기준으로 두고 같은 투구에 대한 예측을 맞춰 봤다. 세 구간에서 모두 개선된 E2를 제출해 Public 977.38점을 확인했다.</p>
-          <a href={code + "e2_decisions.py"}>채택 기준 보기 ↗</a>
+          <p>TabM보다 가중 평균 Brier가 0.0008375 낮았다. 세 시즌 모두 개선된 E2를 제출해 Public 977.38점을 받았다. 첫 CatBoost보다 148.38점 높았다.</p>
+          <a href={code + "e2_decisions.py"}>채택 기준 보기 ↗</a> · <a href={ledger}>전체 제출 기록 ↗</a>
         </div>
       </div>
       <div slot="second" class="panel">
@@ -124,9 +123,14 @@ const steps = [
     display: grid;
     grid-template-columns: 8em 1fr 5em;
     align-items: center;
-    gap: 20px 16px;
-    padding: clamp(18px, 4vw, 38px);
-    background: var(--color-paper);
+    gap: 14px 12px;
+    font-size: 14px;
+    padding: 20px;
+    background: #f7f9fc;
+    color: #263e5b;
+    --color-muted: #536981;
+    --color-inset: #e0e6ef;
+    --color-accent: #365f91;
     border: 1px solid var(--color-border-strong);
     border-radius: 10px;
   }
@@ -134,7 +138,7 @@ const steps = [
   header { grid-column: 1 / -1; }
   header span, .axis { color: var(--color-muted); font-size: 13px; }
   .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
-  .row strong { text-align: right; font: 600 18px var(--font-mono); }
+  .row strong { text-align: right; font: 600 15px var(--font-mono); }
   .track { height: 10px; background: var(--color-inset); border-radius: 8px; }
   .track i { display: block; height: 100%; border-radius: inherit; background: var(--color-muted); }
   .row:last-of-type i { background: var(--color-accent); }

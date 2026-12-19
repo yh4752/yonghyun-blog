@@ -6,28 +6,32 @@ const source = "https://github.com/yh4752/sigak/blob/cba988cb40c5e23c2b541c088dc
 const backend = source + "/backend/src/main/kotlin/com/sigak";
 const steps = [
   {
+    icon: "/project-icons/postgresql.svg",
     title: "새 기사 저장",
-    text: "등록한 피드에서 새 글을 골라 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다.",
-    href: backend + "/collection/service/CollectedArticlePersistenceService.kt",
-    link: "중복 검사와 저장",
+    text: "피드의 새 글을 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다.",
+    href: backend + "/collection/service/CollectedArticlePersistenceService.kt#L41",
+    link: "publish()",
   },
   {
+    icon: "/project-icons/elasticsearch.svg",
     title: "검색 색인 갱신",
-    text: "Elasticsearch는 키워드, Qdrant는 의미로 글을 찾도록 색인을 갱신한다. Neo4j에는 글과 주제의 관계를 기록한다.",
-    href: backend + "/collection/service/CollectionAutomationService.kt",
-    link: "저장소별 갱신",
+    text: "Elasticsearch와 Qdrant에 키워드와 벡터를 각각 색인한다. Neo4j에는 글과 주제의 관계를 기록한다.",
+    href: backend + "/collection/service/CollectionAutomationService.kt#L45",
+    link: "runCycle()",
   },
   {
+    icon: "/project-icons/spring.svg",
     title: "두 순위 합치기",
     text: "키워드와 벡터 검색에서 얻은 순위별 점수를 글마다 더한다. PostgreSQL에서 지금도 공개할 수 있는 글만 다시 읽는다.",
-    href: backend + "/search/hybrid/ArticlePublicSearchService.kt",
-    link: "검색 결과 선택",
+    href: backend + "/search/hybrid/ArticlePublicSearchService.kt#L17",
+    link: "search()",
   },
   {
+    icon: "/news-search/fastapi.png",
     title: "첫 방문에 요약",
-    text: "같은 글을 여러 명이 동시에 열어도 요약 작업은 하나만 만든다. FastAPI에서 받은 요약을 저장해 다음 방문자에게 보여 준다.",
-    href: backend + "/article/summary/ArticleSummaryService.kt",
-    link: "요약 작업 처리",
+    text: "여러 명이 같은 글을 열어도 요약 작업은 하나만 만든다. FastAPI에서 받은 요약을 저장해 다음 독자와 공유한다.",
+    href: backend + "/article/summary/ArticleSummaryService.kt#L16",
+    link: "request()",
   },
 ];
 ---
@@ -43,8 +47,8 @@ const steps = [
   stepsTitle="시스템 구성과 데이터 흐름"
   stepsIntro="React 화면은 Spring Boot API를 호출한다. Spring Boot는 PostgreSQL에 기사와 출처를 저장하고, 임베딩과 요약은 FastAPI에 요청한다. 구현과 테스트에는 Codex를 활용했다."
   steps={steps}
-  evidenceTitle="검색 실험 보기 · 키워드와 벡터 순위를 합친 결과"
-  evidenceIntro="2026년 6월 · 예시 글을 포함한 6건과 질문 3개로 검색 동작을 확인했다. 벡터 검색에는 시험용 8차원 해시를 써서 실제 의미 검색의 품질을 판단하기 어렵다."
+  evidenceTitle="두 검색을 합치면 찾던 글이 더 위에 올까?"
+  evidenceIntro="2026년 6월 2일 · 기사 6건과 질문 3개로 확인한 검색 순위 · 시험용 8차원 벡터 사용"
 >
   <figure slot="preview">
     <a class="diagram" href="/sigak/article-summary.png">
@@ -61,10 +65,21 @@ const steps = [
     <p>이 프로젝트는 로컬에서 실행할 수 있다. 상시 공개 데모는 운영하지 않는다. 출처를 추가하려면 <a href={source + "/docs/SOURCE_OPERATIONS.ko.md"}>출처 등록 안내</a>에 따라 블로그 주소를 등록하고 본문 표본을 확인한 뒤 수집을 켠다.</p>
   </Fragment>
   <Fragment slot="results">
-    <p>한쪽 검색이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다. 상세 화면에는 <a href="/blog/sigak/2026-11-03-graph-detail-explainability-evaluation">Neo4j로 찾은 관련 글과 연결 이유</a>도 표시한다. <a href="/blog/sigak/2026-11-03-ops-document-rag-evaluation">운영 문서 RAG 평가</a>는 기사 요약과 별개로 준비 중인 실험이다.</p>
-    <p><a href="/blog/sigak/2026-11-02-url-source-registry-and-archive-retention">출처 검증과 기사 보관</a> · <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">동시 요청과 중복 비용</a></p>
-    <details class="evidence" id="feed-check">
-      <summary>배포 점검 보기 · 기사 293건이 있는데 홈은 왜 비었을까?</summary>
+    <div class="branches">
+      <div>
+        <b>독자가 검색할 때</b>
+        한쪽이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다.
+        상세 화면에는 <a href="/blog/sigak/2026-11-03-graph-detail-explainability-evaluation">관련 글과 연결 이유</a>도 표시한다.
+      </div>
+      <div>
+        <b>두 검색의 결합 효과를 잴 때</b>
+        두 순위를 <a href={backend + "/search/hybrid/ReciprocalRankFusion.kt"}>RRF</a>로 합치고, 한쪽이라도 실패하면 해당 질문을 실패로 기록했다.
+        시험용 벡터를 썼기 때문에 실제 의미 검색의 품질까지 판단하기는 어렵다.
+        <a href="/blog/sigak/2026-11-03-strict-hybrid-public-search-evaluation">평가 방법과 한계 →</a>
+      </div>
+    </div>
+    <section aria-labelledby="feed-check">
+      <h2 id="feed-check">기사 293건이 있는데 홈은 왜 비었을까?</h2>
       <div class="panel">
         <div>
           <p>2026년 11월 3일 로컬 배포에서 HTTP 검사 7개가 모두 통과했다. ‘성능’을 검색하면 20건이 나왔지만 최신 글은 한 건도 없었다. 수집기가 세 출처를 차단하자 홈도 그 출처의 기존 글을 모두 숨겼다. 이 상태에서 정식 공개를 보류했다.</p>
@@ -81,26 +96,14 @@ const steps = [
           </tbody>
         </table>
       </div>
-    </details>
+    </section>
+    <p><a href="/blog/sigak/2026-11-02-url-source-registry-and-archive-retention">출처 검증과 기사 보관</a> · <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">동시 요청과 중복 비용</a> · <a href="/blog/sigak/2026-11-03-ops-document-rag-evaluation">운영 문서 RAG 평가</a></p>
   </Fragment>
   <Fragment slot="evidence">
-    <p>실험에서는 한쪽 검색이 실패하면 해당 질문을 실패로 기록했다. 아래는 <code>graph rag failure</code>를 검색했을 때 같은 글의 순위가 어떻게 바뀌었는지 보여 준다.</p>
-    <figure>
-      <div class="ranking">
-        <div class="query"><span>React → Spring Boot</span><code>graph rag failure</code></div>
-        <div class="paths">
-          <div><span>Elasticsearch · 키워드</span><strong>1위</strong></div>
-          <div><span>Qdrant · 벡터</span><strong>5위</strong></div>
-        </div>
-        <div class="merged"><span>순위 결합 · RRF</span><strong>2위</strong></div>
-      </div>
-      <figcaption>같은 질문에서 ‘Graph RAG 실패 유형’ 글이 차지한 순위다. <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 보기 ↗</a></figcaption>
-    </figure>
-    <p>두 검색을 합칠 때는 각 목록의 상위 글에 더 큰 점수를 주는 <a href={backend + "/search/hybrid/ReciprocalRankFusion.kt"}>RRF</a>를 썼다. 두 목록에서 모두 2위였던 PostgreSQL 글이 합산 점수로 1위에 올랐다.</p>
     <EvidenceTabs labels={["Graph RAG", "에이전트 평가", "벡터 검색"]}>
       <Fragment slot="first">
         <div class="panel">
-          <div>
+          <div class="evidence-table">
             <table>
               <caption>graph rag failure</caption>
               <thead><tr><th>검색 방식</th><th>핵심 글 순위</th><th>5위 안 관련 글</th></tr></thead>
@@ -113,13 +116,14 @@ const steps = [
           </div>
           <div>
             <b>2위로 밀렸지만 한 건을 더 찾았다</b>
-            <p>Graph RAG 실패 유형을 다룬 글은 한 칸 내려갔다. 대신 평가 도구를 다룬 글까지 5위에 들어와 관련 글 두 건을 모두 찾았다.</p>
+            <p>Graph RAG 실패 유형을 다룬 글은 키워드 검색에서 1위, 벡터 검색에서 5위였다. 두 순위를 합치자 이 글은 2위로 내려갔고, 평가 도구 글까지 5위 안에 들었다.</p>
+            <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 ↗</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표 ↗</a>
           </div>
         </div>
       </Fragment>
       <Fragment slot="second">
         <div class="panel">
-          <div>
+          <div class="evidence-table">
             <table>
               <caption>agent evaluation</caption>
               <thead><tr><th>검색 방식</th><th>핵심 글 순위</th><th>5위 안 관련 글</th></tr></thead>
@@ -133,12 +137,13 @@ const steps = [
           <div>
             <b>세 방식 모두 두 건을 찾았다</b>
             <p>에이전트 평가 도구를 다룬 글과 Graph RAG 평가 기준을 다룬 글이 모두 5위 안에 들었다. 벡터 검색에서는 평가 도구 글을 보려면 세 번째까지 내려가야 했다.</p>
+            <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 ↗</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표 ↗</a>
           </div>
         </div>
       </Fragment>
       <Fragment slot="third">
         <div class="panel">
-          <div>
+          <div class="evidence-table">
             <table>
               <caption>postgres vector search</caption>
               <thead><tr><th>검색 방식</th><th>핵심 글 순위</th><th>5위 안 관련 글</th></tr></thead>
@@ -152,67 +157,38 @@ const steps = [
           <div>
             <b>한 건씩 찾았지만 서로 다른 글이었다</b>
             <p>키워드와 하이브리드 검색은 PostgreSQL 벡터 색인 글을 맨 앞에 뒀다. 벡터 검색에서는 이 글이 6위로 밀리고 Graph RAG 글만 5위 안에 남았다.</p>
+            <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 ↗</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표 ↗</a>
           </div>
         </div>
       </Fragment>
     </EvidenceTabs>
-    <p class="note"><a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표</a>에서 ‘핵심 글’은 질문을 직접 다룬 글이다. ‘관련 글’은 핵심 글과 간접적으로 관련된 글을 함께 센 값이다. <a href="/blog/sigak/2026-11-03-strict-hybrid-public-search-evaluation">평가 방법과 한계 읽기 →</a></p>
   </Fragment>
 </Overview>
 
 <style>
-  .ranking {
-    display:grid;
-    grid-template-columns:1fr 1.4fr 1fr;
-    align-items:center;
-    gap:48px;
-    padding:clamp(18px,3vw,34px);
-    border-radius:10px;
-    border:1px solid var(--color-border-strong);
-    background:var(--color-paper);
-    text-align:center;
-    font-size:14px;
+  .branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; font-size: 15px; }
+  .branches > div { padding-left: 16px; border-left: 3px solid var(--color-accent); }
+  @media (max-width: 800px) {
+    .branches { grid-template-columns: 1fr; gap: 18px; }
   }
-  .query span, .merged span {display:block; margin-bottom:6px}
-  .query code {color:var(--color-heading); font-weight:600}
-  .paths {display:grid; gap:10px; position:relative}
-  .paths::before, .paths::after {
-    content:"→";
-    position:absolute;
-    top:50%;
-    transform:translateY(-50%);
-    color:var(--color-accent);
-    font:24px var(--font-mono);
+  .evidence-table {
+    padding: 14px 18px;
+    border-radius: 8px;
+    background: #f7f9fc;
+    color: #263e5b;
+    --color-inset: #e5ecf5;
+    --color-border: #d9e1ea;
   }
-  .paths::before {left:-32px}
-  .paths::after {right:-32px}
-  .paths > div {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    padding:10px 18px;
-    gap:10px;
-    background:var(--color-inset);
-    border-radius:7px;
-  }
-  .ranking strong {font-size:20px; white-space:nowrap; color:var(--color-heading)}
-  .merged {background:var(--color-accent-soft); border-radius:7px; padding:18px}
-  .merged strong {display:block; line-height:1.15; font-size:30px; color:var(--color-accent-strong)}
-  table {border-collapse:collapse; width:100%; text-align:center; font-size:14px}
-  caption {text-align:left; font:600 14px var(--font-mono); margin-bottom:12px; color:var(--color-heading)}
-  th, td {padding:5px; font-variant-numeric:tabular-nums}
-  th:first-child {text-align:left}
-  th {font-weight:550}
-  thead {background:var(--color-inset)}
-  tbody tr {border-bottom:1px solid var(--color-border)}
-  .note {color:var(--color-muted); font-size:14px}
-  @media(max-width:800px){
-    .ranking {grid-template-columns:1fr; gap:36px}
-    .paths::before, .paths::after {content:"↓"; left:50%; right:auto; transform:translateX(-50%); line-height:36px}
-    .paths::before {top:-36px}
-    .paths::after {top:100%}
-    .merged {display:flex; align-items:center; justify-content:space-between; padding:12px 18px}
-    .merged span {margin-bottom:0}
-    .merged strong {font-size:24px}
+  table { border-collapse: collapse; width: 100%; text-align: center; font-size: 14px; }
+  caption { text-align: left; font: 600 14px var(--font-mono); margin-bottom: 10px; }
+  th, td { padding: 5px; font-variant-numeric: tabular-nums; }
+  th:first-child { text-align: left; }
+  th { font-weight: 550; }
+  thead { background: var(--color-inset); }
+  tbody tr + tr { border-top: 1px solid var(--color-border); }
+  tbody tr:last-child { font-weight: 650; }
+  @media (max-width: 500px) {
+    .evidence-table { padding: 12px 8px; }
+    th, td { padding: 5px 2px; font-size: 13px; }
   }
 </style>

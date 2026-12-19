@@ -1,5 +1,6 @@
 ---
 type Step = {
+  icon: string;
   title: string;
   text: string;
   href: string;
@@ -48,9 +49,12 @@ const {
   <h2 id="trace">{stepsTitle}</h2>
   <p>{stepsIntro}</p>
   <ol class="steps">
-    {steps.map(({ title, text, href, link }, index) => (
+    {steps.map(({ icon, title, text, href, link }, index) => (
       <li>
-        <span class="stage" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+        <div class="stage">
+          <img src={icon} width="26" height="26" alt="" />
+          <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+        </div>
         <b>{title}</b>
         {text}
         <a href={href}>{link} <span aria-hidden="true">↗</span></a>
@@ -58,13 +62,12 @@ const {
     ))}
   </ol>
 
-  <slot name="results" />
-
-  <details class="evidence">
-    <summary id="run">{evidenceTitle}</summary>
+  <section class="evidence" aria-labelledby="run">
+    <h3 id="run">{evidenceTitle}</h3>
     <p>{evidenceIntro}</p>
     <slot name="evidence" />
-  </details>
+  </section>
+  <slot name="results" />
 </section>
 
 <style>
@@ -120,57 +123,61 @@ const {
   .project-overview :global(.guide) { margin: 0; padding-left: 1.35em; }
   .project-overview :global(.guide li) { padding: 3px 0 3px 6px; }
   .project-overview :global(.guide li::marker) { color: var(--color-accent); font-weight: 600; }
-  .project-overview :global(.panel), .steps {
+  .steps, .project-overview :global(.panel) {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
     font-size: 15px;
   }
-  .project-overview :global(.panel) { align-items: center; }
-  .steps { margin: 24px 0; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+  .steps {
+    margin: 24px 0;
+    padding: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 30px;
+  }
   .steps li { display: flex; flex-direction: column; position: relative; }
-  .steps li a { font: 13px/1.5 var(--font-mono); margin-top: auto; padding-top: 12px; }
+  .steps li a { font: 13px var(--font-mono); margin-top: auto; padding-top: 12px; }
   .stage {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 36px;
-    border-radius: 7px;
-    background: var(--color-accent-soft);
-    font: 600 15px var(--font-mono);
-    color: var(--color-accent-strong);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: var(--color-muted);
+    font: 14px var(--font-mono);
     margin-bottom: 14px;
+  }
+  .stage img {
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+    object-fit: contain;
+    background: white;
+    border-radius: 7px;
   }
   .steps li:not(:last-child)::after {
     content: "→";
     position: absolute;
-    right: -18px;
+    right: -14px;
     top: 0;
     font: 24px var(--font-mono);
     color: var(--color-accent);
   }
-  .project-overview :global(summary) {
-    cursor: pointer;
-    font-weight: 650;
-    color: var(--color-heading);
-    font-size: 17px;
-  }
-  .project-overview :global(summary::marker) { color: var(--color-accent); }
-  .project-overview :global(.evidence) {
-    margin-top: 34px;
+  .evidence {
+    margin: 34px 0 30px;
     background: var(--color-paper);
-    padding: 18px clamp(16px, 3vw, 30px);
+    padding: clamp(16px, 3vw, 30px);
     border-radius: 10px;
     border: 1px solid var(--color-border-strong);
   }
-  .project-overview :global(.evidence + .evidence) { margin-top: 12px; }
+  .project-overview :global(.panel) {
+    align-items: center;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
   @media (max-width: 800px) {
     .showcase, .project-overview :global(.panel), .steps {
       grid-template-columns: minmax(0, 1fr);
       gap: 18px;
     }
     .steps li { padding-left: 52px; }
-    .stage { position: absolute; left: 0; top: 0; }
+    .stage { position: absolute; left: 0; top: 0; flex-direction: column; gap: 3px; }
     .steps li:not(:last-child)::after { content: "↓"; top: auto; bottom: 0; left: 10px; right: auto; }
   }
 </style>
