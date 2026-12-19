@@ -22,6 +22,9 @@ const blog = defineCollection({
     summary: z.string().min(1),
     draft: z.boolean().default(true),
     slug: z.string().optional(),
+    // Keep the original URL and pathname-based comments when a series moves.
+    permalinkProject: z.string().regex(/^[a-z0-9-]+$/).optional(),
+    seriesOrder: z.number().int().positive().optional(),
     featured: z.boolean().default(false),
     canonicalProjectPath: z.string().optional(),
     sourceRepository: z.url().optional(),

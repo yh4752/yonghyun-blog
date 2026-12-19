@@ -6,18 +6,22 @@ import { getPublishedPosts, getRelatedPosts } from "../../../utils/posts";
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
 
-  return posts.map((post, index) => ({
-    params: {
-      project: post.project,
-      slug: post.slug,
-    },
-    props: {
-      post,
-      previous: posts[index + 1],
-      next: posts[index - 1],
-      relatedPosts: getRelatedPosts(posts, post),
-    },
-  }));
+  return posts.map((post, index) => {
+    const series = post.data.seriesOrder
+      ? posts.filter((item) => item.project === post.project && item.data.seriesOrder)
+          .sort((a, b) => a.data.seriesOrder! - b.data.seriesOrder!)
+      : undefined;
+    const position = series?.indexOf(post) ?? index;
+    return {
+      params: { project: post.data.permalinkProject ?? post.project, slug: post.slug },
+      props: {
+        post,
+        previous: series ? series[position - 1] : posts[index + 1],
+        next: series ? series[position + 1] : posts[index - 1],
+        relatedPosts: getRelatedPosts(posts, post),
+      },
+    };
+  });
 }
 
 const { post, previous, next, relatedPosts } = Astro.props;

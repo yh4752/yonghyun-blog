@@ -1,0 +1,22 @@
+{
+  "run_id": "scheduled__2026-12-17T10:50:00+00:00",
+  "state": "success",
+  "operator": "DockerOperator",
+  "worker": {
+    "reconstruction_status": "RECONSTRUCTED",
+    "version": "v2",
+    "verified": true,
+    "completion_policy": "verified_article_ids",
+    "batch": {
+      "source_ids_scanned": 49,
+      "completed_skipped": 49,
+      "duplicate_ids_skipped": 0,
+      "batches_completed": 0,
+      "articles_written": 0,
+      "points_written": 0,
+      "embedding_texts": 0
+    },
+    "completed_articles": 49,
+    "completed_points": 49
+  }
+}

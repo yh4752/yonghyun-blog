@@ -24,10 +24,11 @@ export async function getPublishedPosts(): Promise<BlogPost[]> {
         ...post,
         project,
         slug,
-        href: `/blog/${project}/${slug}`,
+        href: `/blog/${post.data.permalinkProject ?? project}/${slug}`,
       };
     })
-    .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+    .sort((a, b) => b.data.date.getTime() - a.data.date.getTime()
+      || (a.data.seriesOrder ?? Number.MAX_SAFE_INTEGER) - (b.data.seriesOrder ?? Number.MAX_SAFE_INTEGER));
 }
 
 export function filterPosts(posts: BlogPost[], filters: BlogPostFilters): BlogPost[] {
