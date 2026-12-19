@@ -144,3 +144,24 @@ test("publish-posts rejects missing project values", () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /--project requires a value/);
 });
+
+test("synced sources cannot replace or remove an admin revision and its images", (t) => {
+  const { root, home } = makeTempHub(t);
+  const upstream = path.join(root, "sources");
+  const local = path.join(root, "src/content/blog/alpha");
+  writeConfig(root, upstream);
+  writePost(path.join(upstream, "alpha", "post.md"), "alpha", "External copy");
+  for (const slug of ["post", "removed"]) {
+    const file = path.join(local, slug + ".md");
+    writePost(file, "alpha", "Admin revision");
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("draft: false", "draft: false\nadminEdited: true"));
+    fs.mkdirSync(path.join(local, "assets", slug), { recursive: true });
+    fs.writeFileSync(path.join(local, "assets", slug, "image.png"), "preserved");
+  }
+  const sync = spawnSync(process.execPath, [SYNC_SCRIPT], { cwd: root, env: { ...process.env, HOME: home }, encoding: "utf8" });
+  assert.equal(sync.status, 0, sync.stderr);
+  for (const slug of ["post", "removed"]) {
+    assert.match(fs.readFileSync(path.join(local, slug + ".md"), "utf8"), /Admin revision/);
+    assert.equal(fs.readFileSync(path.join(local, "assets", slug, "image.png"), "utf8"), "preserved");
+  }
+});

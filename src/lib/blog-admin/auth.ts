@@ -5,6 +5,8 @@ import { isDraftId } from "./locations";
 const sessionCookie = "blog_admin";
 const oauthCookie = "blog_admin_oauth";
 const sessionSeconds = 8 * 60 * 60;
+const shortcutCookie = "blog_admin_shortcut";
+const shortcutSeconds = 90 * 24 * 60 * 60;
 const oauthSeconds = 10 * 60;
 
 export class AdminError extends Error {
@@ -91,7 +93,24 @@ export function setSession(cookies: AstroCookies, settings: AdminSettings) {
   }), options(settings, sessionSeconds));
 }
 
+// This preference can show the login link, but can never satisfy isOwner().
+export function hasHomeShortcut(cookies: AstroCookies, settings: AdminSettings) {
+  const shortcut = readSignedValue(settings.secret, cookies.get(shortcutCookie)?.value);
+  return shortcut?.kind === "shortcut" && shortcut.id === settings.ownerId;
+}
+
+export function setHomeShortcut(cookies: AstroCookies, settings: AdminSettings, pinned: boolean) {
+  if (!pinned) {
+    cookies.delete(shortcutCookie, options(settings));
+    return;
+  }
+  cookies.set(shortcutCookie, signedValue(settings.secret, {
+    kind: "shortcut", id: settings.ownerId, exp: nowSeconds() + shortcutSeconds,
+  }), options(settings, shortcutSeconds));
+}
+
 export function clearSession(cookies: AstroCookies, settings: AdminSettings) {
+  setHomeShortcut(cookies, settings, false);
   cookies.delete(sessionCookie, options(settings));
 }
 

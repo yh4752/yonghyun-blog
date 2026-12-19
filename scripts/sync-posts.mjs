@@ -47,6 +47,14 @@ function readFrontmatter(file) {
   return match ? parse(match[1]) ?? {} : {};
 }
 
+// Posts revised here can have an upstream copy in another repository.
+// Preserve both the local Markdown and its attachments until the copies are reconciled.
+function keepAdminEdit(file) {
+  if (!fs.existsSync(file) || readFrontmatter(file).adminEdited !== true) return false;
+  console.warn("관리자 수정본 유지 " + path.relative(ROOT, file));
+  return true;
+}
+
 function matchesInclude(filename, patterns = ["*.md"]) {
   return patterns.some((pattern) => {
     if (pattern === "*.md") return filename.endsWith(".md");
@@ -97,6 +105,7 @@ for (const source of selectedSources) {
 
     const destination = path.join(projectDir, path.basename(sourceFile));
     desired.set(destination, sourceFile);
+    if (keepAdminEdit(destination)) continue;
 
     const before = fs.existsSync(destination) ? fs.readFileSync(destination, "utf8") : null;
     const next = fs.readFileSync(sourceFile, "utf8");
@@ -122,7 +131,7 @@ for (const source of selectedSources) {
   for (const entry of fs.readdirSync(projectDir, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
     const file = path.join(projectDir, entry.name);
-    if (!desired.has(file)) {
+    if (!desired.has(file) && !keepAdminEdit(file)) {
       fs.rmSync(file);
       const slug = path.basename(entry.name, ".md");
       fs.rmSync(path.join(projectDir, "assets", slug), { recursive: true, force: true });
