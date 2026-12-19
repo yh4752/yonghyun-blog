@@ -40,6 +40,12 @@ const { project, canonicalPath = `/projects/${project.slug}` } = Astro.props;
     color: var(--color-muted);
   }
 
+  .project-hero span {
+    line-height: 1.65;
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
   .project-hero h1 {
     margin: 0;
     font-size: clamp(34px, 5vw, 52px);
@@ -63,6 +69,10 @@ const { project, canonicalPath = `/projects/${project.slug}` } = Astro.props;
     padding: 5px 10px;
     color: var(--color-muted);
     font-size: 13px;
+  }
+
+  .links:empty {
+    display: none;
   }
 
   .links {

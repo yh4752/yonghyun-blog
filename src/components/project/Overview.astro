@@ -1,0 +1,183 @@
+---
+type Step = {
+  icon: string;
+  title: string;
+  text: string;
+  href: string;
+  link: string;
+};
+
+type Props = {
+  intro: string;
+  featuresTitle?: string;
+  features: { name: string; description: string }[];
+  guideTitle: string;
+  stepsTitle: string;
+  stepsIntro: string;
+  steps: Step[];
+  evidenceTitle: string;
+  evidenceIntro: string;
+};
+
+const {
+  intro, featuresTitle = "주요 기능", features, guideTitle,
+  stepsTitle, stepsIntro, steps, evidenceTitle, evidenceIntro,
+} = Astro.props;
+---
+
+<section class="project-overview" aria-labelledby="structure">
+  <h2 id="structure">프로젝트 소개</h2>
+  <p>{intro}</p>
+  <div class="showcase">
+    <slot name="preview" />
+    <div>
+      <h3>{featuresTitle}</h3>
+      <dl>
+        {features.map(({ name, description }) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{description}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </div>
+
+  <h2>{guideTitle}</h2>
+  <slot name="guide" />
+
+  <h2 id="trace">{stepsTitle}</h2>
+  <p>{stepsIntro}</p>
+  <ol class="steps">
+    {steps.map(({ icon, title, text, href, link }, index) => (
+      <li>
+        <div class="stage">
+          <img src={icon} width="26" height="26" alt="" />
+          <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+        </div>
+        <b>{title}</b>
+        {text}
+        <a href={href}>{link} <span aria-hidden="true">↗</span></a>
+      </li>
+    ))}
+  </ol>
+
+  <section class="evidence" aria-labelledby="run">
+    <h3 id="run">{evidenceTitle}</h3>
+    <p>{evidenceIntro}</p>
+    <slot name="evidence" />
+  </section>
+  <slot name="results" />
+</section>
+
+<style>
+  .project-overview {
+    margin: 42px 0;
+    line-height: 1.75;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .project-overview :global(h2), h3, .project-overview :global(b) {
+    color: var(--color-heading);
+    line-height: 1.4;
+    letter-spacing: -.025em;
+  }
+
+  .project-overview :global(h2) { font-size: clamp(22px, 3vw, 28px); margin: 44px 0 12px; }
+  h3 { font-size: 21px; margin: 0; }
+  .project-overview :global(p) { max-width: 830px; margin: 10px 0 20px; }
+  .project-overview :global(b) { display: block; margin-bottom: 6px; font-size: 17px; }
+  .project-overview :global(a) { color: var(--color-accent-strong); text-underline-offset: 4px; }
+  .project-overview :global(code) { font: .9em var(--font-mono); }
+  .project-overview :global(.guide code), .project-overview :global(p code) {
+    padding: 1px 4px;
+    background: var(--color-inset);
+    border-radius: 4px;
+  }
+  .project-overview :global(figure) { margin: 24px 0; }
+  .project-overview :global(.diagram) {
+    display: block;
+    cursor: zoom-in;
+    overflow: hidden;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+  }
+  .project-overview :global(.diagram img) { display: block; width: 100%; height: auto; }
+  .project-overview :global(figcaption), .evidence > p {
+    font-size: 14px;
+    color: var(--color-muted);
+    margin-top: 8px;
+  }
+
+  .showcase {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(24px, 4vw, 56px);
+    margin: 28px 0;
+  }
+  .showcase :global(figure), dl, dd { margin: 0; }
+  dt { margin-top: 14px; font-weight: 650; color: var(--color-heading); }
+  dd { font-size: 15px; }
+  .project-overview :global(.guide) { margin: 0; padding-left: 1.35em; }
+  .project-overview :global(.guide li) { padding: 3px 0 3px 6px; }
+  .project-overview :global(.guide li::marker) { color: var(--color-accent); font-weight: 600; }
+  .steps, .project-overview :global(.panel) {
+    display: grid;
+    gap: 24px;
+    font-size: 15px;
+  }
+  .steps {
+    margin: 24px 0;
+    padding: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 30px;
+  }
+  .steps li { display: flex; flex-direction: column; position: relative; }
+  .steps li a { font: 13px var(--font-mono); margin-top: auto; padding-top: 12px; }
+  .stage {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: var(--color-muted);
+    font: 14px var(--font-mono);
+    margin-bottom: 14px;
+  }
+  .stage img {
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+    object-fit: contain;
+    background: white;
+    border-radius: 7px;
+  }
+  .steps li:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -14px;
+    top: 0;
+    font: 24px var(--font-mono);
+    color: var(--color-accent);
+  }
+  .evidence {
+    margin: 34px 0 30px;
+    background: var(--color-paper);
+    padding: clamp(16px, 3vw, 30px);
+    border-radius: 10px;
+    border: 1px solid var(--color-border-strong);
+  }
+  .project-overview :global(.panel) {
+    align-items: center;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  @media (max-width: 800px) {
+    .showcase, .project-overview :global(.panel), .steps {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+    .steps li { padding-left: 52px; }
+    .stage { position: absolute; left: 0; top: 0; flex-direction: column; gap: 3px; }
+    .steps li:not(:last-child)::after { content: "↓"; top: auto; bottom: 0; left: 10px; right: auto; }
+  }
+</style>

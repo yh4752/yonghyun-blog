@@ -1,7 +1,10 @@
 ---
 import type { GetStaticPaths, Page } from "astro";
-import NewsSearchOverview from "../../../components/project/NewsSearchOverview.astro";
+import BlogOverview from "../../../components/project/BlogOverview.astro";
+import LGAimersOverview from "../../../components/project/LGAimersOverview.astro";
+import MeetingTextOverview from "../../../components/project/MeetingTextOverview.astro";
 import SigakOverview from "../../../components/project/SigakOverview.astro";
+import NewsSearchOverview from "../../../components/project/NewsSearchOverview.astro";
 import ProjectLayout from "../../../layouts/ProjectLayout.astro";
 import ProjectPostList from "../../../components/project/ProjectPostList.astro";
 import PaginationNav from "../../../components/layout/PaginationNav.astro";
@@ -24,12 +27,19 @@ export const getStaticPaths = (async ({ paginate }) => {
 }) satisfies GetStaticPaths;
 
 const { project, page } = Astro.props as { project: Project; page: Page<BlogPost> };
+const overviews = new Map([
+  ["news-search", NewsSearchOverview],
+  ["sigak", SigakOverview],
+  ["yonghyun-blog", BlogOverview],
+  ["lg-aimers-9th-competition", LGAimersOverview],
+  ["meeting-text-analysis", MeetingTextOverview],
+]);
+const Overview = page.currentPage === 1 ? overviews.get(project.slug) : undefined;
 const canonicalPath = page.currentPage === 1 ? `/projects/${project.slug}` : `/projects/${project.slug}/${page.currentPage}`;
 ---
 
 <ProjectLayout project={project} canonicalPath={canonicalPath}>
-  {project.slug === "news-search" && page.currentPage === 1 && <NewsSearchOverview />}
-  {project.slug === "sigak" && page.currentPage === 1 && <SigakOverview />}
+  {Overview && <Overview />}
   <ProjectPostList posts={page.data} projectName={project.name} />
   <PaginationNav
     currentPage={page.currentPage}

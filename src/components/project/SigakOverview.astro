@@ -1,119 +1,194 @@
 ---
+import Overview from "./Overview.astro";
+import EvidenceTabs from "./EvidenceTabs.astro";
+
+const source = "https://github.com/yh4752/sigak/blob/cba988cb40c5e23c2b541c088dca7c7839d70665";
+const backend = source + "/backend/src/main/kotlin/com/sigak";
 const steps = [
   {
-    title: "기사를 먼저 저장한다",
-    text: "RSS·Atom 피드에서 새 글을 찾아 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다.",
-    href: "/blog/sigak/2026-11-02-url-source-registry-and-archive-retention",
-    link: "출처 검증과 기사 보관",
+    icon: "/project-icons/postgresql.svg",
+    title: "새 기사 저장",
+    text: "피드의 새 글을 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다.",
+    href: backend + "/collection/service/CollectedArticlePersistenceService.kt#L41",
+    link: "publish()",
   },
   {
-    title: "두 검색 결과를 합친다",
-    text: "Elasticsearch는 키워드로, Qdrant는 의미로 기사를 찾는다. 두 목록의 순위를 합치고 한쪽이 실패하면 남은 결과를 보여 준다.",
-    href: "/blog/sigak/2026-11-03-strict-hybrid-public-search-evaluation",
-    link: "검색 품질과 장애 대응",
+    icon: "/project-icons/elasticsearch.svg",
+    title: "검색 색인 갱신",
+    text: "Elasticsearch와 Qdrant에 키워드와 벡터를 각각 색인한다. Neo4j에는 글과 주제의 관계를 기록한다.",
+    href: backend + "/collection/service/CollectionAutomationService.kt#L45",
+    link: "runCycle()",
   },
   {
-    title: "처음 열 때 요약한다",
-    text: "본문이 준비된 기사를 열면 Spring Boot가 요약 작업을 등록한다. FastAPI를 거쳐 만든 요약을 저장해 다음 독자에게 바로 보여 준다.",
-    href: "/blog/sigak/2026-11-02-on-demand-ai-summary-budget",
-    link: "동시 요청과 중복 비용",
+    icon: "/project-icons/spring.svg",
+    title: "두 순위 합치기",
+    text: "키워드와 벡터 검색에서 얻은 순위별 점수를 글마다 더한다. PostgreSQL에서 지금도 공개할 수 있는 글만 다시 읽는다.",
+    href: backend + "/search/hybrid/ArticlePublicSearchService.kt#L17",
+    link: "search()",
+  },
+  {
+    icon: "/news-search/fastapi.png",
+    title: "첫 방문에 요약",
+    text: "여러 명이 같은 글을 열어도 요약 작업은 하나만 만든다. FastAPI에서 받은 요약을 저장해 다음 독자와 공유한다.",
+    href: backend + "/article/summary/ArticleSummaryService.kt#L16",
+    link: "request()",
   },
 ];
 ---
-<section class="overview" aria-labelledby="reading-flow">
-  <h2 id="reading-flow">글 한 편이 독자에게 닿기까지</h2>
-  <ol>
-    {steps.map((step, index) => (
-      <li>
-        <span aria-hidden="true">0{index + 1}</span>
-        <h3>{step.title}</h3>
-        <p>{step.text}</p>
-        <a href={step.href}>{step.link} →</a>
-      </li>
-    ))}
-  </ol>
-  <p class="detail">
-    상세 화면에는 <a href="/blog/sigak/2026-11-03-graph-detail-explainability-evaluation">Neo4j로 찾은 관련 글과 연결 이유</a>도 표시한다. <a href="/blog/sigak/2026-11-03-ops-document-rag-evaluation">운영 문서 RAG 평가</a>는 기사 요약과 별개로 준비 중인 실험이다.
-  </p>
 
-  <section class="case" aria-labelledby="feed-check">
-    <div>
-      <span>2026.11.03 · 로컬 배포 점검</span>
-      <h2 id="feed-check">기사가 293건인데 홈은 왜 비었을까?</h2>
-      <p>HTTP 검사 7개가 모두 통과했다. ‘성능’을 검색하면 20건이 나왔지만 최신 글은 한 건도 없었다. 수집기가 세 출처를 차단하자 홈도 그 출처의 기존 글을 모두 숨겼다. 이 상태에서 정식 공개를 보류했다.</p>
-      <a href="/blog/sigak/2026-11-03-deployable-service-boundaries#기사-293건이-있는데-홈은-왜-비었을까">검사가 놓친 조건과 코드 보기 →</a>
+<Overview
+  intro="토스, 우아한형제들, NAVER D2처럼 회사마다 흩어진 개발 블로그를 매번 방문하지 않고도 새 글을 훑어볼 수 있게 만들었다. 관심 있는 글을 열면 요약으로 내용을 먼저 파악하고, 궁금한 부분은 원문에서 확인할 수 있다."
+  features={[
+    { name: "새 글 모아보기", description: "등록한 블로그와 RSS·Atom 피드에서 새 글을 모아 중복을 걸러낸다." },
+    { name: "검색과 연관 글 탐색", description: "기술 이름이나 주제로 검색한다. 상세 화면에서는 함께 읽을 글과 어떤 주제로 연결됐는지 볼 수 있다." },
+    { name: "한국어 요약과 원문", description: "본문을 확보한 글은 처음 열 때 요약을 요청한다. 완성된 요약은 다음 독자도 바로 읽을 수 있다." },
+  ]}
+  guideTitle="로컬 실행과 사용 방법"
+  stepsTitle="시스템 구성과 데이터 흐름"
+  stepsIntro="React 화면은 Spring Boot API를 호출한다. Spring Boot는 PostgreSQL에 기사와 출처를 저장하고, 임베딩과 요약은 FastAPI에 요청한다. 구현과 테스트에는 Codex를 활용했다."
+  steps={steps}
+  evidenceTitle="두 검색을 합치면 찾던 글이 더 위에 올까?"
+  evidenceIntro="2026년 6월 2일 · 기사 6건과 질문 3개로 확인한 검색 순위 · 시험용 8차원 벡터 사용"
+>
+  <figure slot="preview">
+    <a class="diagram" href="/sigak/article-summary.png">
+      <img src="/sigak/article-summary.png" width="1200" height="758" alt="Google AI Blog 기사의 한국어 요약 아래에 근거가 된 영어 문장이 나오는 Sigak 상세 화면" />
+    </a>
+    <figcaption>Google AI Blog의 뇌 지도 수업을 소개한 글 · <a href="/sigak/article-summary.png">상세 화면 확대 ↗</a></figcaption>
+  </figure>
+  <Fragment slot="guide">
+    <ol class="guide">
+      <li><a href={source + "/infra/deploy/README.md"}>Docker Compose 실행 안내</a>에 따라 서비스를 시작하고 <code>http://127.0.0.1:8088</code>을 연다.</li>
+      <li>홈에서 새 글을 고른다. 활성 출처가 없어 홈이 비어 있으면 검색창에 <code>graph</code>처럼 관심 있는 주제를 입력한다.</li>
+      <li>상세 화면에서 요약과 관련 글을 살펴본다. 원문 전체는 ‘Read original’로 연다.</li>
+    </ol>
+    <p>이 프로젝트는 로컬에서 실행할 수 있다. 상시 공개 데모는 운영하지 않는다. 출처를 추가하려면 <a href={source + "/docs/SOURCE_OPERATIONS.ko.md"}>출처 등록 안내</a>에 따라 블로그 주소를 등록하고 본문 표본을 확인한 뒤 수집을 켠다.</p>
+  </Fragment>
+  <Fragment slot="results">
+    <div class="branches">
+      <div>
+        <b>독자가 검색할 때</b>
+        한쪽이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다.
+        상세 화면에는 <a href="/blog/sigak/2026-11-03-graph-detail-explainability-evaluation">관련 글과 연결 이유</a>도 표시한다.
+      </div>
+      <div>
+        <b>두 검색의 결합 효과를 잴 때</b>
+        두 순위를 <a href={backend + "/search/hybrid/ReciprocalRankFusion.kt"}>RRF</a>로 합치고, 한쪽이라도 실패하면 해당 질문을 실패로 기록했다.
+        시험용 벡터를 썼기 때문에 실제 의미 검색의 품질까지 판단하기는 어렵다.
+        <a href="/blog/sigak/2026-11-03-strict-hybrid-public-search-evaluation">평가 방법과 한계 →</a>
+      </div>
     </div>
-    <table aria-label="두 날짜의 자동 수집과 홈 표시 결과">
-      <thead>
-        <tr><th scope="col">점검 항목</th><th scope="col">11월 2일</th><th scope="col">11월 3일</th></tr>
-      </thead>
-      <tbody>
-        <tr><th scope="row">조회한 출처</th><td>3곳</td><td>0곳</td></tr>
-        <tr><th scope="row">신규 기사</th><td>0건</td><td>0건</td></tr>
-        <tr><th scope="row">홈에 보인 기사</th><td>50건</td><td>0건</td></tr>
-      </tbody>
-    </table>
-  </section>
-</section>
+    <section aria-labelledby="feed-check">
+      <h2 id="feed-check">기사 293건이 있는데 홈은 왜 비었을까?</h2>
+      <div class="panel">
+        <div>
+          <p>2026년 11월 3일 로컬 배포에서 HTTP 검사 7개가 모두 통과했다. ‘성능’을 검색하면 20건이 나왔지만 최신 글은 한 건도 없었다. 수집기가 세 출처를 차단하자 홈도 그 출처의 기존 글을 모두 숨겼다. 이 상태에서 정식 공개를 보류했다.</p>
+          <a href="/blog/sigak/2026-11-03-deployable-service-boundaries#기사-293건이-있는데-홈은-왜-비었을까">검사가 놓친 조건과 코드 보기 →</a>
+        </div>
+        <table aria-label="두 날짜의 자동 수집과 홈 표시 결과">
+          <thead>
+            <tr><th scope="col">점검 항목</th><th scope="col">11월 2일</th><th scope="col">11월 3일</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">조회한 출처</th><td>3곳</td><td>0곳</td></tr>
+            <tr><th scope="row">신규 기사</th><td>0건</td><td>0건</td></tr>
+            <tr><th scope="row">홈에 보인 기사</th><td>50건</td><td>0건</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p><a href="/blog/sigak/2026-11-02-url-source-registry-and-archive-retention">출처 검증과 기사 보관</a> · <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">동시 요청과 중복 비용</a> · <a href="/blog/sigak/2026-11-03-ops-document-rag-evaluation">운영 문서 RAG 평가</a></p>
+  </Fragment>
+  <Fragment slot="evidence">
+    <EvidenceTabs labels={["Graph RAG", "에이전트 평가", "벡터 검색"]}>
+      <Fragment slot="first">
+        <div class="panel">
+          <div class="evidence-table">
+            <table>
+              <caption>graph rag failure</caption>
+              <thead><tr><th>검색 방식</th><th>핵심 글 순위</th><th>5위 안 관련 글</th></tr></thead>
+              <tbody>
+                <tr><th>키워드</th><td>1위</td><td>1 / 2</td></tr>
+                <tr><th>벡터</th><td>5위</td><td>2 / 2</td></tr>
+                <tr><th>하이브리드</th><td>2위</td><td>2 / 2</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <b>2위로 밀렸지만 한 건을 더 찾았다</b>
+            <p>Graph RAG 실패 유형을 다룬 글은 키워드 검색에서 1위, 벡터 검색에서 5위였다. 두 순위를 합치자 이 글은 2위로 내려갔고, 평가 도구 글까지 5위 안에 들었다.</p>
+            <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 ↗</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표 ↗</a>
+          </div>
+        </div>
+      </Fragment>
+      <Fragment slot="second">
+        <div class="panel">
+          <div class="evidence-table">
+            <table>
+              <caption>agent evaluation</caption>
+              <thead><tr><th>검색 방식</th><th>핵심 글 순위</th><th>5위 안 관련 글</th></tr></thead>
+              <tbody>
+                <tr><th>키워드</th><td>1위</td><td>2 / 2</td></tr>
+                <tr><th>벡터</th><td>3위</td><td>2 / 2</td></tr>
+                <tr><th>하이브리드</th><td>1위</td><td>2 / 2</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <b>세 방식 모두 두 건을 찾았다</b>
+            <p>에이전트 평가 도구를 다룬 글과 Graph RAG 평가 기준을 다룬 글이 모두 5위 안에 들었다. 벡터 검색에서는 평가 도구 글을 보려면 세 번째까지 내려가야 했다.</p>
+            <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 ↗</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표 ↗</a>
+          </div>
+        </div>
+      </Fragment>
+      <Fragment slot="third">
+        <div class="panel">
+          <div class="evidence-table">
+            <table>
+              <caption>postgres vector search</caption>
+              <thead><tr><th>검색 방식</th><th>핵심 글 순위</th><th>5위 안 관련 글</th></tr></thead>
+              <tbody>
+                <tr><th>키워드</th><td>1위</td><td>1 / 2</td></tr>
+                <tr><th>벡터</th><td>6위</td><td>1 / 2</td></tr>
+                <tr><th>하이브리드</th><td>1위</td><td>1 / 2</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <b>한 건씩 찾았지만 서로 다른 글이었다</b>
+            <p>키워드와 하이브리드 검색은 PostgreSQL 벡터 색인 글을 맨 앞에 뒀다. 벡터 검색에서는 이 글이 6위로 밀리고 Graph RAG 글만 5위 안에 남았다.</p>
+            <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 ↗</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표 ↗</a>
+          </div>
+        </div>
+      </Fragment>
+    </EvidenceTabs>
+  </Fragment>
+</Overview>
 
 <style>
-  .overview {
-    margin-top: 42px;
-    line-height: 1.7;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
-
-  h2, h3 {
-    margin: 0;
-    line-height: 1.4;
-    letter-spacing: -.025em;
-  }
-
-  h2 { font-size: clamp(22px, 3vw, 28px); }
-  h3 { font-size: 19px; }
-  p { margin: 8px 0 16px; }
-  a { color: var(--color-accent-strong); text-underline-offset: 4px; font-weight: 600; }
-  span { color: var(--color-accent-strong); font: 600 14px var(--font-mono); }
-
-  ol {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    margin: 26px 0 22px;
-    padding: 0;
-    gap: 32px;
-  }
-
-  li { display: flex; flex-direction: column; }
-  li span { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  li span::after { content: ""; height: 1px; flex: 1; background: var(--color-border-strong); }
-  li a { margin-top: auto; }
-  .detail { font-size: 15px; color: var(--color-muted); }
-
-  .case {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    align-items: center;
-    gap: 40px;
-    padding: clamp(16px, 3vw, 32px);
-    margin-top: 32px;
-    background: var(--color-paper);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-object);
-  }
-
-  .case h2 { font-size: 22px; margin-top: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 10px 6px; }
-  th:first-child { text-align: left; font-weight: 500; }
-  thead { color: var(--color-muted); }
-  tbody tr { border-top: 1px solid var(--color-border); }
-  tbody tr:last-child { color: var(--color-heading); font-weight: 700; }
-
+  .branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; font-size: 15px; }
+  .branches > div { padding-left: 16px; border-left: 3px solid var(--color-accent); }
   @media (max-width: 800px) {
-    ol, .case { grid-template-columns: 1fr; gap: 22px; }
-    li p { margin-bottom: 6px; }
-    table { font-size: 14px; }
-    th, td { padding: 8px 2px; }
+    .branches { grid-template-columns: 1fr; gap: 18px; }
+  }
+  .evidence-table {
+    padding: 14px 18px;
+    border-radius: 8px;
+    background: #f7f9fc;
+    color: #263e5b;
+    --color-inset: #e5ecf5;
+    --color-border: #d9e1ea;
+  }
+  table { border-collapse: collapse; width: 100%; text-align: center; font-size: 14px; }
+  caption { text-align: left; font: 600 14px var(--font-mono); margin-bottom: 10px; }
+  th, td { padding: 5px; font-variant-numeric: tabular-nums; }
+  th:first-child { text-align: left; }
+  th { font-weight: 550; }
+  thead { background: var(--color-inset); }
+  tbody tr + tr { border-top: 1px solid var(--color-border); }
+  tbody tr:last-child { font-weight: 650; }
+  @media (max-width: 500px) {
+    .evidence-table { padding: 12px 8px; }
+    th, td { padding: 5px 2px; font-size: 13px; }
   }
 </style>
