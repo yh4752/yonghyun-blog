@@ -33,42 +33,50 @@ const steps = [
 ---
 
 <Overview
-  title="두 검색을 합치면 찾던 글이 더 위에 올까?"
-  stepsTitle="기술 블로그에서 한국어 요약까지"
-  stepsIntro="읽히지 않는 글에 요약 비용이 들지 않도록 누군가 처음 글을 열 때 요약을 요청하기로 했다. 첫 독자는 요약을 기다리는 동안 원문 링크와 관련 글을 먼저 볼 수 있다. 구현과 테스트에는 Codex를 활용했다."
+  intro="토스, 우아한형제들, NAVER D2처럼 회사마다 흩어진 개발 블로그를 매번 방문하지 않고도 새 글을 훑어볼 수 있게 만들었다. 관심 있는 글을 열면 요약으로 내용을 먼저 파악하고, 궁금한 부분은 원문에서 확인할 수 있다."
+  features={[
+    { name: "새 글 모아보기", description: "등록한 블로그와 RSS·Atom 피드에서 새 글을 모아 중복을 걸러낸다." },
+    { name: "검색과 연관 글 탐색", description: "기술 이름이나 주제로 검색한다. 상세 화면에서는 함께 읽을 글과 어떤 주제로 연결됐는지 볼 수 있다." },
+    { name: "한국어 요약과 원문", description: "본문을 확보한 글은 처음 열 때 요약을 요청한다. 완성된 요약은 다음 독자도 바로 읽을 수 있다." },
+  ]}
+  guideTitle="로컬 실행과 사용 방법"
+  stepsTitle="시스템 구성과 데이터 흐름"
+  stepsIntro="React 화면은 Spring Boot API를 호출한다. Spring Boot는 PostgreSQL에 기사와 출처를 저장하고, 임베딩과 요약은 FastAPI에 요청한다. 구현과 테스트에는 Codex를 활용했다."
   steps={steps}
-  evidenceTitle="첫 결과와 상위 다섯 건을 따로 보면"
+  evidenceTitle="검색 실험 보기 · 키워드와 벡터 순위를 합친 결과"
   evidenceIntro="2026년 6월 · 예시 글을 포함한 6건과 질문 3개로 검색 동작을 확인했다. 벡터 검색에는 시험용 8차원 해시를 써서 실제 의미 검색의 품질을 판단하기 어렵다."
 >
-  <p>Sigak에서 <code>graph rag failure</code>를 검색한 기록을 보면, Graph RAG의 실패 유형을 다룬 글이 키워드 검색에서 1위였다. 벡터 검색 순위를 합치자 이 글은 2위로 밀렸다.</p>
-  <figure>
-    <div class="ranking">
-      <div class="query"><span>React → Spring Boot</span><code>graph rag failure</code></div>
-      <div class="paths">
-        <div><span>Elasticsearch · 키워드</span><strong>1위</strong></div>
-        <div><span>Qdrant · 벡터</span><strong>5위</strong></div>
-      </div>
-      <div class="merged"><span>순위 결합 · RRF</span><strong>2위</strong></div>
-    </div>
-    <figcaption>같은 질문에서 ‘Graph RAG 실패 유형’ 글이 차지한 순위다. <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 보기 ↗</a></figcaption>
-  </figure>
-  <p>두 검색을 합칠 때는 각 목록의 상위 글에 더 큰 점수를 주는 <a href={backend + "/search/hybrid/ReciprocalRankFusion.kt"}>RRF</a>를 썼다. 두 목록에서 모두 2위였던 PostgreSQL 글이 합산 점수로 1위에 올랐다.</p>
-  <div class="branches">
-    <div><b>독자가 검색할 때</b>한쪽 검색이 실패하면 다른 쪽 결과를 보여 준다. 양쪽 모두 실패하면 PostgreSQL에서 직접 검색을 시도한다.</div>
-    <div><b>두 검색의 결합 효과를 잴 때</b>한쪽이라도 실패하면 해당 질문의 실험을 실패로 기록한다. 한쪽만으로 얻은 점수가 하이브리드 검색 성적에 섞이는 걸 막기 위해서다.</div>
-  </div>
-  <figure class="panel">
+  <figure slot="preview">
     <a class="diagram" href="/sigak/article-summary.png">
-      <img src="/sigak/article-summary.png" width="1200" height="758" loading="lazy" alt="Google AI Blog의 뇌 지도 만들기 수업 소개 글에 한국어 요약과 영어 근거 문장이 표시된 Sigak 상세 화면 확대" />
+      <img src="/sigak/article-summary.png" width="1200" height="758" alt="Google AI Blog 기사의 한국어 요약 아래에 근거가 된 영어 문장이 나오는 Sigak 상세 화면" />
     </a>
-    <figcaption>
-      <b>요약에서 원문으로</b>
-      Google AI Blog의 뇌 과학 수업 소개 글을 열면 한국어 요약 아래에 근거가 된 영어 문장이 나온다. ‘Read original’을 누르면 원문 전체를 읽을 수 있다.
-      <p>2026년 10월 30일 상세 화면 · <a href="/sigak/article-summary.png">원본 확대 ↗</a></p>
-      <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">첫 방문에만 요약 비용을 쓰는 방법 →</a>
-    </figcaption>
+    <figcaption>Google AI Blog의 뇌 지도 수업을 소개한 글 · <a href="/sigak/article-summary.png">상세 화면 확대 ↗</a></figcaption>
   </figure>
+  <Fragment slot="guide">
+    <ol class="guide">
+      <li><a href={source + "/infra/deploy/README.md"}>Docker Compose 실행 안내</a>에 따라 서비스를 시작하고 <code>http://127.0.0.1:8088</code>을 연다.</li>
+      <li>홈에서 새 글을 고르거나 검색창에 <code>graph</code>처럼 관심 있는 주제를 입력한다.</li>
+      <li>상세 화면에서 요약과 관련 글을 살펴본다. 원문 전체는 ‘Read original’로 연다.</li>
+    </ol>
+    <p>출처를 추가하려면 <a href={source + "/docs/SOURCE_OPERATIONS.ko.md"}>출처 등록 안내</a>에 따라 블로그 주소를 등록하고 본문 표본을 확인한 뒤 수집을 켠다.</p>
+  </Fragment>
+  <Fragment slot="results">
+    <p>한쪽 검색이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다. <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">요약 비용 관리 방식 →</a></p>
+  </Fragment>
   <Fragment slot="evidence">
+    <p>실험에서는 한쪽 검색이 실패하면 해당 질문을 실패로 기록했다. 아래는 <code>graph rag failure</code>를 검색했을 때 같은 글의 순위가 어떻게 바뀌었는지 보여 준다.</p>
+    <figure>
+      <div class="ranking">
+        <div class="query"><span>React → Spring Boot</span><code>graph rag failure</code></div>
+        <div class="paths">
+          <div><span>Elasticsearch · 키워드</span><strong>1위</strong></div>
+          <div><span>Qdrant · 벡터</span><strong>5위</strong></div>
+        </div>
+        <div class="merged"><span>순위 결합 · RRF</span><strong>2위</strong></div>
+      </div>
+      <figcaption>같은 질문에서 ‘Graph RAG 실패 유형’ 글이 차지한 순위다. <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 보기 ↗</a></figcaption>
+    </figure>
+    <p>두 검색을 합칠 때는 각 목록의 상위 글에 더 큰 점수를 주는 <a href={backend + "/search/hybrid/ReciprocalRankFusion.kt"}>RRF</a>를 썼다. 두 목록에서 모두 2위였던 PostgreSQL 글이 합산 점수로 1위에 올랐다.</p>
     <EvidenceTabs labels={["Graph RAG", "에이전트 평가", "벡터 검색"]}>
       <Fragment slot="first">
         <div class="panel">

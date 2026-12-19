@@ -35,32 +35,55 @@ const steps = [
 ---
 
 <Overview
-  title="투수의 기록을 출발점으로 삼으면 얼마나 달라질까?"
-  stepsTitle="과거 기록으로 다음 시즌을 예측하는 과정"
-  stepsIntro="서로 다른 시즌의 투구를 무작위로 섞으면 미래의 성적이 학습에 들어갈 수 있다. 과거 시즌에서 전처리와 학습을 끝낸 뒤 다음 시즌의 투구를 한 건씩 예측했다."
+  intro="같은 투수라도 볼카운트와 상대 타자에 따라 다음 공을 던지는 상황이 달라진다. 투구 직전에 알 수 있는 정보만으로 제구 성공 가능성을 추정하고, 다음 시즌 경기에서도 예측이 얼마나 정확한지 확인했다."
+  featuresTitle="데이터와 예측 목표"
+  features={[
+    { name: "입력", description: "한 행이 투구 한 건이다. 이닝과 볼카운트, 투수와 타자의 손잡이, 투수의 과거 제구 기록 등을 사용한다." },
+    { name: "출력", description: "각 투구에 대해 제구에 성공할 확률을 하나씩 반환한다. 학습 데이터에는 성공이 1, 실패가 0으로 기록돼 있다." },
+    { name: "예측 조건", description: "평가할 때는 현재 투구의 정보와 학습 때 확정한 통계만 쓴다. 다른 평가 행의 값이나 순서가 예측을 바꿔서는 안 된다." },
+  ]}
+  guideTitle="평가 방법"
+  stepsTitle="학습과 검증 과정"
+  stepsIntro="미래 시즌의 정보가 학습에 섞이지 않도록 시즌 순서대로 데이터를 나눴다. 첫 모델은 CatBoost였고, 표 형식 데이터를 다루는 신경망 TabM과 투수별 기록을 보정하는 Tree Expert E2를 차례로 비교했다."
   steps={steps}
-  evidenceTitle="평균 오차가 줄면 다음 모델로 바꿔도 될까?"
-  evidenceIntro="시즌별 오차와 실행 완료 여부에 따라 세 실험의 결론이 달라졌다. 아래 숫자는 로컬 검증 및 학습 기록이다."
+  evidenceTitle="모델별 실험 기록 보기 · 채택, 기각, 실행 중단"
+  evidenceIntro="제출 전에는 평균 오차와 시즌별 오차를 함께 비교했다. 학습이 중간에 멈춰 성능을 판단할 수 없는 경우는 따로 기록했다."
 >
-  <p>한 투수가 비슷한 상황에서 열 번 중 여섯 번 제구에 성공했다면, 다음 공의 성공 확률도 60%로 보면 될까? 과거 성적에서 출발해 어떤 상황에서 예측이 반복해서 빗나가는지 학습한 모델이 Tree Expert E2다.</p>
-  <figure>
-    <div class="chart">
-      <header><strong>DACON Public 점수</strong><span>높을수록 좋음</span></header>
-      {scores.map(({ model, score }) => (
-        <div class="row">
-          <span>{model}</span>
-          <div class="track" aria-hidden="true"><i style={{ width: ((score - 800) / 200) * 100 + "%" }}></i></div>
-          <strong>{score.toFixed(2)}</strong>
-        </div>
-      ))}
-      <small class="axis" aria-hidden="true"><span>800</span><span>900</span><span>1,000</span></small>
-    </div>
-    <figcaption>주요 제출 세 건 · 눈금은 800점부터 시작한다. E2는 첫 CatBoost보다 148.38점, TabM보다 104.99점 높았다. <a href={ledger}>전체 제출 기록 ↗</a></figcaption>
+  <figure slot="preview">
+    <table>
+      <caption>투구 한 건의 예시</caption>
+      <tbody>
+        <tr><th scope="row">경기 상황</th><td>5회 · 2볼 1스트라이크</td></tr>
+        <tr><th scope="row">선수 조합</th><td>우완 투수 · 좌타자</td></tr>
+        <tr><th scope="row">예측 확률</th><td><strong>0.70</strong> (70%)</td></tr>
+        <tr><th scope="row">실제 결과</th><td>제구 성공 (1)</td></tr>
+      </tbody>
+    </table>
+    <figcaption>입력과 출력의 관계를 설명하기 위해 만든 가상 예시다.</figcaption>
   </figure>
-  <div class="branches">
-    <div><b>대회에서 확인한 점수</b>제출한 예측에 대해 DACON이 공개한 점수다. 나는 실험 방향을 정하고 Kaggle과 Colab에서 전체 학습을 실행한 뒤 제출 여부를 결정했다.</div>
-    <div><b>제출 전에 비교한 오차</b>예측 확률과 실제 결과(0 또는 1)의 차이를 제곱해 평균한 Brier 점수는 낮을수록 좋다. 실험 코드 작성과 결과 분석에는 Codex를 활용했다.</div>
-  </div>
+  <Fragment slot="guide">
+    <p>예측 확률과 실제 결과의 차이를 제곱해 모든 투구에 대해 평균하면 Brier 점수가 된다. 위 예시처럼 70%로 예측하고 성공하면 오차는 (1 − 0.7)² = 0.09다. 같은 예측에서 실패하면 (0 − 0.7)² = 0.49로 커진다.</p>
+    <p>로컬에서는 Brier 점수가 낮을수록 좋다. 대회가 별도로 환산해 공개하는 DACON Public 점수는 높을수록 좋다.</p>
+  </Fragment>
+  <Fragment slot="results">
+    <h2>대회 결과</h2>
+    <figure>
+      <div class="chart">
+        <header><strong>DACON Public 점수</strong><span>높을수록 좋음</span></header>
+        {scores.map(({ model, score }) => (
+          <div class="row">
+            <span>{model}</span>
+            <div class="track" aria-hidden="true"><i style={{ width: ((score - 800) / 200) * 100 + "%" }}></i></div>
+            <strong>{score.toFixed(2)}</strong>
+          </div>
+        ))}
+        <small class="axis" aria-hidden="true"><span>800</span><span>900</span><span>1,000</span></small>
+      </div>
+      <figcaption>주요 제출 세 건 · 눈금은 800점부터 시작한다. E2는 첫 CatBoost보다 148.38점, TabM보다 104.99점 높았다. <a href={ledger}>전체 제출 기록 ↗</a></figcaption>
+    </figure>
+    <p>실험 방향을 정하고 Kaggle과 Colab에서 전체 학습을 실행한 뒤 제출할 모델을 골랐다. 실험 코드와 결과 분석에는 Codex를 활용했다. <a href={source + "/docs/PROJECT_RETROSPECTIVE.md"}>프로젝트 회고 ↗</a></p>
+    <p>대회 원본 데이터와 학습한 모델은 공개 저장소에 포함하지 않았다. 저장소에서 <a href={source + "/docs/EXPERIMENT_JOURNEY.md"}>실험 순서</a>와 검증 코드를 확인할 수 있다.</p>
+  </Fragment>
   <Fragment slot="evidence">
     <EvidenceTabs labels={["E2 채택", "T3 기각", "E3 중단"]}>
       <div slot="first" class="panel">
@@ -92,6 +115,11 @@ const steps = [
 </Overview>
 
 <style>
+  table { width: 100%; border-collapse: collapse; background: var(--color-paper); text-align: left; }
+  caption { background: var(--color-accent-soft); padding: 12px 18px; font-weight: 650; text-align: left; border-radius: 8px 8px 0 0; }
+  th, td { border-bottom: 1px solid var(--color-border-strong); padding: 12px clamp(10px, 2vw, 18px); font-size: 15px; }
+  th { white-space: nowrap; font-weight: 550; }
+  td strong { color: var(--color-accent-strong); font-family: var(--font-mono); }
   .chart {
     display: grid;
     grid-template-columns: 8em 1fr 5em;

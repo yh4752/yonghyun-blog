@@ -29,28 +29,36 @@ const steps = [
 ---
 
 <Overview
-  title="초안 저장과 발행을 두 버튼으로 나눈 이유"
-  stepsTitle="관리자에서 쓴 글 한 편이 검색에 나오기까지"
-  stepsIntro="발행을 요청하면 GitHub에 공개 변경 요청(PR)이 열려 누구나 원고를 볼 수 있다. 블로그에 글이 나타나려면 검사를 통과하고 병합과 배포까지 끝나야 한다."
+  intro="프로젝트를 처음 보는 사람은 전체 기능을 먼저 살펴보고, 특정 기술이 궁금한 사람은 해당 글로 바로 들어갈 수 있게 만들었다. 홈의 두 폴더는 같은 개발 기록을 서로 다른 순서로 보여 준다."
+  features={[
+    { name: "프로젝트별 탐색", description: "Projects에서 관심 있는 프로젝트를 열면 주요 기능, 실행 화면, 구현 구조와 관련 글을 순서대로 볼 수 있다." },
+    { name: "글 목록과 검색", description: "Blog에서는 최신 글부터 읽거나 개발 로그, 딥다이브 등 글 유형을 골라 볼 수 있다. Search는 본문에 있는 단어도 찾는다." },
+    { name: "글 작성과 발행", description: "작성자는 프로젝트 저장소의 Markdown을 동기화하거나, 관리자 화면에서 새 글을 쓰고 이미지를 첨부할 수 있다." },
+  ]}
+  guideTitle="블로그 둘러보기"
+  stepsTitle="콘텐츠 관리와 배포 구조"
+  stepsIntro="Astro가 Markdown 파일로 공개 페이지를 만든다. 프로젝트에서 쓴 글은 각 저장소의 docs/blog에 원본을 두고 동기화한다. 블로그 관리자에서 작성한 글은 아래 과정을 거쳐 같은 글 목록에 합류한다."
   steps={steps}
-  evidenceTitle="발행 직전에 내용이 바뀌면 어떻게 될까?"
+  evidenceTitle="발행 테스트 보기 · 동시 편집, 이미지 누락, 커밋 변경"
   evidenceIntro="GitHub 응답을 모의한 자동 테스트에서 저장과 발행을 멈춰야 하는 경우를 확인했다. 각 사례에서 실제로 어떤 요청이 나가는지 검사한다."
 >
-  <p>기술 글은 코드와 함께 고치기도 하고 브라우저에서 초안으로 시작하기도 한다. 두 경로를 모두 쓰면서, 작성 중인 메모와 첨부 파일이 의도치 않게 공개되지 않도록 글을 저장하는 단계와 공개하는 단계를 나눴다.</p>
-  <figure class="panel">
-    <a class="diagram" href="/blog-editor.png">
-      <img src="/blog-editor.png" width="1734" height="1151" alt="관리자에서 예시 원고와 글 정보를 미리 보는 모습. 오른쪽 위에 초안 저장과 발행 요청 버튼이 있다." />
+  <figure slot="preview">
+    <a class="diagram" href="/blog-home.png">
+      <img src="/blog-home.png" width="1890" height="1200" alt="Projects와 Blog 두 폴더로 구성된 기술 블로그 홈 화면" />
     </a>
-    <figcaption>
-      <b>한 원고를 세 가지 방식으로 보기</b>
-      <p>시각 편집기에서 본문을 쓰고 Markdown으로 이미지 경로를 확인한다. 미리보기로 제목과 목록을 읽어 본 뒤, 공개할 준비가 됐을 때만 발행을 요청한다.</p>
-      로컬 관리자에 예시 글을 입력한 화면 · <a href="/blog-editor.png">원본 확대 ↗</a>
-    </figcaption>
+    <figcaption>프로젝트와 기술 글을 나눠 보여 주는 홈 · <a href="/blog-home.png">원본 확대 ↗</a></figcaption>
   </figure>
-  <div class="branches">
-    <div><b>프로젝트에서 시작한 글</b>각 프로젝트의 <code>docs/blog</code>에 원본을 둔다. 수정할 때도 원본을 고친 뒤 <a href={source + "/scripts/sync-posts.mjs"}>동기화 스크립트</a>로 블로그에 반영한다.</div>
-    <div><b>관리자에서 시작한 글</b>블로그 개발기는 브라우저에서도 바로 쓸 수 있다. 초안과 첨부 이미지는 별도의 비공개 저장소에 보관한다.</div>
-  </div>
+  <Fragment slot="guide">
+    <ul class="guide">
+      <li><a href="/projects/">프로젝트 목록</a>에서 <a href="/projects/sigak/">Sigak</a>을 열면 서비스 소개와 검색 실험을 함께 볼 수 있다.</li>
+      <li><a href="/blog/deep-dive/">딥다이브</a>에서는 프로젝트를 가로질러 하나의 기술 주제를 깊이 다룬 글만 모아 읽을 수 있다.</li>
+      <li>상단 Search를 열고 <code>Elasticsearch</code>를 입력하면 검색 엔진을 다룬 글을 본문 일부와 함께 확인할 수 있다.</li>
+    </ul>
+    <p>로컬에서는 Node.js 24를 준비한 뒤 저장소 루트에서 <code>npm ci</code>와 <code>npm run dev</code>를 차례로 실행한다. 검색까지 확인하려면 <code>npm run build</code> 후 <code>npm run preview</code>로 연다.</p>
+  </Fragment>
+  <Fragment slot="results">
+    <p><a href="/blog-editor.png">관리자 편집 화면 ↗</a> · <a href={source + "/docs/blog-admin.md"}>관리자 설정 방법 ↗</a> · <a href={source + "/scripts/sync-posts.mjs"}>프로젝트 글 동기화 코드 ↗</a></p>
+  </Fragment>
   <Fragment slot="evidence">
     <EvidenceTabs labels={["동시 편집", "이미지 누락", "커밋 변경"]}>
       <div slot="first" class="panel">

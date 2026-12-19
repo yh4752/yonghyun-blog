@@ -33,28 +33,33 @@ const steps = [
 ---
 
 <Overview
-  title="메시지는 두 건인데 ‘예약’은 왜 세 번일까?"
-  stepsTitle="한 사람이 보낸 메시지가 다른 사람의 화면에 뜨기까지"
-  stepsIntro="채팅이 없는 동안 같은 메시지 목록을 계속 내려받지 않도록 방마다 변경 번호를 뒀다. 메시지를 보낼 때와 다른 참가자가 변화를 확인할 때의 흐름을 따라가 보자."
+  intro="회의 중 채팅이 길어져도 어떤 주제가 자주 언급되는지 한눈에 볼 수 있도록, 대화 옆에 단어별 순위와 워드클라우드를 배치했다. 군 복무 당시의 설계 기록을 바탕으로 일반 회의방과 투표방을 로컬에서 다시 구현했다."
+  features={[
+    { name: "회의방 만들기와 참여", description: "진행자가 방을 만들고 링크와 입장 키를 공유한다. 참가자는 같은 방에서 메시지와 분석 결과를 함께 본다." },
+    { name: "키워드 시각화", description: "한국어와 일본어 명사, 영어 단어를 추출한다. 자주 등장한 단어는 크게 표시하고 순위표에는 정확한 횟수를 보여 준다." },
+    { name: "단일·복수 선택 투표", description: "진행자는 선택지와 결과 공개 여부를 정한다. 참가자는 투표한 뒤 선택을 바꿀 수 있다." },
+  ]}
+  guideTitle="회의방 사용 예시"
+  stepsTitle="채팅과 키워드 분석 구조"
+  stepsIntro="React 화면과 Kotlin으로 작성한 Spring Boot 서버, Python 분석 서비스가 메시지 한 건씩 처리한다. 복원본에서는 SQLite에 대화를 보관하고, 방별로 단어 크기를 계산해 D3로 그린다."
   steps={steps}
-  evidenceTitle="32건이 모두 저장됐는데 합계는 왜 5일까?"
-  evidenceIntro="2026년 12월 10일 · 로컬 복원본에서 ‘예약’이 3회인 방에 ‘예약 예약’을 동시에 보냈다. FastAPI 응답을 2회로 고정하고 Spring과 SQLite의 저장 결과를 세 차례 대조했다."
+  evidenceTitle="동시성 실험 보기 · 메시지 32건을 한꺼번에 보낸 결과"
+  evidenceIntro="2026년 12월 10일 · 로컬 복원본에서 ‘예약’이 3회인 방에 ‘예약 예약’을 동시에 보냈다. FastAPI 응답을 2회로 고정하고 Spring과 SQLite의 저장 결과를 Codex와 함께 세 차례 대조했다."
 >
-  <p>군 복무 당시 설계 기록을 바탕으로 채팅에서 자주 나온 단어를 보여 주는 회의방을 복원했다. 한 메시지 안에서 같은 단어를 여러 번 썼을 때와 여러 사람이 동시에 보냈을 때 모두 횟수가 맞는지 확인했다.</p>
-  <figure class="panel">
+  <figure slot="preview">
     <a class="diagram" href={room.src}>
       <img src={room.src} width={room.width} height={room.height} alt="제품 기획 회의의 두 메시지와 워드클라우드에서 가장 크게 보이는 단어 예약" />
     </a>
-    <figcaption>
-      <b>제품 기획 회의 · 복원본 실행 화면</b>
-      <p>“회의에서 예약 기능과 API를 점검합니다.”에서 한 번, “예약 예약 오류를 확인합니다.”에서 두 번 등장한다. 두 메시지에 들어 있는 횟수를 더하면 ‘예약’이 3회로 맨 위에 온다.</p>
-      <a href={room.src}>원본 확대 ↗</a>
-    </figcaption>
+    <figcaption>일반 회의방에서 채팅과 키워드를 함께 보는 화면 · <a href={room.src}>원본 확대 ↗</a></figcaption>
   </figure>
-  <div class="branches">
-    <div><b>당시 설계에서 가져온 부분</b>한글과 영어가 섞인 채팅에서 키워드를 찾고, 방의 상태가 달라지면 참여자의 화면을 갱신한다.</div>
-    <div><b>복원하면서 정한 부분</b>SQLite와 데모용 API를 사용하고 단어 크기를 정하는 계산식을 새로 정했다. 아래 실험은 이 복원본에서 Codex와 함께 진행했다.</div>
-  </div>
+  <Fragment slot="guide">
+    <ol class="guide">
+      <li>일반 회의방을 만들고 “회의에서 예약 기능과 API를 점검합니다.”를 보낸다.</li>
+      <li>“예약 예약 오류를 확인합니다.”를 이어서 보내면 ‘예약’의 등장 횟수가 1회에서 3회로 바뀐다.</li>
+      <li>일정을 정하려면 별도의 투표방을 만들고 후보 날짜를 입력한다. <a href="/meeting-vote.png">복수 선택 투표 결과 보기 ↗</a></li>
+    </ol>
+    <p>위 화면은 가상 메시지를 넣은 로컬 데모다. 실제 복무 당시의 대화나 운영 데이터는 사용하지 않았다.</p>
+  </Fragment>
   <Fragment slot="evidence">
     <EvidenceTabs labels={["집계 비교", "덮어쓰기", "조회 시 합산"]}>
       <div slot="first" class="panel">
