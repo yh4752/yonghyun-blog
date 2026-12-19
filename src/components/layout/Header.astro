@@ -44,10 +44,10 @@ function isActive(href: string) {
   .site-header {
     display: grid;
     grid-template-columns: 1fr auto auto auto;
-    gap: 22px;
+    gap: 14px;
     align-items: center;
     width: 100%;
-    padding: 24px max(22px, calc((100vw - var(--content-width)) / 2)) 22px;
+    padding: 19px max(22px, calc((100vw - var(--content-width)) / 2));
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -73,26 +73,32 @@ function isActive(href: string) {
 
   .nav {
     display: flex;
-    gap: 26px;
+    gap: 24px;
+    margin-right: 10px;
     align-items: center;
   }
 
   .nav a {
     position: relative;
-    padding-bottom: 3px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     color: var(--color-muted);
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 14px;
     text-decoration: none;
   }
+
+  .nav a[hidden] { display: none; }
 
   .nav a::after {
     content: "";
     position: absolute;
     right: 100%;
-    bottom: 0;
+    bottom: 2px;
     left: 0;
-    height: 1.5px;
+    height: 3px;
+    border-radius: 2px;
     background: var(--color-accent);
     transition: right 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
   }
@@ -109,7 +115,8 @@ function isActive(href: string) {
   }
 
   .nav a[aria-current="page"] {
-    color: var(--color-accent);
+    color: var(--color-heading);
+    font-weight: 700;
   }
 
   .nav .admin-link {
@@ -133,7 +140,7 @@ function isActive(href: string) {
       display: flex;
       gap: 12px;
       justify-content: space-between;
-      padding: 20px 22px 16px;
+      padding: 12px 18px 10px;
     }
 
     .brand {
@@ -149,51 +156,30 @@ function isActive(href: string) {
 
     .nav {
       gap: 14px;
-      margin-left: auto;
+      margin: 0 0 0 auto;
     }
 
     .nav a {
-      font-size: 11.5px;
+      font-size: 13px;
     }
   }
 
-  @media (max-width: 540px) {
-    .site-header:has(.admin-link:not([hidden])) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
-    }
-
-    .site-header:has(.admin-link:not([hidden])) .nav {
-      grid-area: 2 / 1 / 3 / -1;
-      margin-left: 0;
-    }
+  @media (max-width: 560px) {
+    .site-header:has(.admin-link:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+    .site-header:has(.admin-link:not([hidden])) .nav { grid-area: 2 / 1 / 3 / -1; margin-left: 0; }
   }
 
-  @media (max-width: 420px) {
+  @media (max-width: 500px) {
     .site-header {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto auto;
-      gap: 12px;
+      gap: 4px 10px;
     }
 
     .nav {
       grid-area: 2 / 1 / 3 / -1;
       margin-left: 0;
-    }
-  }
-
-  @media (max-width: 380px) {
-    .site-header {
-      padding-right: 18px;
-      padding-left: 18px;
-    }
-
-    .nav {
-      gap: 10px;
-    }
-
-    .nav a {
-      font-size: 11px;
+      gap: clamp(16px, 5vw, 24px);
     }
   }
 </style>

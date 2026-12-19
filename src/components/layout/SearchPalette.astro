@@ -1,35 +1,39 @@
 <button
   class="search-trigger"
   type="button"
-  aria-label="Search posts"
+  aria-label="글 검색"
   aria-expanded="false"
   aria-controls="search-palette"
   data-search-trigger
 >
-  Search <kbd>Ctrl K</kbd>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+  </svg>
+  검색 <kbd>Ctrl K</kbd>
 </button>
 
 <div class="search-overlay" id="search-palette" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden data-search-dialog>
   <div class="search-panel">
     <div class="search-heading">
-      <h2 id="search-title">Search posts</h2>
-      <button class="close-search" type="button" aria-label="Close search" data-search-close>Esc</button>
+      <h2 id="search-title">글 검색</h2>
+      <button class="close-search" type="button" aria-label="검색 닫기" data-search-close>닫기 <kbd>Esc</kbd></button>
     </div>
-    <input id="search-input" type="search" aria-label="Search posts" placeholder="Search posts" autocomplete="off" data-search-input />
+    <input id="search-input" type="search" aria-label="글 검색" placeholder="제목이나 본문에서 검색" autocomplete="off" data-search-input />
     <p class="search-status" aria-live="polite" data-search-status></p>
-    <ul class="search-results" aria-label="Search results" data-search-results></ul>
+    <ul class="search-results" aria-label="검색 결과" data-search-results></ul>
   </div>
 </div>
 
 <script>
   type SearchResult = {
     url?: unknown;
-    meta?: { title?: unknown };
+    meta?: { title?: unknown; summary?: unknown };
     plain_excerpt?: unknown;
   };
 
+  type ResultHit = { data: () => Promise<SearchResult> };
   type PagefindModule = {
-    search: (query: string) => Promise<{ results: Array<{ data: () => Promise<SearchResult> }> }>;
+    search: (query: string) => Promise<{ results: ResultHit[] }>;
   };
 
   const trigger = document.querySelector<HTMLButtonElement>("[data-search-trigger]");
@@ -44,6 +48,9 @@
   let pagefindPromise: Promise<PagefindModule> | undefined;
   let previousBodyOverflow = "";
   const pagefindPath = "/pagefind/pagefind.js";
+
+  const shortcut = trigger?.querySelector("kbd");
+  if (shortcut && /Mac|iPhone|iPad/.test(navigator.platform)) shortcut.textContent = "⌘ K";
 
   const loadPagefind = () => {
     pagefindPromise ??= import(/* @vite-ignore */ pagefindPath) as Promise<PagefindModule>;
@@ -61,9 +68,8 @@
     }
   };
 
-  const renderResults = (searchResults: SearchResult[]) => {
+  const appendResults = (searchResults: SearchResult[]) => {
     if (!results) return;
-    results.replaceChildren();
 
     for (const result of searchResults) {
       const item = document.createElement("li");
@@ -73,7 +79,10 @@
 
       link.href = safeResultUrl(result.url);
       title.textContent = typeof result.meta?.title === "string" && result.meta.title.trim() ? result.meta.title : "Untitled post";
-      excerpt.textContent = typeof result.plain_excerpt === "string" ? result.plain_excerpt : "";
+      const summary = result.meta?.summary;
+      excerpt.textContent = typeof summary === "string" && summary.trim()
+        ? summary
+        : typeof result.plain_excerpt === "string" ? result.plain_excerpt : "";
       link.append(title, excerpt);
       item.append(link);
       results.append(item);
@@ -84,6 +93,9 @@
     if (!trigger || !dialog) return;
     searchId += 1;
     window.clearTimeout(debounceId);
+    if (input) input.value = "";
+    if (status) status.textContent = "";
+    results?.replaceChildren();
     dialog.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
     document.body.style.overflow = previousBodyOverflow;
@@ -100,21 +112,53 @@
     window.setTimeout(() => input.focus(), 0);
   };
 
+  const showPage = async (hits: ResultHit[], requestId: number, offset = 0) => {
+    if (!results || !status || requestId !== searchId) return;
+    const page = hits.slice(offset, offset + 10);
+    try {
+      const items = await Promise.all(page.map(hit => hit.data()));
+      if (requestId !== searchId) return;
+      results.querySelector(".more")?.remove();
+      appendResults(items);
+      const shown = offset + items.length;
+      status.textContent = !shown ? "일치하는 글이 없습니다. 다른 검색어를 입력해 보세요."
+        : shown < hits.length ? `검색 결과 ${hits.length}개 중 ${shown}개` : `검색 결과 ${shown}개`;
+
+      if (shown < hits.length) {
+        const row = document.createElement("li");
+        const more = document.createElement("button");
+        row.className = "more";
+        more.type = "button";
+        more.textContent = `다음 ${Math.min(10, hits.length - shown)}개 더 보기 ↓`;
+        more.addEventListener("click", () => {
+          if (more.getAttribute("aria-busy") === "true") return;
+          more.setAttribute("aria-busy", "true");
+          more.textContent = "불러오는 중…";
+          void showPage(hits, requestId, shown);
+        });
+        row.append(more);
+        results.append(row);
+      }
+      if (offset) results.children[offset]?.querySelector("a")?.focus();
+    } catch {
+      if (requestId !== searchId) return;
+      const more = results.querySelector("button");
+      more?.removeAttribute("aria-busy");
+      if (more) more.textContent = "다시 시도";
+      status.textContent = "결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    }
+  };
+
   const search = async (query: string, requestId: number) => {
     if (!status) return;
-
     try {
       const pagefind = await loadPagefind();
       const response = await pagefind.search(query);
-      const searchResults = await Promise.all(response.results.slice(0, 10).map((result) => result.data()));
-      if (requestId !== searchId) return;
-
-      renderResults(searchResults);
-      status.textContent = searchResults.length === 1 ? "1 result" : `${searchResults.length} results`;
+      await showPage(response.results, requestId);
     } catch {
       if (requestId !== searchId) return;
-      renderResults([]);
-      status.textContent = "Search is unavailable.";
+      pagefindPromise = undefined;
+      status.textContent = "검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }
   };
 
@@ -124,6 +168,15 @@
     if (event.target === dialog) closeSearch();
   });
   dialog?.addEventListener("keydown", (event) => {
+    if (!event.isComposing && !event.altKey && !event.metaKey && !event.ctrlKey &&
+        (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>("input, a[href], .more button"));
+      const index = items.findIndex(item => item === document.activeElement);
+      if (index < 0 || items.length < 2) return;
+      event.preventDefault();
+      items[(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+      return;
+    }
     if (dialog.hidden || event.key !== "Tab") return;
 
     const focusableElements = [...dialog.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled])")];
@@ -144,13 +197,13 @@
     const requestId = ++searchId;
     window.clearTimeout(debounceId);
 
+    results?.replaceChildren();
     if (!query) {
-      renderResults([]);
       if (status) status.textContent = "";
       return;
     }
 
-    if (status) status.textContent = "Searching...";
+    if (status) status.textContent = "검색 중…";
     debounceId = window.setTimeout(() => void search(query, requestId), 180);
   });
   window.addEventListener("keydown", (event) => {
@@ -159,145 +212,127 @@
       openSearch();
     }
 
-    if (event.key === "Escape" && dialog && !dialog.hidden) closeSearch();
+    if (event.key === "Escape" && !event.isComposing && dialog && !dialog.hidden) closeSearch();
   });
 </script>
 
 <style>
-  .search-trigger,
-  .close-search {
-    border: 1px solid var(--color-border);
-    border-radius: 5px;
-    background: var(--color-surface);
-    color: var(--color-muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-
-  .search-trigger {
+  .search-trigger, .close-search {
     display: inline-flex;
-    gap: 8px;
     align-items: center;
-    height: 30px;
-    padding: 0 9px;
-    box-shadow: var(--shadow-rest);
+    justify-content: center;
+    height: 38px;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-heading);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
   }
-
-  .search-trigger:hover,
-  .close-search:hover {
-    border-color: var(--color-accent);
-    color: var(--color-accent-strong);
-  }
-
+  .search-trigger { box-shadow: var(--shadow-rest); }
+  .search-trigger:hover, .close-search:hover { border-color: var(--color-accent); background: var(--color-hover); }
   kbd {
-    border-left: 1px solid var(--color-border);
-    padding-left: 8px;
-    color: var(--color-faint);
-    font: inherit;
+    border-left: 1px solid var(--color-border-strong);
+    padding-left: 9px;
+    color: var(--color-muted);
+    font: 12px var(--font-mono);
   }
-
   .search-overlay {
     position: fixed;
     z-index: 40;
     inset: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: start center;
-    overflow-y: auto;
-    padding: min(12vh, 96px) 18px 32px;
-    background: color-mix(in srgb, var(--color-text) 30%, transparent);
+    padding: min(10dvh, 86px) 16px 20px;
+    background: rgb(9 21 39 / 56%);
+    overscroll-behavior: contain;
   }
-
-  .search-overlay[hidden] {
-    display: none;
-  }
-
+  .search-overlay[hidden] { display: none; }
   .search-panel {
-    width: min(680px, 100%);
-    border: 1px solid var(--color-border-strong);
-    border-radius: 8px;
-    background: var(--color-bg);
-    box-shadow: var(--shadow-raised);
-    padding: 18px;
-  }
-
-  .search-heading {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    flex-direction: column;
+    width: min(680px, 100%);
+    max-height: min(78dvh, 780px);
+    padding: 20px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: var(--color-paper);
+    box-shadow: var(--shadow-pop);
   }
-
-  h2 {
-    margin: 0;
-    font-size: 18px;
-    letter-spacing: 0;
-  }
-
-  .close-search {
-    height: 26px;
-    padding: 0 8px;
-  }
-
+  .search-heading { display: flex; align-items: center; justify-content: space-between; }
+  h2 { margin: 0; font-size: 20px; }
+  .close-search { font-size: 13px; color: var(--color-text); }
   input {
     width: 100%;
+    min-height: 46px;
     margin-top: 16px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: 5px;
-    padding: 11px 12px;
-    background: var(--color-surface);
-    color: var(--color-text);
+    border: 1px solid var(--color-muted);
+    border-radius: 6px;
+    padding: 10px 14px;
+    background: var(--color-inset);
+    color: var(--color-heading);
+    font-size: 16px;
   }
-
-  .search-status {
-    min-height: 20px;
-    margin: 10px 0 0;
-    color: var(--color-faint);
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-
+  input::placeholder { color: var(--color-muted); }
+  .search-status { color: var(--color-muted); font-size: 14px; margin: 16px 0 10px; }
+  .search-status:empty, .search-results:empty { display: none; }
   .search-results {
-    display: grid;
-    gap: 0;
-    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 -8px;
     padding: 0;
     list-style: none;
+    scrollbar-gutter: stable;
   }
 
-  .search-results li {
-    border-top: 1px solid var(--color-border);
-  }
-
-  .search-results a {
+  /* Pagefind result nodes are created at runtime, without Astro's scope attribute. */
+  .search-results :global(li + li) { border-top: 1px solid var(--color-border); }
+  .search-results :global(a) {
     display: grid;
-    gap: 5px;
-    padding: 12px 0;
-    text-decoration: none;
-  }
-
-  .search-results a:hover strong,
-  .search-results a:focus-visible strong {
-    color: var(--color-accent-strong);
-  }
-
-  .search-results strong {
-    font-size: 15px;
-  }
-
-  .search-results span {
-    color: var(--color-muted);
-    font-size: 13px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+    padding: 14px 10px;
+    border-radius: 6px;
+    color: var(--color-heading);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     line-height: 1.5;
+    text-decoration: none;
+    outline-offset: -2px;
   }
-
+  .search-results :global(a)::after { content: "→"; grid-area: 1 / 2; color: var(--color-link); }
+  .search-results :global(a:is(:hover, :focus-visible)) { background: var(--color-hover); }
+  .search-results :global(.more button) {
+    width: 100%;
+    min-height: 44px;
+    background: var(--color-inset);
+    color: var(--color-link);
+    font-weight: 600;
+    border: 0;
+    outline-offset: -3px;
+    font-size: 14px;
+  }
+  .search-results :global(.more button:hover) { background: var(--color-hover); }
+  .search-results :global(strong) { font-size: 16px; }
+  .search-results :global(span) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    grid-column: 1;
+    color: var(--color-muted);
+    font-size: 14px;
+  }
   @media (max-width: 860px) {
-    .search-trigger {
-      height: 28px;
-      padding: 0 8px;
-    }
-
-    .search-trigger kbd {
-      display: none;
-    }
+    kbd { display: none; }
+    .search-trigger, .close-search { height: 40px; padding-inline: 10px; }
+  }
+  @media (max-width: 600px), (max-height: 550px) {
+    .search-overlay { padding: 12px; overflow-y: auto; }
+    .search-panel { padding: 14px; max-height: max(230px, 100dvh - 24px); }
   }
 </style>

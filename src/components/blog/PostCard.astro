@@ -1,4 +1,6 @@
 ---
+import { projects } from "../../data/projects";
+import { postTypePages } from "../../data/postTypes";
 import type { BlogPost } from "../../utils/posts";
 import { formatDate } from "../../utils/dates";
 
@@ -7,38 +9,55 @@ type Props = {
 };
 
 const { post } = Astro.props;
+const projectName = projects.find(project => project.slug === post.project)?.name ?? post.project;
+const typeName = postTypePages.find(page => page.type === post.data.type)?.heading ?? post.data.type;
 ---
 
 <article class="post-card">
-  <div class="date-column">
-    <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-    <span>{post.data.type}</span>
-  </div>
-  <div class="post-body">
-    <h2><a href={post.href}>{post.data.title}</a></h2>
-    <p>{post.data.summary}</p>
-    <div class="meta-row">
-      <span class="project">{post.project}</span>
-      <span class="separator">/</span>
-      <ul class="tags" aria-label="태그">
-        {post.data.tags.map((tag) => <li>{tag}</li>)}
-      </ul>
+  <a class="post-link" href={post.href} aria-label={post.data.title}>
+    <div class="date-column">
+      <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+      <span>{typeName}</span>
     </div>
-  </div>
+    <div class="post-body">
+      <h2>{post.data.title}</h2>
+      <p>{post.data.summary}</p>
+      <div class="meta-row">
+        <span class="project">{projectName}</span>
+        <ul class="tags" aria-label="태그">
+          {post.data.tags.map((tag) => <li>{tag}</li>)}
+        </ul>
+      </div>
+    </div>
+  </a>
 </article>
 
 <style>
-  .post-card {
+  .post-link {
+    position: relative;
+    text-decoration: none;
+    outline-offset: -2px;
     display: grid;
     grid-template-columns: 128px minmax(0, 1fr);
     gap: 28px;
-    padding: 20px 14px;
+    padding: 24px 50px 24px 14px;
     border-bottom: 1px solid var(--color-border);
-    transition: background-color 0.6s ease;
+    transition: background-color .18s ease;
   }
 
-  .post-card:is(:hover, :focus-within) {
-    background-color: color-mix(in srgb, var(--color-border-strong) 28%, transparent);
+  .post-link::after {
+    content: "→";
+    position: absolute;
+    right: 14px;
+    top: 24px;
+    color: var(--color-link);
+    font: 22px var(--font-mono);
+    transition: transform .18s ease;
+  }
+
+  .post-link:is(:hover, :focus-visible)::after { transform: translateX(3px); }
+  .post-link:is(:hover, :focus-visible) {
+    background-color: var(--color-hover);
   }
 
   .date-column {
@@ -54,7 +73,7 @@ const { post } = Astro.props;
 
   .date-column span {
     color: var(--color-faint);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .post-body {
@@ -70,14 +89,7 @@ const { post } = Astro.props;
     overflow-wrap: anywhere;
   }
 
-  .post-card h2 a {
-    text-decoration: none;
-    transition: color 0.6s ease;
-  }
-
-  .post-card:is(:hover, :focus-within) h2 a {
-    color: color-mix(in srgb, var(--color-text) 76%, var(--color-muted));
-  }
+  .post-link:is(:hover, :focus-visible) h2 { color: var(--color-link); }
 
   .post-card p {
     max-width: 760px;
@@ -97,43 +109,40 @@ const { post } = Astro.props;
   }
 
   .project {
-    color: var(--color-accent-strong);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.02em;
-  }
-
-  .separator {
-    color: var(--color-faint);
+    color: var(--color-text);
+    font-size: 13px;
+    font-weight: 600;
   }
 
   .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin: 4px 0 0;
+    gap: 6px 10px;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .tags li {
-    border: 1px solid var(--color-border-strong);
-    border-radius: 4px;
-    background: var(--color-paper);
-    padding: 2px 7px;
+    padding: 2px 0;
     color: var(--color-muted);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
   }
 
+  .tags li::before { content: "#"; }
+
   @media (max-width: 700px) {
-    .post-card {
+    .post-link::after { right: 5px; top: 16px; }
+    .post-link {
       grid-template-columns: 1fr;
       gap: 10px;
-      padding: 22px 0;
+      padding: 22px 4px;
     }
 
     .date-column {
+      padding-right: 30px;
+      flex-wrap: wrap;
       display: flex;
       gap: 8px;
       align-items: center;

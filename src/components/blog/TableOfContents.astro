@@ -36,7 +36,9 @@ const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth 
     border: 1px solid var(--color-border);
     border-radius: 7px;
     background: var(--color-paper);
-    padding: 18px 20px;
+    padding: 16px 14px;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
     box-shadow: var(--shadow-soft);
     color: var(--color-muted);
     font-size: 14px;
@@ -72,6 +74,7 @@ const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth 
   }
 
   .toc.compact {
+    max-height: none;
     padding: 0 0 12px;
     background: none;
     box-shadow: none;
@@ -83,7 +86,9 @@ const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth 
   .toc a {
     display: flex;
     gap: 10px;
-    padding: 6px 0;
+    padding: 7px 6px;
+    border-left: 3px solid transparent;
+    outline-offset: -2px;
     color: var(--color-muted);
     line-height: 1.5;
     word-break: keep-all;
@@ -100,9 +105,15 @@ const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth 
     padding-top: 1px;
   }
 
-  .toc a:hover {
-    color: var(--color-accent-strong);
+  .toc a:hover { text-decoration: underline; color: var(--color-link); }
+  .toc a[aria-current] {
+    background: var(--color-hover);
+    border-left-color: var(--color-action);
+    color: var(--color-heading);
+    font-weight: 650;
   }
+  .toc a[aria-current]::before { content: "→"; color: var(--color-link); }
+  .compact a { min-height: 44px; padding-block: 11px; }
 
   .toc .depth-3 {
     padding-left: 14px;

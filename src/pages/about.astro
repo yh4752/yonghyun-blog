@@ -277,7 +277,7 @@ const contactLinks = [
               <ul>
                 {project.tags.map((tag) => <li>{tag}</li>)}
               </ul>
-              <span class="go">Open folder <span aria-hidden="true">-&gt;</span></span>
+              <span class="go">프로젝트 보기 <span aria-hidden="true">→</span></span>
             </a>
           ))
         }
@@ -604,8 +604,8 @@ const contactLinks = [
     gap: 6px;
     align-items: center;
     margin-top: 16px;
-    color: var(--color-faint);
-    font-size: 11px;
+    color: var(--color-link);
+    font: 650 14px var(--font-sans);
     transition: color var(--folder-motion);
   }
 
@@ -637,6 +637,7 @@ const contactLinks = [
     font: 14px var(--font-mono);
     transition: transform .6s ease;
   }
+  .contact-row:is(:hover, :focus-visible) strong { text-decoration: underline; }
   .contact-row:is(:hover, :focus-visible) em { transform: translateX(3px) }
 
   .about-footer > div,

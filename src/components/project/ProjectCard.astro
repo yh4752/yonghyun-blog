@@ -1,4 +1,5 @@
 ---
+import ProjectStatus from "./ProjectStatus.astro";
 import type { Project } from "../../data/projects";
 
 type Props = {
@@ -7,26 +8,21 @@ type Props = {
 };
 
 const { project, relatedPostCount = 0 } = Astro.props;
-const statusLabel = {
-  active: "In progress",
-  paused: "Paused",
-  complete: "Complete",
-}[project.status];
 ---
 
 <article class="project-card" data-archive-card="projects">
-  <span class="folder-label">Project</span>
+  <span class="folder-label" aria-hidden="true">Project</span>
   <div class="project-top">
     <h2><a href={`/projects/${project.slug}`}>{project.name}</a></h2>
-    <p class={`status status-${project.status}`}><span></span>{statusLabel}</p>
+    <ProjectStatus status={project.status} />
   </div>
-  <span>{project.description}</span>
+  <p>{project.description}</p>
   <ul aria-label={`${project.name} stack`}>
     {project.stack.slice(0, 4).map((item) => <li>{item}</li>)}
   </ul>
   <div class="project-footer">
-    <span>{relatedPostCount > 0 ? `${relatedPostCount} related note${relatedPostCount === 1 ? "" : "s"}` : ""}</span>
-    <a href={`/projects/${project.slug}`}>Open folder →</a>
+    <span>관련 글 {relatedPostCount}편</span>
+    <span class="open" aria-hidden="true">프로젝트 보기 →</span>
   </div>
 </article>
 
@@ -61,9 +57,9 @@ const statusLabel = {
     justify-content: space-between;
   }
 
-  .project-card > span:not(.folder-label) {
+  .project-card p {
     margin: 0;
-    color: var(--folder-secondary);
+    color: var(--color-text);
     font-size: 15px;
     word-break: keep-all;
     line-height: 1.7;
@@ -86,31 +82,15 @@ const statusLabel = {
     color: var(--color-accent-strong);
   }
 
-  .status {
-    margin: 0;
-    color: var(--folder-secondary);
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    white-space: nowrap;
-    font-family: var(--font-mono);
-    font-size: 11px;
+  .project-card h2 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-object);
   }
 
-  .status span {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: var(--color-accent);
-  }
-
-  .status-paused span {
-    background: var(--color-faint);
-  }
-
-  .status-complete span {
-    background: var(--color-positive);
-  }
+  .project-card h2 a:focus-visible { outline: none; }
+  .project-card h2 a:focus-visible::after { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 
   .project-card ul {
     display: flex;
@@ -122,13 +102,12 @@ const statusLabel = {
   }
 
   .project-card li {
-    border: 1px solid var(--color-border-strong);
     border-radius: 4px;
-    background: var(--color-paper);
-    padding: 4px 9px;
+    background: var(--color-inset);
+    padding: 4px 8px;
     color: var(--color-muted);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .project-footer {
@@ -143,11 +122,12 @@ const statusLabel = {
     font-size: 12px;
   }
 
-  .project-footer a {
-    color: var(--color-accent-strong);
-    text-decoration: none;
-    transition: color var(--folder-motion);
+  .open {
+    color: var(--color-link);
+    font: 650 14px var(--font-sans);
   }
+
+  .project-card:is(:hover, :focus-within) .open { text-decoration: underline; }
 
   @media (max-width: 560px) {
     .project-top {

@@ -58,7 +58,7 @@ test("mobile archive entrance follows the 390px QA handoff", () => {
   assert.match(header, /@media \(max-width: 860px\)[\s\S]*?\.brand small[\s\S]*?display:\s*none/);
   assert.match(header, /@media \(max-width: 860px\)[\s\S]*?\.nav[\s\S]*?gap:\s*14px/);
   assert.doesNotMatch(header, /grid-column:\s*1 \/ -1/);
-  assert.match(toggle, /@media \(max-width: 860px\)[\s\S]*?width:\s*28px[\s\S]*?height:\s*28px/);
+  assert.match(toggle, /@media \(max-width: 860px\)[\s\S]*?width:\s*40px[\s\S]*?height:\s*40px/);
   assert.match(home, /@media \(max-width: 860px\)[\s\S]*?padding:\s*30px 6px/);
   assert.match(board, /@media \(max-width: 860px\)[\s\S]*?padding:\s*18px 22px/);
   assert.match(board, /@media \(max-width: 860px\)[\s\S]*?\.fcap[\s\S]*?white-space:\s*nowrap/);
