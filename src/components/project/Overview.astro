@@ -149,20 +149,21 @@ const {
     font: 24px var(--font-mono);
     color: var(--color-accent);
   }
-  summary {
+  .project-overview :global(summary) {
     cursor: pointer;
     font-weight: 650;
     color: var(--color-heading);
     font-size: 17px;
   }
-  summary::marker { color: var(--color-accent); }
-  .evidence {
+  .project-overview :global(summary::marker) { color: var(--color-accent); }
+  .project-overview :global(.evidence) {
     margin-top: 34px;
     background: var(--color-paper);
     padding: 18px clamp(16px, 3vw, 30px);
     border-radius: 10px;
     border: 1px solid var(--color-border-strong);
   }
+  .project-overview :global(.evidence + .evidence) { margin-top: 12px; }
   @media (max-width: 800px) {
     .showcase, .project-overview :global(.panel), .steps {
       grid-template-columns: minmax(0, 1fr);

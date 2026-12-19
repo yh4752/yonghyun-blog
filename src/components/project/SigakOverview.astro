@@ -7,13 +7,13 @@ const backend = source + "/backend/src/main/kotlin/com/sigak";
 const steps = [
   {
     title: "새 기사 저장",
-    text: "등록한 피드에서 새 글을 골라 PostgreSQL에 저장한다. 수집한 글은 AI 요약이 없어도 검색할 수 있다.",
+    text: "등록한 피드에서 새 글을 골라 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다.",
     href: backend + "/collection/service/CollectedArticlePersistenceService.kt",
     link: "중복 검사와 저장",
   },
   {
     title: "검색 색인 갱신",
-    text: "새 글을 발행하면 키워드·벡터 색인과 Neo4j의 관련 글 그래프를 갱신한다. 셋 모두 원본에서 다시 만들 수 있다.",
+    text: "Elasticsearch는 키워드, Qdrant는 의미로 글을 찾도록 색인을 갱신한다. Neo4j에는 글과 주제의 관계를 기록한다.",
     href: backend + "/collection/service/CollectionAutomationService.kt",
     link: "저장소별 갱신",
   },
@@ -55,13 +55,33 @@ const steps = [
   <Fragment slot="guide">
     <ol class="guide">
       <li><a href={source + "/infra/deploy/README.md"}>Docker Compose 실행 안내</a>에 따라 서비스를 시작하고 <code>http://127.0.0.1:8088</code>을 연다.</li>
-      <li>홈에서 새 글을 고르거나 검색창에 <code>graph</code>처럼 관심 있는 주제를 입력한다.</li>
+      <li>홈에서 새 글을 고른다. 활성 출처가 없어 홈이 비어 있으면 검색창에 <code>graph</code>처럼 관심 있는 주제를 입력한다.</li>
       <li>상세 화면에서 요약과 관련 글을 살펴본다. 원문 전체는 ‘Read original’로 연다.</li>
     </ol>
-    <p>출처를 추가하려면 <a href={source + "/docs/SOURCE_OPERATIONS.ko.md"}>출처 등록 안내</a>에 따라 블로그 주소를 등록하고 본문 표본을 확인한 뒤 수집을 켠다.</p>
+    <p>이 프로젝트는 로컬에서 실행할 수 있다. 상시 공개 데모는 운영하지 않는다. 출처를 추가하려면 <a href={source + "/docs/SOURCE_OPERATIONS.ko.md"}>출처 등록 안내</a>에 따라 블로그 주소를 등록하고 본문 표본을 확인한 뒤 수집을 켠다.</p>
   </Fragment>
   <Fragment slot="results">
-    <p>한쪽 검색이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다. <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">요약 비용 관리 방식 →</a></p>
+    <p>한쪽 검색이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다. 상세 화면에는 <a href="/blog/sigak/2026-11-03-graph-detail-explainability-evaluation">Neo4j로 찾은 관련 글과 연결 이유</a>도 표시한다. <a href="/blog/sigak/2026-11-03-ops-document-rag-evaluation">운영 문서 RAG 평가</a>는 기사 요약과 별개로 준비 중인 실험이다.</p>
+    <p><a href="/blog/sigak/2026-11-02-url-source-registry-and-archive-retention">출처 검증과 기사 보관</a> · <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">동시 요청과 중복 비용</a></p>
+    <details class="evidence" id="feed-check">
+      <summary>배포 점검 보기 · 기사 293건이 있는데 홈은 왜 비었을까?</summary>
+      <div class="panel">
+        <div>
+          <p>2026년 11월 3일 로컬 배포에서 HTTP 검사 7개가 모두 통과했다. ‘성능’을 검색하면 20건이 나왔지만 최신 글은 한 건도 없었다. 수집기가 세 출처를 차단하자 홈도 그 출처의 기존 글을 모두 숨겼다. 이 상태에서 정식 공개를 보류했다.</p>
+          <a href="/blog/sigak/2026-11-03-deployable-service-boundaries#기사-293건이-있는데-홈은-왜-비었을까">검사가 놓친 조건과 코드 보기 →</a>
+        </div>
+        <table aria-label="두 날짜의 자동 수집과 홈 표시 결과">
+          <thead>
+            <tr><th scope="col">점검 항목</th><th scope="col">11월 2일</th><th scope="col">11월 3일</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">조회한 출처</th><td>3곳</td><td>0곳</td></tr>
+            <tr><th scope="row">신규 기사</th><td>0건</td><td>0건</td></tr>
+            <tr><th scope="row">홈에 보인 기사</th><td>50건</td><td>0건</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
   </Fragment>
   <Fragment slot="evidence">
     <p>실험에서는 한쪽 검색이 실패하면 해당 질문을 실패로 기록했다. 아래는 <code>graph rag failure</code>를 검색했을 때 같은 글의 순위가 어떻게 바뀌었는지 보여 준다.</p>
