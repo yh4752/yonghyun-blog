@@ -12,7 +12,7 @@
   background: linear-gradient(150deg, color-mix(in srgb, var(--color-surface) 96%, var(--color-bg)), color-mix(in srgb, var(--color-surface) 84%, var(--folder-face)));
   box-shadow: var(--shadow-rest);
   color: var(--color-text);
-  transition: border-color var(--folder-motion), box-shadow var(--folder-motion), transform var(--folder-motion);
+  transition: box-shadow var(--folder-motion), transform var(--folder-motion);
 }
 
 [data-archive-card="blog"] {
@@ -25,26 +25,25 @@
   top: -12px;
   left: 22px;
   width: clamp(80px, 24%, 126px);
-  height: 13px;
+  height: 12px;
   border: 1px solid var(--folder-edge);
   border-bottom: 0;
   border-radius: 8px 12px 0 0;
   background: var(--folder-tint);
-  transition: border-color var(--folder-motion);
+  transition: background-color var(--folder-motion);
 }
 
-[data-archive-card]:is(:hover, :focus-within),
 [data-archive-card]:is(:hover, :focus-within)::before {
-  border-color: color-mix(in srgb, var(--folder-accent) 82%, var(--folder-edge));
+  background-color: color-mix(in srgb, var(--folder-accent) 14%, var(--folder-tint));
 }
 
 [data-archive-card]:is(:hover, :focus-within) {
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-object);
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   [data-archive-card]:is(:hover, :focus-within) {
-    transform: translateY(-2px) rotate(var(--folder-tilt, 0deg));
+    transform: translateY(-2px);
   }
 }
 
