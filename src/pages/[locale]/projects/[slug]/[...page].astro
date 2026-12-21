@@ -1,0 +1,24 @@
+---
+import type { GetStaticPaths } from "astro";
+import ProjectPage from "../../../projects/[slug]/[...page].astro";
+import { localizedLocales } from "../../../../data/locales.mjs";
+import { getProjectPostsPageSize } from "../../../../data/pagination";
+import { projects } from "../../../../data/projects";
+import { filterPostsByProject, getPublishedPosts } from "../../../../utils/posts";
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const paths = await Promise.all(localizedLocales.map(async (locale) => {
+    const posts = await getPublishedPosts(locale);
+    return projects.flatMap((project) =>
+      paginate(filterPostsByProject(posts, project.slug), {
+        params: { locale, slug: project.slug },
+        props: { project },
+        pageSize: getProjectPostsPageSize(project.slug),
+      }),
+    );
+  }));
+  return paths.flat();
+}) satisfies GetStaticPaths;
+---
+
+<ProjectPage {...Astro.props} />

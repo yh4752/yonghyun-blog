@@ -1,0 +1,14 @@
+---
+import Archive from "../../blog/[type].astro";
+import { localizedLocales } from "../../../data/locales.mjs";
+import { postTypePages } from "../../../data/postTypes";
+
+export function getStaticPaths() {
+  return localizedLocales.flatMap((locale) => postTypePages.map((page) => ({
+    params: { locale, type: page.type },
+    props: { page },
+  })));
+}
+---
+
+<Archive {...Astro.props} />

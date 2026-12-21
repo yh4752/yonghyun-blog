@@ -5,7 +5,7 @@ import { AdminError, readSignedValue, signedValue } from "../src/lib/blog-admin/
 import { POST as logout } from "../src/pages/admin/api/logout.ts";
 import { POST as startEdit } from "../src/pages/admin/api/revisions.ts";
 import { GET as getAdminSession, POST as pinShortcut } from "../src/pages/admin/api/session.ts";
-import { publishableFiles, readDraft, saveDraft } from "../src/lib/blog-admin/drafts.ts";
+import { draftTextDigest, publishableFiles, readDraft, saveDraft } from "../src/lib/blog-admin/drafts.ts";
 import { parse } from "yaml";
 import { editId, postKey, postPaths, publishedSource } from "../src/lib/blog-admin/published.ts";
 import { mergePublication, openRevision, requestPublication } from "../src/lib/blog-admin/publish.ts";
@@ -19,6 +19,12 @@ const image = "f".repeat(32) + ".png";
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+VnD8AAAAASUVORK5CYII=", "base64");
 const body = "## 확인\n\n![배포 흐름](./assets/" + id + "/" + image + ")";
 const sample = { title: "새 기술 글", date: "2026-12-10", type: "deep-dive", summary: "테스트용 요약", tags: ["Astro"], body };
+const withTranslations = (draft) => ({
+  ...draft, translations: { source: draftTextDigest(draft),
+    en: { title: "New article", summary: "Test summary", body: draft.body },
+    ja: { title: "新しい記事", summary: "テスト用の要約", body: draft.body },
+  },
+});
 
 test("a signed admin session rejects expired values and altered signatures", () => {
   const secret = "test-secret-used-only-by-this-test";
@@ -173,7 +179,7 @@ const settings = {
 
 function mockGitHub(t, {
   visibility = true, includeImage = true, existing = false, check = null,
-  stored = sample, publicFile, privateId = id,
+  stored = withTranslations(sample), publicFile, privateId = id,
 } = {}) {
   const calls = [];
   let prepared = existing;
@@ -185,9 +191,9 @@ function mockGitHub(t, {
   const file = (bytes, sha = revision) => result({ type: "file", sha, encoding: "base64", content: bytes.toString("base64") });
   t.mock.method(globalThis, "fetch", async (uri, opts = {}) => {
     const url = new URL(uri);
-    assert.equal(url.origin, "https://api.github.com");
     const method = opts.method ?? "GET";
     const data = opts.body ? JSON.parse(opts.body) : undefined;
+    assert.equal(url.origin, "https://api.github.com");
     const path = url.pathname;
     calls.push({ method, path, data });
     if (path.startsWith("/app/installations/")) {
@@ -236,16 +242,30 @@ function mockGitHub(t, {
   return calls;
 }
 
-test("publication copies only the requested draft and attached blob to the public source and build paths", async (t) => {
+test("publication puts the draft, both translations and the shared images in one public commit", async (t) => {
   const calls = mockGitHub(t);
   assert.equal((await requestPublication(settings, id, revision)).stage, "checking");
   assert.equal((await requestPublication(settings, id, revision)).stage, "checking");
   const publicTree = calls.find(({ path }) => path.endsWith("/git/trees")).data.tree;
   assert.deepEqual(publicTree.map(({ path }) => path), [
     "docs/blog/" + id + ".md", "src/content/blog/yonghyun-blog/" + id + ".md",
+    "src/content/blog-translations/en/yonghyun-blog/" + id + ".md",
+    "src/content/blog-translations/ja/yonghyun-blog/" + id + ".md",
     "docs/blog/assets/" + id + "/" + image, "src/content/blog/yonghyun-blog/assets/" + id + "/" + image,
   ]);
+  assert.match(publicTree[2].content, /translationLocale: en/);
+  assert.match(publicTree[3].content, /translationLocale: ja/);
+  assert.match(publicTree[2].content, /title: New article/);
+  assert.match(publicTree[3].content, /title: 新しい記事/);
   assert.equal(calls.filter(({ path, method }) => path.endsWith("/pulls") && method === "POST").length, 1);
+});
+
+test("missing or stale authored translations leave the public branch untouched", async (t) => {
+  for (const stored of [sample, { ...withTranslations(sample), summary: "수정한 요약" }]) {
+    const calls = mockGitHub(t, { stored });
+    await assert.rejects(requestPublication(settings, id, revision), /영어·일본어 번역이 필요합니다/);
+    assert.equal(calls.some(({ method, path }) => method !== "GET" && path.startsWith("/repos/testing/blog")), false);
+  }
 });
 
 test("a missing image or a public draft repository blocks public writes", async (t) => {
@@ -280,7 +300,7 @@ const original = {
 const publicFile = {
   bytes: Buffer.from("---\n" + JSON.stringify(original.fields) + "\n---\n\n" + original.body + "\n"), sha: target.sha,
 };
-const edited = { ...sample, target, body: original.body + "\n\n![새 그림](./assets/original-name/" + image + ")" };
+const edited = withTranslations({ ...sample, target, body: original.body + "\n\n![새 그림](./assets/original-name/" + image + ")" });
 
 test("opening the same public version resumes one private revision without making a public write", async t => {
   const privateId = editId(original);
@@ -302,6 +322,8 @@ test("an edit preserves the public URL, series and prior assets, copying only ne
   const entries = calls.find(c => c.path.endsWith("/git/trees")).data.tree;
   assert.deepEqual(entries.map(e => e.path), [
     "docs/news-search/original-name.md", "src/content/blog/news-search/original-name.md",
+    "src/content/blog-translations/en/news-search/original-name.md",
+    "src/content/blog-translations/ja/news-search/original-name.md",
     "docs/news-search/assets/original-name/" + image, "src/content/blog/news-search/assets/original-name/" + image,
   ]);
   assert.equal(entries[0].content, entries[1].content);

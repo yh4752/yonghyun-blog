@@ -1,4 +1,5 @@
 ---
+import { messages } from "../../data/i18n";
 import type { BlogPost } from "../../utils/posts";
 import { formatDate } from "../../utils/dates";
 
@@ -6,6 +7,7 @@ type Props = {
   posts: BlogPost[];
 };
 
+const copy = messages(Astro.url.pathname);
 const { posts } = Astro.props;
 ---
 
@@ -14,7 +16,7 @@ const { posts } = Astro.props;
     <section class="related-posts" aria-labelledby="related-posts-title">
       <div class="section-heading">
         <p>Continue reading</p>
-        <h2 id="related-posts-title">관련 글</h2>
+        <h2 id="related-posts-title">{copy.related}</h2>
       </div>
       <ul>
         {posts.map((post) => (

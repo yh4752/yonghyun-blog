@@ -1,7 +1,11 @@
+---
+import { messages } from "../../data/i18n";
+const copy = messages(Astro.url.pathname);
+---
 <button
   class="search-trigger"
   type="button"
-  aria-label="글 검색"
+  aria-label={copy.searchPosts}
   aria-expanded="false"
   aria-controls="search-palette"
   data-search-trigger
@@ -9,18 +13,18 @@
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
     <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
   </svg>
-  검색 <kbd>Ctrl K</kbd>
+  {copy.search} <kbd>Ctrl K</kbd>
 </button>
 
-<div class="search-overlay" id="search-palette" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden data-search-dialog>
+<div class="search-overlay" id="search-palette" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden data-search-dialog data-search-copy={JSON.stringify(copy)}>
   <div class="search-panel">
     <div class="search-heading">
-      <h2 id="search-title">글 검색</h2>
-      <button class="close-search" type="button" aria-label="검색 닫기" data-search-close>닫기 <kbd>Esc</kbd></button>
+      <h2 id="search-title">{copy.searchPosts}</h2>
+      <button class="close-search" type="button" aria-label={copy.closeSearch} data-search-close>{copy.close} <kbd>Esc</kbd></button>
     </div>
-    <input id="search-input" type="search" aria-label="글 검색" placeholder="제목이나 본문에서 검색" autocomplete="off" data-search-input />
+    <input id="search-input" type="search" aria-label={copy.searchPosts} placeholder={copy.searchPlaceholder} autocomplete="off" data-search-input />
     <p class="search-status" aria-live="polite" data-search-status></p>
-    <ul class="search-results" aria-label="검색 결과" data-search-results></ul>
+    <ul class="search-results" aria-label={copy.searchResults} data-search-results></ul>
   </div>
 </div>
 
@@ -38,6 +42,7 @@
 
   const trigger = document.querySelector<HTMLButtonElement>("[data-search-trigger]");
   const dialog = document.querySelector<HTMLElement>("[data-search-dialog]");
+  const copy = JSON.parse(dialog?.dataset.searchCopy ?? "{}") as Record<string, string>;
   const closeButton = document.querySelector<HTMLButtonElement>("[data-search-close]");
   const input = document.querySelector<HTMLInputElement>("[data-search-input]");
   const status = document.querySelector<HTMLElement>("[data-search-status]");
@@ -78,7 +83,7 @@
       const excerpt = document.createElement("span");
 
       link.href = safeResultUrl(result.url);
-      title.textContent = typeof result.meta?.title === "string" && result.meta.title.trim() ? result.meta.title : "Untitled post";
+      title.textContent = typeof result.meta?.title === "string" && result.meta.title.trim() ? result.meta.title : copy.blog;
       const summary = result.meta?.summary;
       excerpt.textContent = typeof summary === "string" && summary.trim()
         ? summary
@@ -121,19 +126,19 @@
       results.querySelector(".more")?.remove();
       appendResults(items);
       const shown = offset + items.length;
-      status.textContent = !shown ? "일치하는 글이 없습니다. 다른 검색어를 입력해 보세요."
-        : shown < hits.length ? `검색 결과 ${hits.length}개 중 ${shown}개` : `검색 결과 ${shown}개`;
+      status.textContent = !shown ? copy.searchEmpty
+        : shown < hits.length ? copy.searchSome.replace("{total}", String(hits.length)).replace("{shown}", String(shown)) : copy.searchCount.replace("{shown}", String(shown));
 
       if (shown < hits.length) {
         const row = document.createElement("li");
         const more = document.createElement("button");
         row.className = "more";
         more.type = "button";
-        more.textContent = `다음 ${Math.min(10, hits.length - shown)}개 더 보기 ↓`;
+        more.textContent = copy.searchMore.replace("{count}", String(Math.min(10, hits.length - shown)));
         more.addEventListener("click", () => {
           if (more.getAttribute("aria-busy") === "true") return;
           more.setAttribute("aria-busy", "true");
-          more.textContent = "불러오는 중…";
+          more.textContent = copy.loading;
           void showPage(hits, requestId, shown);
         });
         row.append(more);
@@ -144,8 +149,8 @@
       if (requestId !== searchId) return;
       const more = results.querySelector("button");
       more?.removeAttribute("aria-busy");
-      if (more) more.textContent = "다시 시도";
-      status.textContent = "결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      if (more) more.textContent = copy.retry;
+      status.textContent = copy.resultError;
     }
   };
 
@@ -158,7 +163,7 @@
     } catch {
       if (requestId !== searchId) return;
       pagefindPromise = undefined;
-      status.textContent = "검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      status.textContent = copy.searchError;
     }
   };
 
@@ -203,7 +208,7 @@
       return;
     }
 
-    if (status) status.textContent = "검색 중…";
+    if (status) status.textContent = copy.searching;
     debounceId = window.setTimeout(() => void search(query, requestId), 180);
   });
   window.addEventListener("keydown", (event) => {

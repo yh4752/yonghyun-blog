@@ -1,4 +1,5 @@
 ---
+import { getLocale, localPath, messages, translateLabel } from "../data/i18n";
 import ProjectStatus from "../components/project/ProjectStatus.astro";
 import BaseLayout from "./BaseLayout.astro";
 import type { Project } from "../data/projects";
@@ -8,23 +9,25 @@ type Props = {
   canonicalPath?: string;
 };
 
+const copy = messages(Astro.url.pathname);
+const locale = getLocale(Astro.url.pathname);
 const { project, canonicalPath = `/projects/${project.slug}` } = Astro.props;
 ---
 
 <BaseLayout title={project.name} description={project.description} canonicalPath={canonicalPath}>
   <section class="project-hero">
     <div class="context">
-      <a href="/projects/">← 프로젝트 목록</a>
+      <a href={localPath("/projects/", locale)}>{copy.projectList}</a>
       <ProjectStatus status={project.status} />
     </div>
     <h1>{project.name}</h1>
     <span>{project.description}</span>
-    <ul aria-label={`${project.name} stack`}>
+    <ul aria-label={`${project.name} · ${translateLabel(Astro.url.pathname, "기술 스택")}`}>
       {project.stack.map((item) => <li>{item}</li>)}
     </ul>
     <div class="links">
-      {project.repositoryUrl && <a href={project.repositoryUrl}>GitHub 저장소 ↗</a>}
-      {project.demoUrl && <a href={project.demoUrl}>데모 열기 ↗</a>}
+      {project.repositoryUrl && <a href={project.repositoryUrl}>{copy.repository}</a>}
+      {project.demoUrl && <a href={project.demoUrl}>{copy.demo}</a>}
     </div>
   </section>
   <slot />

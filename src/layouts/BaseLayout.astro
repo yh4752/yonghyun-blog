@@ -3,6 +3,7 @@ import "../styles/global.css";
 import Header from "../components/layout/Header.astro";
 import Footer from "../components/layout/Footer.astro";
 import { site } from "../data/site";
+import { getLocale, locales, localPath, messages } from "../data/i18n";
 
 type Props = {
   title?: string;
@@ -15,16 +16,23 @@ type Props = {
 };
 
 const title = Astro.props.title ? `${Astro.props.title} | ${site.siteName}` : site.siteName;
-const description = Astro.props.description ?? site.description;
-const canonicalUrl = new URL(Astro.props.canonicalPath ?? Astro.url.pathname, site.siteUrl).toString();
+const locale = getLocale(Astro.url.pathname);
+const copy = messages(Astro.url.pathname);
+const canonicalPath = localPath(Astro.props.canonicalPath ?? Astro.url.pathname, locale);
+const canonicalUrl = new URL(canonicalPath, site.siteUrl).toString();
+const alternates = Astro.props.noIndex ? [] : locales.map((lang) => ({
+  lang,
+  href: new URL(localPath(canonicalPath, lang), site.siteUrl).toString(),
+}));
 const ogImageUrl = new URL(site.defaultOgImage, site.siteUrl).toString();
-const rssFeedUrl = new URL("/rss.xml", site.siteUrl).toString();
+const rssFeedUrl = new URL(localPath("/rss.xml", locale), site.siteUrl).toString();
+const description = Astro.props.description ?? copy.siteDescription;
 const ogType = Astro.props.ogType ?? "website";
 const serializedJsonLd = Astro.props.jsonLd ? JSON.stringify(Astro.props.jsonLd).replaceAll("<", "\\u003c") : undefined;
 ---
 
 <!doctype html>
-<html lang={site.language}>
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,6 +42,8 @@ const serializedJsonLd = Astro.props.jsonLd ? JSON.stringify(Astro.props.jsonLd)
     <meta name="description" content={description} />
     <meta name="author" content={site.author.name} />
     <link rel="canonical" href={canonicalUrl} />
+    {alternates.map(({ lang, href }) => <link rel="alternate" hreflang={lang} href={href} />)}
+    {alternates.length > 0 && <link rel="alternate" hreflang="x-default" href={alternates[0].href} />}
     <link rel="alternate" type="application/rss+xml" title={`${site.siteName} RSS`} href={rssFeedUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
@@ -45,6 +55,7 @@ const serializedJsonLd = Astro.props.jsonLd ? JSON.stringify(Astro.props.jsonLd)
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
     />
     <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content={{ ko: "ko_KR", en: "en_US", ja: "ja_JP" }[locale]} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
@@ -69,7 +80,7 @@ const serializedJsonLd = Astro.props.jsonLd ? JSON.stringify(Astro.props.jsonLd)
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#main">본문으로 이동</a>
+    <a class="skip-link" href="#main">{copy.skip}</a>
     <Header />
     <main id="main">
       <slot />

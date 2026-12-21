@@ -3,11 +3,13 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { visit } from "unist-util-visit";
 import { AdminError } from "./auth";
-import { asRecord, assetPath, draftBytes, draftPath, imageFormat, maxImageBytes, parseDraftMarkdown, readDraft, type Draft } from "./drafts";
+import { asRecord, assetPath, currentTranslations, draftBytes, draftPath, draftTextDigest, getDraft, imageFormat, maxImageBytes, parseDraftMarkdown, readDraft, type Draft, type DraftTranslations, type StoredDraft } from "./drafts";
 import type { GitHubRepository, GitTreeEntry } from "./github";
+import { localizePost, translationLocales } from "../post-translations.mjs";
+import { stringify } from "yaml";
 
 type Attachment = { name: string; bytes: Buffer };
-type PreparedDraft = { id: string; draft: Draft; attachments: Attachment[] };
+type PreparedDraft = { id: string; draft: Draft & Pick<StoredDraft, "translations">; attachments: Attachment[] };
 
 type OffsetNode = { position?: { start: { offset?: number }; end: { offset?: number } } };
 type ImageReference = {
@@ -71,7 +73,7 @@ async function readAttachment(url: string, documentDirectory: string, assetsRoot
 }
 
 export async function prepareDraftImport(
-  input: { file: string; frontmatter: unknown; body: string }, root?: string,
+  input: { file: string; frontmatter: unknown; body: string }, root?: string, translations?: DraftTranslations,
 ): Promise<PreparedDraft> {
   const fields = asRecord(input.frontmatter);
   if (fields.project != null && fields.project !== "yonghyun-blog") {
@@ -82,7 +84,6 @@ export async function prepareDraftImport(
   const assetsRoot = root ? await realpath(root) : directory;
   const attachments = new Map<string, Attachment>();
   const previousUrls = new Map<string, Awaited<ReturnType<typeof readAttachment>>>();
-  const edits = [];
   const hash = createHash("sha256").update(draftBytes(original));
   for (const image of findImages(original.body)) {
     const attachment = previousUrls.get(image.url) ?? await readAttachment(image.url, directory, assetsRoot);
@@ -90,21 +91,51 @@ export async function prepareDraftImport(
     attachments.set(attachment.name, { name: attachment.name, bytes: attachment.bytes });
     if (attachments.size > 12) throw new Error("초안 하나에 이미지 파일을 최대 12개까지 넣을 수 있습니다.");
     hash.update(attachment.digest);
-    edits.push({ ...image, name: attachment.name });
   }
 
   const id = original.date + "-" + hash.digest("hex").slice(0, 16);
-  const fragments = [];
-  let cursor = 0;
-  for (const edit of edits) {
-    const alt = (edit.alt ?? "").replace(/[\\[\]]/g, "\\$&").replace(/\r?\n/g, " ");
-    const title = edit.title ? ' "' + edit.title.replace(/[\\"]/g, "\\$&").replace(/\r?\n/g, " ") + '"' : "";
-    fragments.push(original.body.slice(cursor, edit.start), "![" + alt + "](./" + assetPath(id, edit.name) + title + ")");
-    cursor = edit.end;
+  function rewriteImages(body: string) {
+    const fragments = [];
+    let cursor = 0;
+    for (const edit of findImages(body)) {
+      const attachment = previousUrls.get(edit.url);
+      if (!attachment) throw new Error("번역의 이미지 경로를 한국어 원문과 맞춰 주세요. " + edit.url);
+      const alt = (edit.alt ?? "").replace(/[\\[\]]/g, "\\$&").replace(/\r?\n/g, " ");
+      const title = edit.title ? ' "' + edit.title.replace(/[\\"]/g, "\\$&").replace(/\r?\n/g, " ") + '"' : "";
+      fragments.push(body.slice(cursor, edit.start), "![" + alt + "](./" + assetPath(id, attachment.name) + title + ")");
+      cursor = edit.end;
+    }
+    fragments.push(body.slice(cursor));
+    return fragments.join("");
   }
-  fragments.push(original.body.slice(cursor));
-  const draft = readDraft({ ...original, body: fragments.join("") });
+  const draft: PreparedDraft["draft"] = readDraft({ ...original, body: rewriteImages(original.body) });
+  if (translations) {
+    const en = { ...translations.en, body: rewriteImages(translations.en.body) };
+    const ja = { ...translations.ja, body: rewriteImages(translations.ja.body) };
+    draft.translations = validatedTranslations(draft, { en, ja });
+  }
   return { id, draft, attachments: [...attachments.values()] };
+}
+
+function validatedTranslations(draft: Draft & Pick<StoredDraft, "target">, translations: DraftTranslations) {
+  const source = "---\n" + stringify({ title: draft.title, summary: draft.summary }) + "---\n\n" + draft.body;
+  for (const locale of translationLocales) localizePost(source, draft.target?.project ?? "yonghyun-blog", locale, translations[locale]);
+  return { ...translations, source: draftTextDigest(draft) };
+}
+
+export async function attachDraftTranslations(repo: GitHubRepository, id: string, source: Draft, translations: DraftTranslations) {
+  if (!(await repo.info()).private) throw new Error("GitHub에서 비공개로 확인된 초안 저장소에만 저장할 수 있습니다.");
+  const draft = await getDraft(repo, id);
+  if (draftTextDigest(draft) !== draftTextDigest(source)) {
+    throw new Error("저장된 한국어 초안의 제목·요약·본문이 다릅니다. 최신 초안을 기준으로 번역해 주세요.");
+  }
+  const updated = validatedTranslations(draft, translations);
+  if (JSON.stringify(currentTranslations(draft)) === JSON.stringify({ source: updated.source, en: updated.en, ja: updated.ja })) {
+    return { id, reused: true };
+  }
+  const { id: _id, revision, ...stored } = draft;
+  await repo.save(draftPath(id), draftBytes({ ...stored, translations: updated }), "Add blog draft translations " + id, revision);
+  return { id, reused: false };
 }
 
 export async function storeDraftImport(repo: GitHubRepository, prepared: PreparedDraft) {
@@ -116,7 +147,12 @@ export async function storeDraftImport(repo: GitHubRepository, prepared: Prepare
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const head = await repo.branch(info.default_branch);
     if (!head) throw new Error("초안 저장소의 기본 브랜치를 찾을 수 없습니다.");
-    if (await repo.file(draftPath(id), head.object.sha)) return { id, reused: true };
+    if (await repo.file(draftPath(id), head.object.sha)) {
+      if (draft.translations && !currentTranslations(await getDraft(repo, id))) {
+        return attachDraftTranslations(repo, id, draft, draft.translations);
+      }
+      return { id, reused: true };
+    }
     if (attempt === 0) {
       entries.push(...await Promise.all(attachments.map(async ({ name, bytes }): Promise<GitTreeEntry> => ({
         path: assetPath(id, name), mode: "100644", type: "blob", sha: (await repo.blob(bytes)).sha,

@@ -1,102 +1,106 @@
 ---
+import { getLocale, localPath, translateLabel } from "../../data/i18n";
 import Overview from "./Overview.astro";
 import EvidenceTabs from "./EvidenceTabs.astro";
+
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
+const locale = getLocale(Astro.url.pathname);
 
 const source = "https://github.com/yh4752/yonghyun-blog/blob/98adff8ddf8ef0da65814a7702ce5251a8ee367d";
 const tests = source + "/scripts/blog-admin.test.mjs";
 const steps = [
   {
     icon: "/project-icons/typescript.svg",
-    title: "비공개 초안 저장",
-    text: "제목과 태그가 비어 있어도 저장할 수 있다. 다시 저장할 때는 처음 열었던 버전과 최신 버전을 대조한다.",
+    title: t("비공개 초안 저장"),
+    text: t("제목과 태그가 비어 있어도 저장할 수 있다. 다시 저장할 때는 처음 열었던 버전과 최신 버전을 대조한다."),
     href: source + "/src/lib/blog-admin/drafts.ts", link: "drafts.ts",
   },
   {
     icon: "/project-icons/github.svg",
-    title: "공개 변경 요청",
-    text: "선택한 글과 본문에 쓰인 이미지만 복사한다. 원본과 빌드용 파일을 함께 담아 GitHub에 공개 PR을 연다.",
+    title: t("공개 변경 요청"),
+    text: t("선택한 글과 본문에 쓰인 이미지만 복사한다. 원본과 빌드용 파일을 함께 담아 GitHub에 공개 PR을 연다."),
     href: source + "/src/lib/blog-admin/publish.ts", link: "publish.ts",
   },
   {
     icon: "/project-icons/githubactions.svg",
-    title: "변경 사항 검사",
-    text: "GitHub Actions가 글의 형식과 테스트, 사이트 빌드를 검사한다. 최신 커밋이 통과하면 병합할 수 있다.",
+    title: t("변경 사항 검사"),
+    text: t("GitHub Actions가 글의 형식과 테스트, 사이트 빌드를 검사한다. 최신 커밋이 통과하면 병합할 수 있다."),
     href: source + "/.github/workflows/ci.yml", link: "ci.yml",
   },
   {
     icon: "/project-icons/astro.svg",
-    title: "배포와 검색",
-    text: "Vercel에서 Astro가 페이지를 만들면 Pagefind가 글을 색인한다. 프로젝트·글 유형·태그 필터도 확인한다.",
+    title: t("배포와 검색"),
+    text: t("Vercel에서 Astro가 페이지를 만들면 Pagefind가 글을 색인한다. 프로젝트·글 유형·태그 필터도 확인한다."),
     href: source + "/scripts/verify-pagefind-output.mjs", link: "verify-pagefind-output.mjs",
   },
 ];
 ---
 
 <Overview
-  stepsTitle="초안이 검색 결과에 오르기까지"
-  stepsIntro="Astro가 Markdown 파일로 공개 페이지를 만든다. 프로젝트에서 쓴 글은 각 저장소의 docs/blog에 원본을 두고 동기화한다. 블로그 관리자에서 작성한 글은 아래 과정을 거쳐 같은 글 목록에 합류한다."
+  stepsTitle={t("초안이 검색 결과에 오르기까지")}
+  stepsIntro={t("Astro가 Markdown 파일로 공개 페이지를 만든다. 프로젝트에서 쓴 글은 각 저장소의 docs/blog에 원본을 두고 동기화한다. 블로그 관리자에서 작성한 글은 아래 과정을 거쳐 같은 글 목록에 합류한다.")}
   steps={steps}
 >
-  <h2 id="structure">한 편의 글을 읽고 쓰는 두 화면</h2>
-  <p>홈에서는 프로젝트와 기술 글을 둘러보고, 비공개 편집기에서는 원고를 다듬는다.</p>
+  <h2 id="structure">{t("한 편의 글을 읽고 쓰는 두 화면")}</h2>
+  <p>{t("홈에서는 프로젝트와 기술 글을 둘러보고, 비공개 편집기에서는 원고를 다듬는다.")}</p>
   <div class="pair desks">
     <div>
-      <h3>독자 · 프로젝트와 글 탐색</h3>
+      <h3>{t("독자 · 프로젝트와 글 탐색")}</h3>
       <a class="diagram" href="/blog-home.png">
-        <img src="/blog-home.png" width="1890" height="1200" alt="Projects와 Blog 폴더를 나란히 보여주는 홈 화면 확대" />
+        <img src="/blog-home.png" width="1890" height="1200" alt={t("Projects와 Blog 폴더를 나란히 보여주는 홈 화면 확대")} />
       </a>
-      <p>Projects에서 Sigak을 열면 서비스 소개부터 검색 실험까지 이어진다. Blog에서는 프로젝트에 상관없이 딥다이브만 골라 읽을 수 있다. 상단 검색창에서 본문 속 단어도 찾을 수 있다.</p>
-      <div><a href="/projects/sigak/">Sigak 둘러보기 →</a> · <a href="/blog/deep-dive/">딥다이브 읽기 →</a></div>
+      <p>{t("Projects에서 Sigak을 열면 서비스 소개부터 검색 실험까지 이어진다. Blog에서는 프로젝트에 상관없이 딥다이브만 골라 읽을 수 있다. 상단 검색창에서 본문 속 단어도 찾을 수 있다.")}</p>
+      <div><a href={localPath("/projects/sigak/", locale)}>{t("Sigak 둘러보기 →")}</a> · <a href={localPath("/blog/deep-dive/", locale)}>{t("딥다이브 읽기 →")}</a></div>
     </div>
     <div>
-      <h3>작성자 · 초안 편집과 미리보기</h3>
+      <h3>{t("작성자 · 초안 편집과 미리보기")}</h3>
       <a class="diagram" href="/blog-editor.png">
-        <img src="/blog-editor.png" width="1734" height="1151" alt="글 본문 미리보기와 날짜, 유형, 요약, 태그를 함께 편집하는 관리자 화면 확대" />
+        <img src="/blog-editor.png" width="1734" height="1151" alt={t("글 본문 미리보기와 날짜, 유형, 요약, 태그를 함께 편집하는 관리자 화면 확대")} />
       </a>
-      <p>관리자 화면에서 Markdown으로 글을 쓰고, 이미지를 넣은 자리에 맞춰 미리 본다. 초안은 비공개 저장소에 남고 발행을 요청한 글과 그 글에서 사용하는 이미지만 공개 저장소로 옮긴다.</p>
-      <div><a href="/blog-editor.png">편집 화면 확대 ↗</a> · <a href={source + "/docs/blog-admin.md"}>관리자 설정 ↗</a></div>
+      <p>{t("관리자 화면에서 Markdown으로 글을 쓰고, 이미지를 넣은 자리에 맞춰 미리 본다. 초안은 비공개 저장소에 남고 발행을 요청한 글과 그 글에서 사용하는 이미지만 공개 저장소로 옮긴다.")}</p>
+      <div><a href="/blog-editor.png">{t("편집 화면 확대 ↗")}</a> · <a href={source + "/docs/blog-admin.md"}>{t("관리자 설정 ↗")}</a></div>
     </div>
   </div>
   <Fragment slot="results">
     <section class="evidence" aria-labelledby="run">
-      <h3 id="run">저장과 발행을 멈추는 세 가지 상황</h3>
-      <p>블로그 관리자 · 예시 원고와 모의 GitHub 응답으로 재현한 저장 및 발행 오류</p>
-      <EvidenceTabs labels={["동시 편집", "이미지 누락", "커밋 변경"]}>
+      <h3 id="run">{t("저장과 발행을 멈추는 세 가지 상황")}</h3>
+      <p>{t("블로그 관리자 · 예시 원고와 모의 GitHub 응답으로 재현한 저장 및 발행 오류")}</p>
+      <EvidenceTabs labels={[t("동시 편집"), t("이미지 누락"), t("커밋 변경")]}>
         <div slot="first" class="panel">
           <a class="diagram" href="/blog-save.png">
-            <img src="/blog-save.png" width="1728" height="510" loading="lazy" alt="다른 탭에서 수정된 초안을 저장하려 하자 최신 초안을 다시 열라는 메시지가 나타난 화면" />
+            <img src="/blog-save.png" width="1728" height="510" loading="lazy" alt={t("다른 탭에서 수정된 초안을 저장하려 하자 최신 초안을 다시 열라는 메시지가 나타난 화면")} />
           </a>
           <div>
-            <b>먼저 저장한 탭의 원고가 남는다</b>
-            <p>한쪽에서 먼저 저장하면 다른 탭이 열어 둔 원고는 이전 버전이 된다. 이 탭에서 저장을 누르면 서버가 파일을 쓰기 전에 HTTP 409를 돌려준다.</p>
-            <a href="/blog-save.png">화면 확대 ↗</a> · <a href={tests + "#L81-L89"}>저장 충돌 테스트 ↗</a>
+            <b>{t("먼저 저장한 탭의 원고가 남는다")}</b>
+            <p>{t("한쪽에서 먼저 저장하면 다른 탭이 열어 둔 원고는 이전 버전이 된다. 이 탭에서 저장을 누르면 서버가 파일을 쓰기 전에 HTTP 409를 돌려준다.")}</p>
+            <a href="/blog-save.png">{t("화면 확대 ↗")}</a> · <a href={tests + "#L81-L89"}>{t("저장 충돌 테스트 ↗")}</a>
           </div>
         </div>
         <div slot="second" class="panel">
           <a class="diagram" href="/blog-image.png">
-            <img src="/blog-image.png" width="1728" height="510" loading="lazy" alt="본문에 첨부한 이미지가 없다는 오류가 나온 편집 화면" />
+            <img src="/blog-image.png" width="1728" height="510" loading="lazy" alt={t("본문에 첨부한 이미지가 없다는 오류가 나온 편집 화면")} />
           </a>
           <div>
-            <b>이미지 하나가 빠지면 글도 옮기지 않는다</b>
-            <p>본문에서 참조한 파일을 모두 읽고 나서 공개 저장소에 쓰기 시작한다. 첨부가 사라졌을 때 글만 먼저 공개되는 일을 막는다.</p>
-            <a href="/blog-image.png">화면 확대 ↗</a> · <a href={tests + "#L162-L169"}>첨부 누락 테스트 ↗</a>
+            <b>{t("이미지 하나가 빠지면 글도 옮기지 않는다")}</b>
+            <p>{t("본문에서 참조한 파일을 모두 읽고 나서 공개 저장소에 쓰기 시작한다. 첨부가 사라졌을 때 글만 먼저 공개되는 일을 막는다.")}</p>
+            <a href="/blog-image.png">{t("화면 확대 ↗")}</a> · <a href={tests + "#L162-L169"}>{t("첨부 누락 테스트 ↗")}</a>
           </div>
         </div>
         <div slot="third" class="panel">
           <a class="diagram" href="/blog-merge.png">
-            <img src="/blog-merge.png" width="1728" height="510" loading="lazy" alt="현재 PR의 CI 통과 여부를 다시 확인하라는 병합 오류 화면" />
+            <img src="/blog-merge.png" width="1728" height="510" loading="lazy" alt={t("현재 PR의 CI 통과 여부를 다시 확인하라는 병합 오류 화면")} />
           </a>
           <div>
-            <b>화면과 PR의 커밋이 다르면 병합을 멈춘다</b>
-            <p>현재 커밋이 검사를 통과해도 화면에서 확인한 커밋과 다르면 병합하지 않는다. 둘이 일치하면 해당 커밋의 식별자를 GitHub에 함께 보낸다.</p>
-            <a href="/blog-merge.png">화면 확대 ↗</a> · <a href={tests + "#L171-L180"}>병합 조건 테스트 ↗</a>
+            <b>{t("화면과 PR의 커밋이 다르면 병합을 멈춘다")}</b>
+            <p>{t("현재 커밋이 검사를 통과해도 화면에서 확인한 커밋과 다르면 병합하지 않는다. 둘이 일치하면 해당 커밋의 식별자를 GitHub에 함께 보낸다.")}</p>
+            <a href="/blog-merge.png">{t("화면 확대 ↗")}</a> · <a href={tests + "#L171-L180"}>{t("병합 조건 테스트 ↗")}</a>
           </div>
         </div>
       </EvidenceTabs>
     </section>
-    <h2>로컬에서 실행하기</h2>
-    <p>Node.js 24에서 <code>npm ci</code>와 <code>npm run dev</code>를 차례로 실행한다. 본문 검색까지 확인하려면 <code>npm run build</code> 후 <code>npm run preview</code>로 연다.</p>
-    <a href={source + "/scripts/sync-posts.mjs"}>프로젝트 글 동기화 코드 ↗</a>
+    <h2>{t("로컬에서 실행하기")}</h2>
+    <p>{t("Node.js 24에서")} <code>npm ci</code>{t("와")} <code>npm run dev</code>{t("를 차례로 실행한다. 본문 검색까지 확인하려면")} <code>npm run build</code> {t("후")} <code>npm run preview</code>{t("로 연다.")}</p>
+    <a href={source + "/scripts/sync-posts.mjs"}>{t("프로젝트 글 동기화 코드 ↗")}</a>
   </Fragment>
 </Overview>
 

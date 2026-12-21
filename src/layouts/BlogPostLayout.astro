@@ -1,4 +1,5 @@
 ---
+import { getLocale, localPath, messages } from "../data/i18n";
 import type { MarkdownHeading } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import BaseLayout from "./BaseLayout.astro";
@@ -19,13 +20,16 @@ type Props = {
   relatedPosts: BlogPost[];
 };
 
+const copy = messages(Astro.url.pathname);
+const locale = getLocale(Astro.url.pathname);
 const { post, Content, headings, previous, next, relatedPosts } = Astro.props;
 const postUrl = new URL(post.href, site.siteUrl).toString();
-const authorUrl = new URL(site.author.url, site.siteUrl).toString();
+const authorUrl = new URL(localPath(site.author.url, locale), site.siteUrl).toString();
 const ogImageUrl = new URL(site.defaultOgImage, site.siteUrl).toString();
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
+  inLanguage: locale,
   headline: post.data.title,
   description: post.data.summary,
   datePublished: post.data.date.toISOString(),
@@ -58,25 +62,31 @@ const jsonLd = {
       <h1 data-pagefind-meta="title">{post.data.title}</h1>
       <p data-pagefind-meta="summary">{post.data.summary}</p>
       <div class="post-tools">
-        <ul class="tags" aria-label="태그">
+        <ul class="tags" aria-label={copy.tags}>
           {post.data.tags.map((tag) => <li data-pagefind-filter="tag">{tag}</li>)}
         </ul>
-        <button class="copy-link" type="button" data-copy-link data-pagefind-ignore>
+        <button class="copy-link" type="button" data-copy-link data-pagefind-ignore
+          data-copy={copy.copy} data-copied={copy.copied} data-error={copy.copyError}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="8" y="8" width="12" height="13" rx="2" /><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v1"/>
           </svg>
-          <span aria-live="polite">링크 복사</span>
+          <span aria-live="polite">{copy.copy}</span>
         </button>
       </div>
     </header>
 
     {headings.some(({ depth }) => depth === 2 || depth === 3) && (
       <details class="mobile-toc" data-pagefind-ignore>
-        <summary>목차</summary>
+        <summary>{copy.toc}</summary>
         <TableOfContents headings={headings} compact />
       </details>
     )}
 
+    {locale !== "ko" && (
+      <p class="translation-note" data-pagefind-ignore>
+        {copy.translated} <a href={localPath(post.href, "ko")} hreflang="ko">{copy.original}</a>
+      </p>
+    )}
     <div class="post-grid">
       <div class="prose">
         <Content />
@@ -86,9 +96,9 @@ const jsonLd = {
       </div>
     </div>
 
-    <nav class="post-nav" aria-label="이전 다음 글" data-pagefind-ignore>
-      {previous ? <a href={previous.href}>← 이전 글<span>{previous.data.title}</span></a> : <span></span>}
-      {next ? <a href={next.href}>다음 글 →<span>{next.data.title}</span></a> : <span></span>}
+    <nav class="post-nav" aria-label={copy.postNav} data-pagefind-ignore>
+      {previous ? <a href={previous.href}>{copy.previousPost}<span>{previous.data.title}</span></a> : <span></span>}
+      {next ? <a href={next.href}>{copy.nextPost}<span>{next.data.title}</span></a> : <span></span>}
     </nav>
 
     <div data-pagefind-ignore>
@@ -144,16 +154,18 @@ const jsonLd = {
       window.clearTimeout(reset);
       try {
         await navigator.clipboard.writeText(window.location.href);
-        label.textContent = "복사 완료";
+        label.textContent = button.dataset.copied ?? "";
       } catch {
-        label.textContent = "주소창에서 링크를 복사해 주세요";
+        label.textContent = button.dataset.error ?? "";
       }
-      reset = window.setTimeout(() => { label.textContent = "링크 복사"; }, 2600);
+      reset = window.setTimeout(() => { label.textContent = button.dataset.copy ?? ""; }, 2600);
     });
   </script>
 </BaseLayout>
 
 <style>
+  .translation-note { color: var(--color-muted); font-size: 14px; margin: 16px 0 0; }
+  .translation-note a { color: var(--color-link); }
   .reading-progress {
     position: fixed;
     inset: 0 auto auto 0;

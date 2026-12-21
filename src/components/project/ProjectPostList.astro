@@ -1,4 +1,5 @@
 ---
+import { messages } from "../../data/i18n";
 import PostList from "../blog/PostList.astro";
 import type { BlogPost } from "../../utils/posts";
 
@@ -7,18 +8,19 @@ type Props = {
   projectName?: string;
 };
 
-const { posts, projectName = "이 프로젝트" } = Astro.props;
+const copy = messages(Astro.url.pathname);
+const { posts, projectName = copy.projects } = Astro.props;
 ---
 
 <section class="project-posts" aria-labelledby="project-posts-title">
-  <h2 id="project-posts-title">관련 글</h2>
+  <h2 id="project-posts-title">{copy.related}</h2>
   {
     posts.length > 0 ? (
       <PostList posts={posts} />
     ) : (
       <div class="empty-state" role="status">
-        <p>{projectName} 프로젝트에 공개된 글이 아직 없습니다.</p>
-        <span>새 글이 동기화되면 이곳에 최신순으로 표시됩니다.</span>
+        <p>{copy.emptyProject.replace("{name}", projectName)}</p>
+        <span>{copy.emptyProjectHint}</span>
       </div>
     )
   }

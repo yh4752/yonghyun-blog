@@ -1,43 +1,47 @@
 ---
+import { getLocale, localPath, translateLabel } from "../../data/i18n";
 import Overview from "./Overview.astro";
+
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
+const locale = getLocale(Astro.url.pathname);
 
 const source = "https://github.com/yh4752/lg-aimers-9th-competition/blob/3de445bcec00ba5a5c757d6ec18a3cd0ed97f544";
 const code = source + "/experiments/tree_expert/";
 const ledger = source + "/reports/EXPERIMENT_LEDGER.md";
 const scores = [
-  { model: "첫 CatBoost", score: 828.9963889533 },
+  { model: t("첫 CatBoost"), score: 828.9963889533 },
   { model: "TabM", score: 872.3920184667 },
   { model: "Tree Expert E2", score: 977.3809532715 },
 ];
 const steps = [
   {
     icon: "/project-icons/pandas.svg",
-    title: "투수별 기준 확률 계산",
-    text: "통산·시즌·최근 제구 성공률을 조합한다. 우완 투수와 좌타자처럼 투수와 타자의 조합도 함께 기록한다.",
+    title: t("투수별 기준 확률 계산"),
+    text: t("통산·시즌·최근 제구 성공률을 조합한다. 우완 투수와 좌타자처럼 투수와 타자의 조합도 함께 기록한다."),
     href: code + "features.py", link: "features.py",
   },
   {
     icon: "/news-search/python.png",
-    title: "CatBoost로 오차 보정",
-    text: "실제 결과에서 기준 확률을 뺀 값을 학습한다. 난수 시드가 다른 세 모델이 예측한 보정값을 평균한다.",
+    title: t("CatBoost로 오차 보정"),
+    text: t("실제 결과에서 기준 확률을 뺀 값을 학습한다. 난수 시드가 다른 세 모델이 예측한 보정값을 평균한다."),
     href: code + "e2_training.py", link: "e2_training.py",
   },
   {
     icon: "/project-icons/numpy.svg",
-    title: "투구별로 예측 검증",
-    text: "다른 투구의 정보가 섞이지 않는지 행 순서와 배치 크기를 바꿔 검사했다. 245,789행에서 예측값의 최대 차이는 0이었다.",
+    title: t("투구별로 예측 검증"),
+    text: t("다른 투구의 정보가 섞이지 않는지 행 순서와 배치 크기를 바꿔 검사했다. 245,789행에서 예측값의 최대 차이는 0이었다."),
     href: code + "e2_inference.py#L214", link: "e2_inference.py",
   },
 ];
 ---
 
 <Overview
-  stepsTitle="Tree Expert E2가 다음 시즌을 예측하는 과정"
-  stepsIntro="2021년까지의 기록으로 2022년을 예측했다. 이후 학습 기간을 한 시즌씩 늘려 2023년과 2024년에도 같은 방식으로 검증했다."
+  stepsTitle={t("Tree Expert E2가 다음 시즌을 예측하는 과정")}
+  stepsIntro={t("2021년까지의 기록으로 2022년을 예측했다. 이후 학습 기간을 한 시즌씩 늘려 2023년과 2024년에도 같은 방식으로 검증했다.")}
   steps={steps}
 >
-  <h2 id="structure">다음 공을 원하는 곳에 던질 확률은?</h2>
-  <p>가상 투구의 예측 확률을 바꾸면 제구에 성공했을 때와 실패했을 때의 오차를 비교할 수 있다.</p>
+  <h2 id="structure">{t("다음 공을 원하는 곳에 던질 확률은?")}</h2>
+  <p>{t("가상 투구의 예측 확률을 바꾸면 제구에 성공했을 때와 실패했을 때의 오차를 비교할 수 있다.")}</p>
   <div class="pitch">
     <div class="matchup">
       <svg viewBox="0 0 160 146" width="160" height="146" fill="none" aria-hidden="true">
@@ -54,30 +58,30 @@ const steps = [
         </g>
       </svg>
       <div>
-        <span class="subtle">가상 투구 · 5회</span>
-        <b>우완 투수 vs 좌타자</b>
-        <div class="lights" aria-label="2볼 1스트라이크">
+        <span class="subtle">{t("가상 투구 · 5회")}</span>
+        <b>{t("우완 투수 vs 좌타자")}</b>
+        <div class="lights" aria-label={t("2볼 1스트라이크")}>
           <span aria-hidden="true">B <i></i><i></i><i></i></span>
           <span aria-hidden="true">S <i></i><i></i></span>
         </div>
-        <span class="subtle">2볼 1스트라이크</span>
+        <span class="subtle">{t("2볼 1스트라이크")}</span>
       </div>
     </div>
     <div class="prediction">
-      <label for="chance">예측한 제구 성공 확률 <output for="chance" id="probability">70%</output></label>
+      <label for="chance">{t("예측한 제구 성공 확률")} <output for="chance" id="probability">70%</output></label>
       <input id="chance" type="range" min="0" max="100" step="5" value="70" aria-valuetext="70%" />
       <div class="errors" aria-live="polite" aria-atomic="true">
-        <span>성공하면 <strong id="hit">0.09</strong></span>
-        <span>실패하면 <strong id="miss">0.49</strong></span>
+        <span>{t("성공하면")} <strong id="hit">0.09</strong></span>
+        <span>{t("실패하면")} <strong id="miss">0.49</strong></span>
       </div>
     </div>
   </div>
-  <p class="subtle">성공은 1, 실패는 0으로 두고 실제 결과와 예측 확률의 차이를 제곱한다. 모든 투구의 오차를 평균한 Brier 점수는 낮을수록 좋다.</p>
+  <p class="subtle">{t("성공은 1, 실패는 0으로 두고 실제 결과와 예측 확률의 차이를 제곱한다. 모든 투구의 오차를 평균한 Brier 점수는 낮을수록 좋다.")}</p>
 
-  <h2>첫 제출부터 최종 모델까지</h2>
+  <h2>{t("첫 제출부터 최종 모델까지")}</h2>
   <div class="pair scores">
     <div class="chart">
-      <header><strong>DACON Public 점수</strong><span>높을수록 좋음</span></header>
+      <header><strong>{t("DACON Public 점수")}</strong><span>{t("높을수록 좋음")}</span></header>
       {scores.map(({ model, score }) => (
         <div class="row">
           <span>{model}</span>
@@ -88,34 +92,34 @@ const steps = [
       <small class="axis" aria-hidden="true"><span>800</span><span>900</span><span>1,000</span></small>
     </div>
     <div>
-      <b>세 시즌 모두 TabM보다 오차가 작았다</b>
-      <p>투수별 기준 확률을 보정한 Tree Expert E2는 TabM보다 가중 평균 Brier가 0.0008375 낮았다. 이 결과로 E2를 골랐고, 대회 공개 점수는 첫 CatBoost보다 148.38점 올랐다.</p>
-      <a href={code + "e2_decisions.py"}>채택 기준 ↗</a> · <a href={ledger}>전체 실험 기록 ↗</a>
+      <b>{t("세 시즌 모두 TabM보다 오차가 작았다")}</b>
+      <p>{t("투수별 기준 확률을 보정한 Tree Expert E2는 TabM보다 가중 평균 Brier가 0.0008375 낮았다. 이 결과로 E2를 골랐고, 대회 공개 점수는 첫 CatBoost보다 148.38점 올랐다.")}</p>
+      <a href={code + "e2_decisions.py"}>{t("채택 기준 ↗")}</a> · <a href={ledger}>{t("전체 실험 기록 ↗")}</a>
     </div>
   </div>
 
   <Fragment slot="results">
-    <p><a href={code + "e2_baseline.py"}>시즌 분할 코드 ↗</a> · <a href="/blog/lg-aimers-9th-competition/2026-09-02-temporal-oof-validation/">시즌을 나눈 이유 →</a></p>
+    <p><a href={code + "e2_baseline.py"}>{t("시즌 분할 코드 ↗")}</a> · <a href={localPath("/blog/lg-aimers-9th-competition/2026-09-02-temporal-oof-validation/", locale)}>{t("시즌을 나눈 이유 →")}</a></p>
     <section class="evidence" aria-labelledby="run">
-      <h3 id="run">후속 실험에서도 E2를 유지한 이유</h3>
-      <p>두 실험 중 하나는 오차가 커졌고, 다른 하나는 검증을 마치지 못했다.</p>
+      <h3 id="run">{t("후속 실험에서도 E2를 유지한 이유")}</h3>
+      <p>{t("두 실험 중 하나는 오차가 커졌고, 다른 하나는 검증을 마치지 못했다.")}</p>
       <div class="pair">
         <div>
-          <b>T3 · 최근 시즌에 더 큰 가중치</b>
-          <span class="stat">+0.0000506</span> 가중 평균 Brier
-          <p>최근 기록에 집중한 모델과 과거 기록의 비중을 줄인 모델을 조합했다. 모델을 고르는 두 구간에서 모두 오차가 커졌다.</p>
-          <a href={ledger}>시간 가중 실험 기록 ↗</a>
+          <b>{t("T3 · 최근 시즌에 더 큰 가중치")}</b>
+          <span class="stat">+0.0000506</span> {t("가중 평균 Brier")}
+          <p>{t("최근 기록에 집중한 모델과 과거 기록의 비중을 줄인 모델을 조합했다. 모델을 고르는 두 구간에서 모두 오차가 커졌다.")}</p>
+          <a href={ledger}>{t("시간 가중 실험 기록 ↗")}</a>
         </div>
         <div>
-          <b>E3 · 실패 유형별 모델 추가</b>
-          <span class="stat">53 / 63</span> 검증 작업 완료
-          <p>약 9시간 21분 뒤 메모리 부족으로 중단돼 성능 판단을 보류했다. 이후 장시간 학습 전에 대표 작업의 최대 메모리와 소요 시간을 먼저 재기로 했다.</p>
-          <a href={source + "/reports/evidence/failure_regime_e3_20260902.json"}>실행 중단 기록 ↗</a>
+          <b>{t("E3 · 실패 유형별 모델 추가")}</b>
+          <span class="stat">53 / 63</span> {t("검증 작업 완료")}
+          <p>{t("약 9시간 21분 뒤 메모리 부족으로 중단돼 성능 판단을 보류했다. 이후 장시간 학습 전에 대표 작업의 최대 메모리와 소요 시간을 먼저 재기로 했다.")}</p>
+          <a href={source + "/reports/evidence/failure_regime_e3_20260902.json"}>{t("실행 중단 기록 ↗")}</a>
         </div>
       </div>
     </section>
-    <p>실험 방향을 정하고 Kaggle과 Colab에서 학습을 실행한 뒤 제출 모델을 골랐다. 코드 작성과 분석에는 Codex를 활용했다. 대회 원본 데이터와 학습한 모델은 공개 저장소에서 제외했다.</p>
-    <a href={source + "/docs/PROJECT_RETROSPECTIVE.md"}>프로젝트 회고 ↗</a> · <a href={source + "/docs/EXPERIMENT_JOURNEY.md"}>실험 순서 ↗</a>
+    <p>{t("실험 방향을 정하고 Kaggle과 Colab에서 학습을 실행한 뒤 제출 모델을 골랐다. 코드 작성과 분석에는 Codex를 활용했다. 대회 원본 데이터와 학습한 모델은 공개 저장소에서 제외했다.")}</p>
+    <a href={source + "/docs/PROJECT_RETROSPECTIVE.md"}>{t("프로젝트 회고 ↗")}</a> · <a href={source + "/docs/EXPERIMENT_JOURNEY.md"}>{t("실험 순서 ↗")}</a>
   </Fragment>
 </Overview>
 

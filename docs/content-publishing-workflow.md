@@ -432,12 +432,15 @@ Warning은 exit code 0으로 끝낸다. Error는 exit code 1로 실패시킨다.
 
 ## 배포 전 체크
 
+한국어 글을 동기화한 뒤 Codex가 작성한 영어·일본어 Markdown을 등록한다. 두 번역은 `src/content/blog-translations/`에 저장되며 원문과 함께 커밋한다. `publish:posts`와 빌드는 번역이 최신 원문과 일치하는지 검사한다.
+
 발행 전 실행:
 
 ```bash
 npm run validate:posts -- --source --project <project>
 npm run sync:posts
 npm run validate:posts
+npm run translate:posts -- --post <project/file.md> --en <en.md> --ja <ja.md>
 npm run build
 ```
 

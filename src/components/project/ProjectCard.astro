@@ -1,4 +1,5 @@
 ---
+import { getLocale, localPath, translateLabel } from "../../data/i18n";
 import ProjectStatus from "./ProjectStatus.astro";
 import type { Project } from "../../data/projects";
 
@@ -8,27 +9,30 @@ type Props = {
 };
 
 const { project, relatedPostCount = 0 } = Astro.props;
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
+const locale = getLocale(Astro.url.pathname);
 ---
 
 <article class="project-card" data-archive-card="projects">
-  <span class="folder-label" aria-hidden="true">Project</span>
+  <span class="folder-label" aria-hidden="true">{t("Project")}</span>
   <div class="project-top">
-    <h2><a href={`/projects/${project.slug}`}>{project.name}</a></h2>
+    <h2><a href={localPath(`/projects/${project.slug}`, locale)}>{t(project.name)}</a></h2>
     <ProjectStatus status={project.status} />
   </div>
-  <p>{project.description}</p>
-  <ul aria-label={`${project.name} stack`}>
+  <p>{t(project.description)}</p>
+  <ul aria-label={`${t(project.name)} · ${t("기술 스택")}`}>
     {project.stack.slice(0, 4).map((item) => <li>{item}</li>)}
   </ul>
   <div class="project-footer">
-    <span>관련 글 {relatedPostCount}편</span>
-    <span class="open" aria-hidden="true">프로젝트 보기 →</span>
+    <span>{t("관련 글 {count}편").replace("{count}", String(relatedPostCount))}</span>
+    <span class="open" aria-hidden="true">{t("프로젝트 보기 →")}</span>
   </div>
 </article>
 
 <style>
   .project-card {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto auto;
     gap: 14px;
     padding: clamp(20px, 2.2vw, 30px);
@@ -63,6 +67,10 @@ const { project, relatedPostCount = 0 } = Astro.props;
     font-size: 15px;
     word-break: keep-all;
     line-height: 1.7;
+  }
+
+  .project-card p:lang(ja) {
+    word-break: normal;
   }
 
   .project-card h2 {

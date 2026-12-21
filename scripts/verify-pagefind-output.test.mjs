@@ -24,15 +24,19 @@ function createSiteFixture(t, html = createPostHtml()) {
   const siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "pagefind-output-"));
   const pagefindDirectory = path.join(siteDir, "pagefind");
   const filterDirectory = path.join(pagefindDirectory, "filter");
-  const postPath = path.join(siteDir, "blog", "sigak", "2026-06-08-dev-log", "index.html");
-
   fs.mkdirSync(filterDirectory, { recursive: true });
-  fs.mkdirSync(path.dirname(postPath), { recursive: true });
   fs.writeFileSync(path.join(pagefindDirectory, "pagefind.js"), "");
-  for (const file of ["project.pf_filter", "type.pf_filter", "tag.pf_filter"]) {
-    fs.writeFileSync(path.join(filterDirectory, file), "");
+  const languages = {};
+  for (const locale of ["ko", "en", "ja"]) {
+    languages[locale] = { page_count: 1 };
+    const postPath = knownPostFile(locale === "ko" ? siteDir : path.join(siteDir, locale));
+    fs.mkdirSync(path.dirname(postPath), { recursive: true });
+    fs.writeFileSync(postPath, html);
+    for (const file of ["project", "type", "tag"]) {
+      fs.writeFileSync(path.join(filterDirectory, `${locale}_${file}.pf_filter`), "");
+    }
   }
-  fs.writeFileSync(postPath, html);
+  fs.writeFileSync(path.join(pagefindDirectory, "pagefind-entry.json"), JSON.stringify({ languages }));
   t.after(() => fs.rmSync(siteDir, { recursive: true, force: true }));
 
   return siteDir;
@@ -50,7 +54,7 @@ test("verifies complete Pagefind output", (t) => {
 
 test("rejects a site with four Pagefind filter files", (t) => {
   const siteDir = createSiteFixture(t);
-  fs.writeFileSync(path.join(siteDir, "pagefind", "filter", "extra.pf_filter"), "");
+  fs.writeFileSync(path.join(siteDir, "pagefind", "filter", "ja_extra.pf_filter"), "");
 
   assert.throws(() => verifyPagefindOutput({ siteDir }), /Expected exactly three Pagefind filter files/);
 });
@@ -71,7 +75,7 @@ test("rejects a site without the Pagefind filter directory", (t) => {
 
 test("rejects a site with two Pagefind filter files", (t) => {
   const siteDir = createSiteFixture(t);
-  fs.rmSync(path.join(siteDir, "pagefind", "filter", "tag.pf_filter"));
+  fs.rmSync(path.join(siteDir, "pagefind", "filter", "en_tag.pf_filter"));
 
   assert.throws(() => verifyPagefindOutput({ siteDir }), /Expected exactly three Pagefind filter files/);
 });

@@ -1,5 +1,10 @@
 ---
+import { getLocale, localPath, messages, translateLabel } from "../data/i18n";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
+const locale = getLocale(Astro.url.pathname);
+const copy = messages(Astro.url.pathname);
 
 type StackItem = {
   label: string;
@@ -15,43 +20,43 @@ type StackGroup = {
 
 const facts = [
   {
-    label: "Role",
-    value: "AI Backend Engineer 지망 · Search/RAG Systems Engineer 지향",
+    label: t("Role"),
+    value: t("AI Backend Engineer 지망 · Search/RAG Systems Engineer 지향"),
   },
   {
-    label: "Focus",
+    label: t("Focus"),
     value: "Search/RAG Reliability · Hybrid Retrieval · Backend Architecture",
   },
   {
-    label: "Research",
-    value: "IDEAL Lab URP 예정 · retrieval failure detection · uncertainty-aware RAG",
+    label: t("Research"),
+    value: t("IDEAL Lab URP 예정 · retrieval failure detection · uncertainty-aware RAG"),
   },
   {
-    label: "Language",
-    value: "한국어 native · English working proficiency · 일본어 JLPT N2 학습 중",
+    label: t("Language"),
+    value: t("한국어 native · English working proficiency · 일본어 JLPT N2 학습 중"),
   },
 ];
 
 const workNotes = [
   {
     number: "note 01",
-    meta: "retrieval quality",
-    title: "검색 품질은 운영 트래픽에서 결정된다",
-    body: "오프라인 지표가 좋아도 실제 질의에서는 어긋납니다. 그래서 평균 점수보다 failure case 하나하나를 추적합니다. 어떤 질의에서, 왜 틀린 문서를 가져왔는가를 기록하고, semantic mismatch와 retrieval failure를 detection 신호로 바꾸는 방향을 탐구하고 있습니다.",
+    meta: t("retrieval quality"),
+    title: t("검색 품질은 운영 트래픽에서 결정된다"),
+    body: t("오프라인 지표가 좋아도 실제 질의에서는 어긋납니다. 그래서 평균 점수보다 failure case 하나하나를 추적합니다. 어떤 질의에서, 왜 틀린 문서를 가져왔는가를 기록하고, semantic mismatch와 retrieval failure를 detection 신호로 바꾸는 방향을 탐구하고 있습니다."),
     code: "failure case",
   },
   {
     number: "note 02",
-    meta: "system of record",
-    title: "source of truth와 projection store를 분리한다",
-    body: "RDB를 진실의 원천으로 두고, 검색 인덱스와 벡터 저장소는 거기서 파생된 projection으로 다룹니다. 두 저장소가 조용히 어긋나지 않도록 Airflow 기반 증분 ETL로 동기화하고, 재처리와 backfill이 가능한 구조를 우선합니다.",
+    meta: t("system of record"),
+    title: t("source of truth와 projection store를 분리한다"),
+    body: t("RDB를 진실의 원천으로 두고, 검색 인덱스와 벡터 저장소는 거기서 파생된 projection으로 다룹니다. 두 저장소가 조용히 어긋나지 않도록 Airflow 기반 증분 ETL로 동기화하고, 재처리와 backfill이 가능한 구조를 우선합니다."),
     code: "projection",
   },
   {
     number: "note 03",
-    meta: "uncertainty",
-    title: "모르는 것을 모른다고 말하게 만든다",
-    body: "RAG가 확신에 차서 틀리는 순간이 가장 위험합니다. retrieval이 약할 때를 시스템 스스로 알아채도록 uncertainty-aware 설계를 지향합니다. 신뢰도가 낮으면 답을 보류하거나 근거를 드러내는 쪽으로 판단의 흐름을 설계합니다.",
+    meta: t("uncertainty"),
+    title: t("모르는 것을 모른다고 말하게 만든다"),
+    body: t("RAG가 확신에 차서 틀리는 순간이 가장 위험합니다. retrieval이 약할 때를 시스템 스스로 알아채도록 uncertainty-aware 설계를 지향합니다. 신뢰도가 낮으면 답을 보류하거나 근거를 드러내는 쪽으로 판단의 흐름을 설계합니다."),
     code: "uncertainty-aware",
   },
 ];
@@ -122,28 +127,28 @@ const stackGroups: StackGroup[] = [
 const projects = [
   {
     name: "Sigak",
-    href: "/projects/sigak",
-    cap: "Folder · platform",
-    status: "In progress",
+    href: localPath("/projects/sigak", locale),
+    cap: t("Folder · platform"),
+    status: t("In progress"),
     statusTone: "progress",
-    body: "AI 기술 뉴스를 다루는 Search/RAG Reliability Platform. 하이브리드 검색과 RAG를 운영 환경에서 굴리면서, 검색이 틀리는 순간을 감지하고 신뢰도를 평가하는 구조를 실험하는 메인 프로젝트입니다.",
+    body: t("AI 기술 뉴스를 다루는 Search/RAG Reliability Platform. 하이브리드 검색과 RAG를 운영 환경에서 굴리면서, 검색이 틀리는 순간을 감지하고 신뢰도를 평가하는 구조를 실험하는 메인 프로젝트입니다."),
     tags: ["Hybrid Retrieval", "GraphRAG", "Airflow ETL", "Reliability"],
-    linkLabel: "Open Sigak folder",
+    linkLabel: t("Open Sigak folder"),
   },
   {
     name: "Yonghyun Blog",
-    href: "/projects/yonghyun-blog",
-    cap: "Folder · archive",
-    status: "Live",
+    href: localPath("/projects/yonghyun-blog", locale),
+    cap: t("Folder · archive"),
+    status: t("Live"),
     statusTone: "live",
-    body: "설계 판단, dev-log, deep-dive를 기록하는 기술 아카이브. 결정의 이유와 검증 과정을 남기는, 이 About 페이지가 속한 사이트 그 자체입니다.",
+    body: t("설계 판단, dev-log, deep-dive를 기록하는 기술 아카이브. 결정의 이유와 검증 과정을 남기는, 이 About 페이지가 속한 사이트 그 자체입니다."),
     tags: ["Design notes", "Dev log", "Deep dive"],
-    linkLabel: "Open blog folder",
+    linkLabel: t("Open blog folder"),
   },
 ];
 
 const contactLinks = [
-  { label: "Email", href: "mailto:yh47529722@gmail.com", value: "yh47529722@gmail.com" },
+  { label: t("Email"), href: "mailto:yh47529722@gmail.com", value: "yh47529722@gmail.com" },
   { label: "GitHub", href: "https://github.com/yh4752", value: "github.com/yh4752", external: true },
   {
     label: "LinkedIn",
@@ -155,45 +160,37 @@ const contactLinks = [
 ---
 
 <BaseLayout
-  title="About"
-  description="검색과 RAG의 실패 지점을 추적하고 백엔드 구조로 검증 가능한 흐름을 만드는 Yonghyun의 소개"
+  title={copy.about}
+  description={t("검색과 RAG의 실패 지점을 추적하고 백엔드 구조로 검증 가능한 흐름을 만드는 Yonghyun의 소개")}
   canonicalPath="/about"
   hideFooter
 >
   <div class="about-shell">
-    <div class="crumb" aria-label="현재 위치">
-      <span class="seg">archive</span><span class="slash">/</span><span class="cur">about</span>
+    <div class="crumb" aria-label={t("현재 위치")}>
+      <span class="seg">{t("archive")}</span><span class="slash">/</span><span class="cur">{t("about")}</span>
     </div>
 
     <section class="hero" aria-labelledby="about-title">
-      <p class="kicker">About · Profile <span>· 약 30초</span></p>
+      <p class="kicker">{t("About · Profile")} <span>{t("· 약 30초")}</span></p>
       <h1 id="about-title">
-        검색과 RAG가 <span>언제 틀리는지</span>를 보고,<br />
-        그 판단을 설계로 남깁니다.
+        {locale === "ko"
+          ? <>검색과 RAG가 <span>언제 틀리는지</span>를 보고,<br />그 판단을 설계로 남깁니다.</>
+          : t("검색과 RAG가 언제 틀리는지를 보고, 그 판단을 설계로 남깁니다.")}
       </h1>
       <p class="lede">
-        AI 백엔드와 Search/RAG 시스템을 만드는 엔지니어입니다. 결과물을 나열하기보다, 어떤 문제를 봤고
-        왜 그 구조를 선택했는지 - 설계 판단과 검증 과정을 기록하는 쪽에 가깝습니다.
+        {t("AI 백엔드와 Search/RAG 시스템을 만드는 엔지니어입니다. 결과물을 나열하기보다, 어떤 문제를 봤고 왜 그 구조를 선택했는지 - 설계 판단과 검증 과정을 기록하는 쪽에 가깝습니다.")}
       </p>
     </section>
 
     <section class="sec" aria-labelledby="profile-title">
       <div class="sec-head">
         <span class="idx">01</span>
-        <h2 id="profile-title">Profile</h2>
-        <span class="meta">who · what</span>
+        <h2 id="profile-title">{t("Profile")}</h2>
+        <span class="meta">{t("who · what")}</span>
       </div>
       <div class="prose">
-        <p>
-          주로 다루는 문제는 <strong>검색의 신뢰도</strong>입니다. RAG와 검색 시스템이 그럴듯하지만
-          틀린 답을 낼 때, 그게 어디서 어긋났는지 추적하고 운영 환경에서 검색 품질을 측정 가능한
-          형태로 만드는 일에 관심이 있습니다.
-        </p>
-        <p>
-          현재 <strong>군 복무 중 운영 환경</strong>에서 Hybrid Retrieval, GraphRAG, Airflow 기반
-          증분 ETL, 그리고 RDB와 검색·벡터 저장소를 동기화하는 구조를 직접 설계·구현하고 있습니다.
-          작은 데모가 아니라 계속 도는 시스템 위에서 검색 품질과 백엔드 아키텍처를 함께 고민합니다.
-        </p>
+        <p>{t("주로 다루는 문제는 검색의 신뢰도입니다. RAG와 검색 시스템이 그럴듯하지만 틀린 답을 낼 때, 그게 어디서 어긋났는지 추적하고 운영 환경에서 검색 품질을 측정 가능한 형태로 만드는 일에 관심이 있습니다.")}</p>
+        <p>{t("현재 군 복무 중 운영 환경에서 Hybrid Retrieval, GraphRAG, Airflow 기반 증분 ETL, 그리고 RDB와 검색·벡터 저장소를 동기화하는 구조를 직접 설계·구현하고 있습니다. 작은 데모가 아니라 계속 도는 시스템 위에서 검색 품질과 백엔드 아키텍처를 함께 고민합니다.")}</p>
       </div>
       <div class="facts">
         {
@@ -210,8 +207,8 @@ const contactLinks = [
     <section class="sec" aria-labelledby="work-title">
       <div class="sec-head">
         <span class="idx">02</span>
-        <h2 id="work-title">How I Work</h2>
-        <span class="meta">3 notes</span>
+        <h2 id="work-title">{t("How I Work")}</h2>
+        <span class="meta">{t("3 notes")}</span>
       </div>
       <div class="notes">
         {
@@ -219,11 +216,9 @@ const contactLinks = [
             <article class="note">
               <p class="note-meta"><strong>{note.number}</strong> · {note.meta}</p>
               <h3>{note.title}</h3>
-              <p>
-                {note.body.split(note.code)[0]}
-                <code>{note.code}</code>
-                {note.body.split(note.code).slice(1).join(note.code)}
-              </p>
+              <p>{note.body.includes(note.code)
+                ? <>{note.body.split(note.code)[0]}<code>{note.code}</code>{note.body.split(note.code).slice(1).join(note.code)}</>
+                : note.body}</p>
             </article>
           ))
         }
@@ -233,8 +228,8 @@ const contactLinks = [
     <section class="sec" aria-labelledby="stack-title">
       <div class="sec-head">
         <span class="idx">03</span>
-        <h2 id="stack-title">Stack</h2>
-        <span class="meta">tools in use</span>
+        <h2 id="stack-title">{t("Stack")}</h2>
+        <span class="meta">{t("tools in use")}</span>
       </div>
       <div class="stack">
         {
@@ -255,14 +250,14 @@ const contactLinks = [
           ))
         }
       </div>
-      <p class="stack-note"><span>●</span> 실제 운영 경험과 현재 포트폴리오 프로젝트에서 다루는 도구를 중심으로 정리했습니다.</p>
+      <p class="stack-note"><span>●</span> {t("실제 운영 경험과 현재 포트폴리오 프로젝트에서 다루는 도구를 중심으로 정리했습니다.")}</p>
     </section>
 
     <section class="sec" aria-labelledby="projects-title">
       <div class="sec-head">
         <span class="idx">04</span>
-        <h2 id="projects-title">Current Projects</h2>
-        <span class="meta">2 items</span>
+        <h2 id="projects-title">{t("Current Projects")}</h2>
+        <span class="meta">{t("2 items")}</span>
       </div>
       <div class="projects">
         {
@@ -277,7 +272,7 @@ const contactLinks = [
               <ul>
                 {project.tags.map((tag) => <li>{tag}</li>)}
               </ul>
-              <span class="go">프로젝트 보기 <span aria-hidden="true">→</span></span>
+              <span class="go">{t("프로젝트 보기")} <span aria-hidden="true">→</span></span>
             </a>
           ))
         }
@@ -287,8 +282,8 @@ const contactLinks = [
     <section class="sec" aria-labelledby="contact-title">
       <div class="sec-head">
         <span class="idx">05</span>
-        <h2 id="contact-title">Contact</h2>
-        <span class="meta">say hello</span>
+        <h2 id="contact-title">{t("Contact")}</h2>
+        <span class="meta">{t("say hello")}</span>
       </div>
       <div class="contact-rows">
         {
@@ -311,11 +306,11 @@ const contactLinks = [
 
   <footer class="about-footer">
     <div>
-      <span>Yonghyun / archive · 김용현 · Yonghyun Kim</span>
-      <nav aria-label="About footer links">
+      <span>{t("Yonghyun / archive · 김용현 · Yonghyun Kim")}</span>
+      <nav aria-label={t("About footer links")}>
         <a href="https://github.com/yh4752" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://www.linkedin.com/in/yh4752/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a href="mailto:yh47529722@gmail.com">Email</a>
+        <a href="mailto:yh47529722@gmail.com">{t("Email")}</a>
       </nav>
     </div>
   </footer>

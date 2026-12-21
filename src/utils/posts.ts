@@ -1,7 +1,9 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { projectFromId, slugFromId } from "./slugs";
+import { localPath } from "../data/locales.mjs";
+import type { Locale } from "../data/i18n";
 
-export type BlogPost = CollectionEntry<"blog"> & {
+export type BlogPost = CollectionEntry<"blog" | "blogEn" | "blogJa"> & {
   project: string;
   slug: string;
   href: string;
@@ -13,22 +15,47 @@ export type BlogPostFilters = {
   tags?: string[];
 };
 
-export async function getPublishedPosts(): Promise<BlogPost[]> {
+export async function getPublishedPosts(locale: Locale = "ko"): Promise<BlogPost[]> {
   const posts = await getCollection("blog");
+  const translations = locale === "ko" ? undefined : new Map(
+    (await getCollection(locale === "en" ? "blogEn" : "blogJa")).map((post) => [post.id, post]),
+  );
   return posts
     .filter((post) => post.data.draft === false)
-    .map((post) => {
+    .flatMap((post) => {
+      const entry = translations ? translations.get(post.id) : post;
+      if (!entry) return [];
       const project = post.data.project || projectFromId(post.id);
       const slug = post.data.slug ?? slugFromId(post.id);
-      return {
-        ...post,
+      return [{
+        ...entry,
         project,
         slug,
-        href: `/blog/${post.data.permalinkProject ?? project}/${slug}`,
-      };
+        href: localPath(`/blog/${post.data.permalinkProject ?? project}/${slug}`, locale),
+      }];
     })
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime()
       || (a.data.seriesOrder ?? Number.MAX_SAFE_INTEGER) - (b.data.seriesOrder ?? Number.MAX_SAFE_INTEGER));
+}
+
+export async function getBlogPostPaths(locale: Locale = "ko") {
+  const posts = await getPublishedPosts(locale);
+  return posts.map((post, index) => {
+    const series = post.data.seriesOrder
+      ? posts.filter((item) => item.project === post.project && item.data.seriesOrder)
+          .sort((a, b) => a.data.seriesOrder! - b.data.seriesOrder!)
+      : undefined;
+    const position = series?.indexOf(post) ?? index;
+    return {
+      params: { project: post.data.permalinkProject ?? post.project, slug: post.slug },
+      props: {
+        post,
+        previous: series ? series[position - 1] : posts[index + 1],
+        next: series ? series[position + 1] : posts[index - 1],
+        relatedPosts: getRelatedPosts(posts, post),
+      },
+    };
+  });
 }
 
 export function filterPosts(posts: BlogPost[], filters: BlogPostFilters): BlogPost[] {

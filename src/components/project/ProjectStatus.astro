@@ -1,9 +1,11 @@
 ---
+import { messages } from "../../data/i18n";
 import type { ProjectStatus } from "../../data/projects";
 
 type Props = { status: ProjectStatus };
+const copy = messages(Astro.url.pathname);
 const { status } = Astro.props;
-const labels = { active: "진행 중", paused: "보류", complete: "완료" };
+
 ---
 <span class="project-status">
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
@@ -12,7 +14,7 @@ const labels = { active: "진행 중", paused: "보류", complete: "완료" };
     {status === "active" && <path d="M8 4v4l2.5 1.5" />}
     {status === "paused" && <path d="M6 6v4m4-4v4" />}
   </svg>
-  {labels[status]}
+  {copy[status]}
 </span>
 <style>
   .project-status {

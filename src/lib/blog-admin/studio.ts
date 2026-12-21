@@ -1,5 +1,5 @@
 import type { Crepe } from "@milkdown/crepe";
-import type { Draft, DraftSummary, StoredDraft } from "./drafts";
+import type { Draft, DraftSummary, EditorDraft } from "./drafts";
 import type { Publication } from "./publish";
 import { adminPath } from "./locations";
 
@@ -80,7 +80,7 @@ export function initStudio(root: HTMLElement) {
   let editor: Crepe | undefined;
   let editorFailed = false;
   let mode: Mode = "edit";
-  let saved: StoredDraft | undefined;
+  let saved: EditorDraft | undefined;
   let baseline = "";
   type Operation = "open" | "save" | "publish" | "other";
   let busy: Operation | undefined;
@@ -176,7 +176,7 @@ export function initStudio(root: HTMLElement) {
     const draft = readForm();
     const dirty = JSON.stringify(draft) !== baseline;
     const submitted = publication.stage !== "draft";
-    const state = submitted ? "읽기 전용" : busy === "save" ? "저장 중…" : busy === "publish" ? "발행 요청 중…"
+    const state = submitted ? "읽기 전용" : busy === "save" ? "저장 중…" : busy === "publish" ? "PR 만드는 중…"
       : dirty ? "저장하지 않은 변경" : saved ? "✓ 저장됨" + savedAt : "새 초안";
     if (state !== saveState.textContent) saveState.textContent = state;
     saveState.toggleAttribute("data-dirty", dirty && !busy && !submitted);
@@ -187,6 +187,14 @@ export function initStudio(root: HTMLElement) {
     element("[data-tag-count]").textContent = draft.tags.length + " / 15";
     const missing = missingFields(draft);
     element("[data-progress]").textContent = missing.length ? "필수 항목 " + (5 - missing.length) + " / 5" : "✓ 필수 항목 완료";
+    const translationState = element("[data-translation-state]");
+    translationState.hidden = submitted || !saved;
+    const before = saved && baseline ? JSON.parse(baseline) as Draft : undefined;
+    const textChanged = before && (draft.title.trim() !== before.title.trim()
+      || draft.summary.trim() !== before.summary.trim() || draft.body.trim() !== before.body.trim());
+    translationState.textContent = saved?.translationsReady && !textChanged
+      ? "영어·일본어 번역이 저장되어 있습니다."
+      : "발행 전에 이 초안 주소를 Codex에 전달해 영어·일본어 번역을 추가하세요.";
     element("[data-editor-hint]").hidden = submitted || mode === "preview";
     if (mode === "preview") {
       element("[data-preview-meta]").textContent = [type.selectedOptions[0].text, draft.date].filter(Boolean).join(" · ");
@@ -391,13 +399,13 @@ export function initStudio(root: HTMLElement) {
       if (published) {
         announce("공개 글의 최신 버전과 저장된 수정본을 확인하고 있습니다.");
         const { project, file } = published.dataset;
-        saved = await post<StoredDraft>("revisions", { project, file });
+        saved = await post<EditorDraft>("revisions", { project, file });
         id = saved.id;
         returnToPost = element("[data-panel=published]").hidden ? undefined : published;
       } else {
         returnToPost = undefined;
         element("[data-list-info]").textContent = id ? "초안을 여는 중입니다." : "";
-        saved = id ? await api<StoredDraft>("drafts?id=" + encodeURIComponent(id)) : undefined;
+        saved = id ? await api<EditorDraft>("drafts?id=" + encodeURIComponent(id)) : undefined;
       }
       await editor?.destroy();
       editor = undefined;
@@ -434,7 +442,10 @@ export function initStudio(root: HTMLElement) {
   async function save() {
     const draft = readForm();
     if (saved && JSON.stringify(draft) === baseline) return saved;
-    const current = await post<StoredDraft>("drafts", { id: saved?.id, revision: saved?.revision, draft });
+    const originalBody = saved && baseline && draft.body === (JSON.parse(baseline) as Draft).body ? saved.body : draft.body;
+    const current = await post<EditorDraft>("drafts", {
+      id: saved?.id, revision: saved?.revision, draft: { ...draft, body: originalBody },
+    });
     saved = current;
     savedAt = " · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
     if (!current.target) element("[data-composer-title]").textContent = "글 편집";
@@ -645,8 +656,8 @@ export function initStudio(root: HTMLElement) {
       ? missing.map(([name]) => name).join(" · ") : draft.title + " · " + draft.date;
     element("[data-confirm-message]").textContent = incomplete
       ? (draft.date ? "빠진 항목이 있어도 비공개 초안으로 저장할 수 있습니다." : "초안을 저장하려면 날짜를 입력해 주세요.")
-      : editing ? "수정 내용과 새 첨부 파일이 공개 GitHub PR에 올라갑니다. 검증 후 병합하면 기존 주소의 글이 바뀝니다."
-      : "현재 글과 본문에서 사용한 이미지가 공개 GitHub PR에 올라갑니다. 검증을 통과하고 병합하면 블로그에 배포됩니다.";
+      : editing ? "저장된 세 언어와 새 첨부 파일을 공개 GitHub PR에서 검토한 뒤 병합하면 기존 주소에 반영됩니다."
+      : "한국어 원문과 저장된 영어·일본어 번역을 첨부 이미지와 함께 공개 GitHub PR에 올립니다. 검증을 통과하면 병합해서 발행할 수 있습니다.";
     element("[value=fix]").hidden = !incomplete;
     element("[value=publish]").hidden = incomplete;
     if (incomplete) {
@@ -665,7 +676,7 @@ export function initStudio(root: HTMLElement) {
     }
     if (!await ask(dialog, "publish")) return;
     void run(async () => {
-      announce("발행용 검증을 시작하는 중입니다.");
+      announce("초안을 저장하고 세 언어의 발행 준비 상태를 확인합니다.");
       const draft = await save();
       publication = await post<Publication>("publication", { action: "publish", id: draft.id, revision: draft.revision });
       announce("");

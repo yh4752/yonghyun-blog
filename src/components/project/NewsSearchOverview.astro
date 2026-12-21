@@ -1,29 +1,31 @@
 ---
+import { translateLabel } from "../../data/i18n";
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
 const base = "/news-search";
 const repo = "https://github.com/yh4752/news-indexing-pipeline/blob/cdce33b/src/news_rag_reconstruction";
 const steps = [
-  { icon: "airflow", name: "원본 ES에서 읽기", desc: "RSS 링크로 기사 ID를 만든다. 10분마다 Airflow가 컨테이너를 실행해 원본 ID와 SQLite의 완료 기록을 비교한다.", code: "incremental" },
-  { icon: "python", name: "제목과 본문 벡터화", desc: "새 기사만 읽고 본문을 작은 단위인 청크로 나눈다. 청크마다 제목과 해당 청크의 벡터를 한 쌍으로 묶는다.", code: "v2_pipeline" },
-  { icon: "qdrant", name: "두 저장소에 쓰기", desc: "검색용 ES에는 기사 한 건을, Qdrant에는 청크마다 포인트 하나를 쓴다. 두 곳을 검증한 후 완료 ID를 기록한다.", code: "incremental" },
-  { icon: "fastapi", name: "기사 단위로 반환", desc: "질문에서 읽은 날짜를 두 검색에 적용한다. 같은 기사의 청크를 묶고 키워드·벡터 검색 순위를 합쳐 기사 목록을 돌려준다.", code: "search" },
+  { icon: "airflow", name: t("원본 ES에서 읽기"), desc: t("RSS 링크로 기사 ID를 만든다. 10분마다 Airflow가 컨테이너를 실행해 원본 ID와 SQLite의 완료 기록을 비교한다."), code: "incremental" },
+  { icon: "python", name: t("제목과 본문 벡터화"), desc: t("새 기사만 읽고 본문을 작은 단위인 청크로 나눈다. 청크마다 제목과 해당 청크의 벡터를 한 쌍으로 묶는다."), code: "v2_pipeline" },
+  { icon: "qdrant", name: t("두 저장소에 쓰기"), desc: t("검색용 ES에는 기사 한 건을, Qdrant에는 청크마다 포인트 하나를 쓴다. 두 곳을 검증한 후 완료 ID를 기록한다."), code: "incremental" },
+  { icon: "fastapi", name: t("기사 단위로 반환"), desc: t("질문에서 읽은 날짜를 두 검색에 적용한다. 같은 기사의 청크를 묶고 키워드·벡터 검색 순위를 합쳐 기사 목록을 돌려준다."), code: "search" },
 ];
 ---
 <section class="news" aria-labelledby="structure">
-  <h2 id="structure">뉴스 한 건이 답변의 근거가 되기까지</h2>
-  <p>팀원은 수집한 기사를 MinIO에서 원본 Elasticsearch(ES)로 옮겼다. 나는 이 저장소를 읽는 색인 작업부터 검색 API와 자체 화면의 답변 생성까지 맡았다.</p>
+  <h2 id="structure">{t("뉴스 한 건이 답변의 근거가 되기까지")}</h2>
+  <p>{t("팀원은 수집한 기사를 MinIO에서 원본 Elasticsearch(ES)로 옮겼다. 나는 이 저장소를 읽는 색인 작업부터 검색 API와 자체 화면의 답변 생성까지 맡았다.")}</p>
   <figure>
-    <a class="diagram" href={base + "/architecture.png"} aria-label="발표자료의 전체 구조도 원본 열기">
-      <img src={base + "/architecture.png"} width="2652" height="873" alt="팀원의 MinIO와 원본 ES에서 출발해 Airflow와 Python 작업을 거쳐 검색용 ES와 Qdrant로 나뉜다. FastAPI가 두 순위를 합쳐 연동 API와 자체 UI로 보낸다." />
+    <a class="diagram" href={base + "/architecture.png"} aria-label={t("발표자료의 전체 구조도 원본 열기")}>
+      <img src={base + "/architecture.png"} width="2652" height="873" alt={t("팀원의 MinIO와 원본 ES에서 출발해 Airflow와 Python 작업을 거쳐 검색용 ES와 Qdrant로 나뉜다. FastAPI가 두 순위를 합쳐 연동 API와 자체 UI로 보낸다.")} />
     </a>
-    <figcaption><span class="pan">옆으로 밀어 전체 흐름 보기 →</span> 발표자료 1장에 사용한 기능 구성도 · 회색은 팀원 담당, 초록색은 내 담당 범위다. <a href={base + "/architecture.png"}>원본 확대 ↗</a></figcaption>
+    <figcaption><span class="pan">{t("옆으로 밀어 전체 흐름 보기 →")}</span> {t("발표자료 1장에 사용한 기능 구성도 · 회색은 팀원 담당, 초록색은 내 담당 범위다.")} <a href={base + "/architecture.png"}>{t("원본 확대 ↗")}</a></figcaption>
   </figure>
-  <p>“어제 발표한 리콜 자료를 찾아줘”라고 입력하면, 당시에는 LLM이 ‘어제’를 해석하고 서버가 날짜 범위를 만들어 두 저장소에 적용했다. 키워드와 의미로 각각 찾은 기사를 순위 기반 방식인 RRF로 합쳤다.</p>
+  <p>{t("“어제 발표한 리콜 자료를 찾아줘”라고 입력하면, 당시에는 LLM이 ‘어제’를 해석하고 서버가 날짜 범위를 만들어 두 저장소에 적용했다. 키워드와 의미로 각각 찾은 기사를 순위 기반 방식인 RRF로 합쳤다.")}</p>
   <div class="branches">
-    <div><b>연동 API → 기사 목록</b>다른 서비스가 도구로 호출하면 검색한 기사를 그대로 돌려줬다.</div>
-    <div><b>자체 UI → 요약 답변</b>LangChain으로 검색한 기사를 요약하고 FastAPI에서 Spring을 거쳐 React 화면에 답변을 조금씩 전달했다.</div>
+    <div><b>{t("연동 API → 기사 목록")}</b>{t("다른 서비스가 도구로 호출하면 검색한 기사를 그대로 돌려줬다.")}</div>
+    <div><b>{t("자체 UI → 요약 답변")}</b>{t("LangChain으로 검색한 기사를 요약하고 FastAPI에서 Spring을 거쳐 React 화면에 답변을 조금씩 전달했다.")}</div>
   </div>
-  <h2 id="trace">공개 코드로 따라가는 데이터 흐름</h2>
-  <p>전역 후 AI 개발 도구와 함께 일본어 RSS로 색인과 검색을 재구성했다. 공개 코드는 기사 목록을 반환하는 단계까지 다룬다. 아래 단계마다 해당 구현을 연결했다.</p>
+  <h2 id="trace">{t("공개 코드로 따라가는 데이터 흐름")}</h2>
+  <p>{t("전역 후 AI 개발 도구와 함께 일본어 RSS로 색인과 검색을 재구성했다. 공개 코드는 기사 목록을 반환하는 단계까지 다룬다. 아래 단계마다 해당 구현을 연결했다.")}</p>
   <ol>
     {steps.map((step, i) => (
       <li>
@@ -34,30 +36,30 @@ const steps = [
     ))}
   </ol>
   <section class="evidence" aria-labelledby="run">
-    <h3 id="run">두 번 다 성공했는데, 어느 쪽에서 새 기사를 썼을까?</h3>
-    <p>2026년 12월 17일 · 한국 시각 · 공개용 재구성 환경에서 저장한 실행 기록</p>
+    <h3 id="run">{t("두 번 다 성공했는데, 어느 쪽에서 새 기사를 썼을까?")}</h3>
+    <p>{t("2026년 12월 17일 · 한국 시각 · 공개용 재구성 환경에서 저장한 실행 기록")}</p>
     <div class="switcher">
-      <input type="radio" name="record" id="first" checked /><label for="first">19:40 색인</label>
-      <input type="radio" name="record" id="second" /><label for="second">19:50 재확인</label>
-      <input type="radio" name="record" id="result" /><label for="result">19:52 검색</label>
+      <input type="radio" name="record" id="first" checked /><label for="first">{t("19:40 색인")}</label>
+      <input type="radio" name="record" id="second" /><label for="second">{t("19:50 재확인")}</label>
+      <input type="radio" name="record" id="result" /><label for="result">{t("19:52 검색")}</label>
       {["1940","1950"].map((time, i) => (
         <div class:list={["panel", i ? "second" : "first"]}>
           <a href={base + "/airflow-" + time + ".png"} class="shot">
-            <img width="2310" height="1605" src={base + "/airflow-" + time + ".png"} alt={i ? "19시 50분 Airflow의 DockerOperator 성공 로그 원본" : "19시 40분 Airflow의 DockerOperator 성공 로그 원본"} />
+            <img width="2310" height="1605" src={base + "/airflow-" + time + ".png"} alt={i ? t("19시 50분 Airflow의 DockerOperator 성공 로그 원본") : t("19시 40분 Airflow의 DockerOperator 성공 로그 원본")} />
           </a>
           <div>
-            <b>{i ? "49건 모두 처리 완료" : "49건 중 48건 건너뜀"}</b>
-            <p>{i ? "앞선 실행에서 저장한 기사도 완료 목록에 들어갔다. 임베딩 입력과 두 저장소 쓰기가 모두 0건이었다." : "새 기사 한 건의 제목과 본문을 벡터화했다. 검색용 ES에 문서 하나, Qdrant에 포인트 하나를 썼다."}</p>
-            <a href={base + "/detail-" + time + ".png"}>로그 상세 화면 ↗</a> · <a href={base + (i ? "/1050" : "/1040") + "-worker.json"}>워커 JSON ↗</a>
+            <b>{i ? t("49건 모두 처리 완료") : t("49건 중 48건 건너뜀")}</b>
+            <p>{i ? t("앞선 실행에서 저장한 기사도 완료 목록에 들어갔다. 임베딩 입력과 두 저장소 쓰기가 모두 0건이었다.") : t("새 기사 한 건의 제목과 본문을 벡터화했다. 검색용 ES에 문서 하나, Qdrant에 포인트 하나를 썼다.")}</p>
+            <a href={base + "/detail-" + time + ".png"}>{t("로그 상세 화면 ↗")}</a> · <a href={base + (i ? "/1050" : "/1040") + "-worker.json"}>{t("워커 JSON ↗")}</a>
           </div>
         </div>
       ))}
       <div class="panel result">
-        <div class="request"><code>POST /v1/search · 200</code><b lang="ja">昨日の国土交通省の報道発表を教えて</b>어제 국토교통성이 발표한 보도자료를 알려줘.</div>
+        <div class="request"><code>POST /v1/search · 200</code><b lang="ja">昨日の国土交通省の報道発表を教えて</b>{t("어제 국토교통성이 발표한 보도자료를 알려줘.")}</div>
         <div>
-          <b>12월 16일 발행한 자료 두 건</b>
-          <p>MLIT 기사 <code>6cd369e1…</code>와 <code>7d2daea6…</code>가 돌아왔다. 두 ID 모두 원본 ES, 검색 ES와 Qdrant에 있었다. 이 로그만으로는 두 건 중 19시 40분에 색인한 기사가 있는지 알 수 없다.</p>
-          <a href={base + "/request.json"}>요청 ↗</a> · <a href={base + "/response-excerpt.json"}>응답 발췌 ↗</a> · <a href={base + "/article-ids.csv"}>ID 대조표 ↗</a>
+          <b>{t("12월 16일 발행한 자료 두 건")}</b>
+          <p>{t("MLIT 기사")} <code>6cd369e1…</code>{t("와")} <code>7d2daea6…</code>{t("가 돌아왔다. 두 ID 모두 원본 ES, 검색 ES와 Qdrant에 있었다. 이 로그만으로는 두 건 중 19시 40분에 색인한 기사가 있는지 알 수 없다.")}</p>
+          <a href={base + "/request.json"}>{t("요청 ↗")}</a> · <a href={base + "/response-excerpt.json"}>{t("응답 발췌 ↗")}</a> · <a href={base + "/article-ids.csv"}>{t("ID 대조표 ↗")}</a>
         </div>
       </div>
     </div>

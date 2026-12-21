@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { AdminError, beginOAuth, takeOAuth } from "../src/lib/blog-admin/auth.ts";
-import { prepareDraftImport, storeDraftImport } from "../src/lib/blog-admin/draft-import.ts";
-import { getDraft, publishableFiles } from "../src/lib/blog-admin/drafts.ts";
+import { attachDraftTranslations, prepareDraftImport, storeDraftImport } from "../src/lib/blog-admin/draft-import.ts";
+import { currentTranslations, getDraft, publishableFiles } from "../src/lib/blog-admin/drafts.ts";
 import { adminPath } from "../src/lib/blog-admin/locations.ts";
 
 const frontmatter = {
@@ -60,6 +60,43 @@ test("missing and external attachments fail validation before storage", async (t
   await assert.rejects(prepareDraftImport({ ...input, body: "![누락](./missing.png)" }), /찾을 수 없습니다/);
   await assert.rejects(prepareDraftImport({ ...input, body: "![한 단계 위](../outside.png)" }), /범위를 벗어났습니다/);
   assert.equal((await prepareDraftImport({ ...input, body: "![한 단계 위](../outside.png)" }, input.root)).attachments.length, 1);
+});
+
+test("an authored draft shares one private asset between three language versions", async (t) => {
+  const input = await fixture(t);
+  const prepared = await prepareDraftImport({ ...input, body: "## 요약\n\n![배포](flow%20diagram.png)" }, undefined, {
+    en: { title: "New post", summary: "Summary", body: "## Overview\n\n![Deployment](flow%20diagram.png)" },
+    ja: { title: "新しい記事", summary: "要約", body: "## 概要\n\n![デプロイ](flow%20diagram.png)" },
+  });
+  assert.equal(prepared.attachments.length, 1);
+  const image = "./assets/" + prepared.id + "/" + prepared.attachments[0].name;
+  assert.ok(prepared.draft.body.includes(image));
+  assert.ok(currentTranslations(prepared.draft).en.body.includes("![Deployment](" + image + ")"));
+  assert.ok(currentTranslations(prepared.draft).ja.body.includes("![デプロイ](" + image + ")"));
+});
+
+test("attaching translations to an existing draft checks its source and saves against its revision", async () => {
+  const id = "2026-12-10-0123456789abcdef";
+  const draft = { ...frontmatter, body: "## 요약" };
+  const translations = {
+    en: { title: "New post", summary: "Summary", body: "## Overview" },
+    ja: { title: "新しい記事", summary: "要約", body: "## 概要" },
+  };
+  let stored = Buffer.from(JSON.stringify(draft));
+  const sha = "a".repeat(40);
+  const repo = {
+    info: async () => ({ private: true }),
+    file: async () => ({ sha, bytes: stored }),
+    save: async (_path, body, _message, expected) => {
+      assert.equal(expected, sha);
+      stored = body;
+      return sha;
+    },
+  };
+  await assert.rejects(attachDraftTranslations(repo, id, { ...draft, title: "이전 제목" }, translations), /저장된 한국어 초안/);
+  assert.deepEqual(await attachDraftTranslations(repo, id, draft, translations), { id, reused: false });
+  assert.equal(currentTranslations(await getDraft(repo, id)).ja.title, "新しい記事");
+  assert.deepEqual(await attachDraftTranslations(repo, id, draft, translations), { id, reused: true });
 });
 
 test("one private commit adds the draft and its attachments and an identical reimport preserves edits", async (t) => {

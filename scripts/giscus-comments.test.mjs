@@ -65,7 +65,7 @@ test("Giscus embeds include the complete client contract and stay out of Pagefin
     /data-emit-metadata="0"/,
     /data-input-position=\{site\.comments\.inputPosition\}/,
     /data-theme="preferred_color_scheme"/,
-    /data-lang=\{site\.language\}/,
+    /data-lang=\{locale\}/,
     /data-loading="lazy"/,
     /crossorigin="anonymous"/,
     /\basync\b/,

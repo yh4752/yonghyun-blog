@@ -1,5 +1,5 @@
-export function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("ko-KR", {
+export function formatDate(date: Date, locale = "ko"): string {
+  return new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -7,8 +7,8 @@ export function formatDate(date: Date): string {
   }).format(date);
 }
 
-export function formatShortDate(date: Date): string {
-  return new Intl.DateTimeFormat("ko-KR", {
+export function formatShortDate(date: Date, locale = "ko"): string {
+  return new Intl.DateTimeFormat(locale, {
     month: "2-digit",
     day: "2-digit",
     timeZone: "Asia/Seoul",

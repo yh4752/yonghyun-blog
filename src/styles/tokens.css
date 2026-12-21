@@ -14,6 +14,11 @@
   font-display: swap;
 }
 
+html[lang="ja"] {
+  --font-sans: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  --font-kr: var(--font-sans);
+}
+
 :root {
   color-scheme: light;
   --color-bg: #eef1f6;

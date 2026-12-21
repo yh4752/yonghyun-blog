@@ -66,8 +66,9 @@ test("related post references resolve to visible internal links", () => {
 
   assert.match(postsUtil, /export function getRelatedPosts/);
   assert.match(postsUtil, /post\.data\.relatedPosts/);
-  assert.match(postRoute, /getRelatedPosts\(posts, post\)/);
+  assert.match(postRoute, /getBlogPostPaths\(\)/);
+  assert.match(postsUtil, /getRelatedPosts\(posts, post\)/);
   assert.match(postLayout, /<RelatedPosts posts=\{relatedPosts\}/);
   assert.match(relatedPosts, /href=\{post\.href\}/);
-  assert.match(relatedPosts, /관련 글/);
+  assert.match(relatedPosts, /copy\.related/);
 });

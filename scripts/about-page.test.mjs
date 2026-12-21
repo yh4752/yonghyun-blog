@@ -30,7 +30,7 @@ test("about page exposes professional links without sensitive resume details", (
 
 test("about page follows the Claude profile handoff structure", () => {
   for (const required of [
-    "archive</span><span class=\"slash\">/</span><span class=\"cur\">about",
+    'class="seg".*class="slash".*class="cur"',
     "검색과 RAG가",
     "언제 틀리는지",
     "그 판단을 설계로 남깁니다",

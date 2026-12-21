@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { prepareDraftImport, storeDraftImport } from "../src/lib/blog-admin/draft-import.ts";
+import { attachDraftTranslations, prepareDraftImport, storeDraftImport } from "../src/lib/blog-admin/draft-import.ts";
+import { asRecord, draftId, readDraft, readTranslation } from "../src/lib/blog-admin/drafts.ts";
 import { GitHubRepository } from "../src/lib/blog-admin/github.ts";
 import { adminPath } from "../src/lib/blog-admin/locations.ts";
 import { readMarkdownFile } from "./blog-ops/markdown.mjs";
 
-const usage = "Usage: npm run admin:draft -- <post.md> [--dry-run] [--assets-root <directory>]";
+const usage = "Usage: npm run admin:draft -- <ko.md> [--en <en.md> --ja <ja.md>] [--dry-run] [--assets-root <directory>] [--draft-id <id>]";
 const defaultRepo = "yh4752/yonghyun-blog-drafts";
 const defaultOrigin = "https://yonghyun-blog.vercel.app";
 
@@ -22,7 +23,10 @@ function githubToken() {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { "dry-run": { type: "boolean" }, "assets-root": { type: "string" }, help: { type: "boolean" } },
+    options: {
+      "dry-run": { type: "boolean" }, "assets-root": { type: "string" }, help: { type: "boolean" },
+      en: { type: "string" }, ja: { type: "string" }, "draft-id": { type: "string" },
+    },
   });
   if (values.help) {
     console.log(usage);
@@ -38,7 +42,21 @@ async function main() {
   }
   const post = readMarkdownFile(positionals[0]);
   if (!post.hasFrontmatter) throw new Error("Markdown 파일에 YAML frontmatter가 필요합니다.");
-  const prepared = await prepareDraftImport(post, values["assets-root"]);
+  if (!!values.en !== !!values.ja) throw new Error("--en과 --ja를 함께 지정해 주세요.");
+  const translation = (file) => {
+    const markdown = readMarkdownFile(file);
+    return readTranslation({ ...asRecord(markdown.frontmatter), body: markdown.body });
+  };
+  const translations = values.en ? { en: translation(values.en), ja: translation(values.ja) } : undefined;
+  if (values["draft-id"]) {
+    if (!translations || values["dry-run"] || values["assets-root"]) throw new Error(usage);
+    const result = await attachDraftTranslations(new GitHubRepository(githubToken(), name), draftId(values["draft-id"]),
+      readDraft({ ...asRecord(post.frontmatter), body: post.body }), translations);
+    console.log(result.reused ? "이미 저장된 번역을 찾았습니다." : "영어·일본어 번역을 비공개 초안에 저장했습니다.");
+    console.log(new URL(adminPath(result.id), origin).toString());
+    return;
+  }
+  const prepared = await prepareDraftImport(post, values["assets-root"], translations);
   if (values["dry-run"]) {
     console.log("검증 완료. 비공개 저장소에 저장할 파일은 초안 1개와 이미지 " + prepared.attachments.length + "개입니다.");
     return;

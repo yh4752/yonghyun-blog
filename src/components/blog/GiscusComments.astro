@@ -1,6 +1,9 @@
 ---
+import { getLocale, messages } from "../../data/i18n";
 import { site } from "../../data/site";
 
+const copy = messages(Astro.url.pathname);
+const locale = getLocale(Astro.url.pathname);
 const isConfigured =
   site.comments.provider === "giscus" &&
   site.comments.enabled &&
@@ -11,7 +14,7 @@ const isConfigured =
 
 {
   isConfigured && (
-    <section class="giscus-comments" aria-label="댓글" data-giscus-comments data-pagefind-ignore>
+    <section class="giscus-comments" aria-label={copy.comments} data-giscus-comments data-pagefind-ignore>
       <div class="giscus"></div>
       <script
         is:inline
@@ -26,7 +29,7 @@ const isConfigured =
         data-emit-metadata="0"
         data-input-position={site.comments.inputPosition}
         data-theme="preferred_color_scheme"
-        data-lang={site.language}
+        data-lang={locale}
         data-loading="lazy"
         crossorigin="anonymous"
         async
