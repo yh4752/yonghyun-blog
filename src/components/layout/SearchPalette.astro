@@ -13,7 +13,7 @@ const copy = messages(Astro.url.pathname);
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
     <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
   </svg>
-  {copy.search} <kbd>Ctrl K</kbd>
+  <span>{copy.search}</span> <kbd>Ctrl K</kbd>
 </button>
 
 <div class="search-overlay" id="search-palette" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden data-search-dialog data-search-copy={JSON.stringify(copy)}>
@@ -335,6 +335,10 @@ const copy = messages(Astro.url.pathname);
   @media (max-width: 860px) {
     kbd { display: none; }
     .search-trigger, .close-search { height: 40px; padding-inline: 10px; }
+  }
+  @media (max-width: 500px) {
+    .search-trigger { width: 40px; padding: 0; }
+    .search-trigger span { display: none; }
   }
   @media (max-width: 600px), (max-height: 550px) {
     .search-overlay { padding: 12px; overflow-y: auto; }

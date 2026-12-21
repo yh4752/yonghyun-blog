@@ -1,0 +1,204 @@
+---
+import { getLocale, locales, localPath, messages } from "../../data/i18n";
+import { languageNames } from "../../data/locales.mjs";
+
+const pathname = Astro.url.pathname;
+const locale = getLocale(pathname);
+const label = messages(pathname).language;
+---
+
+<details class="language" data-language-menu>
+  <summary aria-label={`${label} · ${languageNames[locale]}`}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <ellipse cx="12" cy="12" rx="4.25" ry="9.5" />
+      <path d="M2.5 12h19" />
+    </svg>
+    <span class="name">{languageNames[locale]}</span>
+    <span class="code" aria-hidden="true">{locale.toUpperCase()}</span>
+    <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  </summary>
+  <ul aria-label={label}>
+    {locales.map((lang) => (
+      <li>
+        <a href={localPath(pathname, lang)} lang={lang} hreflang={lang}
+           aria-current={lang === locale ? "page" : undefined}>
+          <span class="code" aria-hidden="true">{lang.toUpperCase()}</span>
+          {languageNames[lang]}
+          {lang === locale && (
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m4 10 4 4 8-8" />
+            </svg>
+          )}
+        </a>
+      </li>
+    ))}
+  </ul>
+</details>
+
+<script>
+  import { locales, localPath } from "../../data/locales.mjs";
+
+  const menu = document.querySelector<HTMLDetailsElement>("[data-language-menu]");
+  if (menu) {
+    const links = menu.querySelectorAll<HTMLAnchorElement>("a[hreflang]");
+
+    // Archive filters change the path without rendering a new header.
+    function refreshLanguageLinks() {
+      for (const link of links) {
+        const locale = locales.find((language) => language === link.hreflang);
+        if (locale) link.href = localPath(location.pathname, locale) + location.hash;
+      }
+    }
+    menu.addEventListener("toggle", refreshLanguageLinks);
+    menu.addEventListener("click", refreshLanguageLinks);
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
+
+    const dismissOutside = (event: Event) => {
+      if (menu.open && !event.composedPath().includes(menu)) menu.open = false;
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+  }
+</script>
+
+<style>
+  .language {
+    position: relative;
+    flex: none;
+    color: var(--color-heading);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 116px;
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-rest);
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+    font-weight: 600;
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chevron {
+    width: 14px;
+    height: 14px;
+    color: var(--color-muted);
+    transition: transform 160ms ease;
+  }
+
+  summary:hover,
+  .language[open] summary {
+    background: var(--color-hover);
+    border-color: var(--color-accent);
+  }
+
+  .language[open] .chevron { transform: rotate(180deg); }
+
+  ul {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 178px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-object);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-pop);
+    list-style: none;
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: 2ch 1fr 18px;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    outline-offset: -2px;
+  }
+
+  a:hover, a:focus-visible {
+    background: var(--color-inset);
+    color: var(--color-accent-strong);
+  }
+
+  a[aria-current] {
+    color: var(--color-accent-strong);
+    background: var(--color-accent-soft);
+    font-weight: 650;
+  }
+
+  .code {
+    font: 500 12px var(--font-mono);
+    color: var(--color-muted);
+  }
+
+  a[aria-current] .code { color: inherit; }
+  summary .code { display: none; }
+
+  @media (max-width: 860px) {
+    summary { min-height: 40px; }
+  }
+
+  /* Use the navigation row for the choices on two-row headers. */
+  @media (max-width: 700px) {
+    .language { position: static; }
+
+    ul {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      inset: calc(100% - 50px) 12px auto;
+      padding: 4px;
+    }
+
+    a {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      padding: 0;
+      white-space: nowrap;
+    }
+
+    a .code { display: none; }
+    a svg { width: 16px; height: 16px; }
+  }
+
+  @media (max-width: 359px) {
+    summary { min-width: 0; padding-inline: 8px; gap: 5px; }
+    summary .name { display: none; }
+    summary .code { display: inline; color: inherit; }
+  }
+</style>
