@@ -121,7 +121,7 @@ test("publish-posts dry-run plans the full publish command sequence", () => {
   assert.match(result.stdout, /npm run validate:posts -- --source --project sigak/);
   assert.match(result.stdout, /npm run sync:posts -- --project sigak/);
   assert.match(result.stdout, /npm run validate:posts\n/);
-  assert.match(result.stdout, /npm run translate:posts -- --project sigak/);
+  assert.match(result.stdout, /npm run translate:posts -- --prune --project sigak/);
   assert.match(result.stdout, /npm test/);
   assert.match(result.stdout, /npm run build/);
 });

@@ -22,7 +22,7 @@ PUBLIC_SITE_URL=<actual production URL> npm run build
 
 Open `/admin/` after setting up the GitHub App and Vercel environment. See [Blog Admin setup](docs/blog-admin.md).
 
-The public site serves Korean at `/`, English at `/en/`, and Japanese at `/ja/`. Set the server-side `BLOG_TRANSLATION_API_KEY` for automatic publishing from Blog Admin or from `npm run publish:posts -- --project <project>`. Published translations are stored in the repository and the site build checks them without contacting the translation service.
+The public site serves Korean at `/`, English at `/en/`, and Japanese at `/ja/`. Codex writes all three versions and saves them in one private draft with `npm run admin:draft -- <ko.md> --en <en.md> --ja <ja.md>`. Blog Admin publishes the three versions in one PR. The build checks that the stored translations match the Korean source.
 
 ## Planning
 

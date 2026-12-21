@@ -10,6 +10,7 @@ import { AdminError } from "./auth";
 import type { GitHubRepository } from "./github";
 import { editTarget, postPaths, type EditTarget, type PublishedSource } from "./published";
 import { isDraftId } from "./locations";
+import { sourceDigest } from "../post-translations.mjs";
 
 export const maxImageBytes = 2 * 1024 * 1024;
 
@@ -22,9 +23,12 @@ export type Draft = {
   body: string;
 };
 
-type DraftContent = Draft & { target?: EditTarget };
+export type TranslationText = Pick<Draft, "title" | "summary" | "body">;
+export type DraftTranslations = Record<"en" | "ja", TranslationText>;
+type DraftContent = Draft & { target?: EditTarget; translations?: DraftTranslations & { source: string } };
 export type StoredDraft = DraftContent & { id: string; revision: string; hasHtml?: boolean };
-export type DraftSummary = Omit<StoredDraft, "body" | "tags" | "summary" | "revision">;
+export type EditorDraft = Omit<StoredDraft, "translations"> & { translationsReady: boolean };
+export type DraftSummary = Omit<StoredDraft, "body" | "tags" | "summary" | "revision" | "translations">;
 
 const repoDirectory = "drafts";
 const imageName = /^[a-f\d]{32}\.(?:png|jpg|webp)$/;
@@ -71,12 +75,33 @@ export function readDraft(value: unknown): Draft {
   return { title, date, summary, body, type: input.type as PostType, tags: [...new Set<string>(input.tags)] };
 }
 
+export function readTranslation(value: unknown): TranslationText {
+  const input = asRecord(value);
+  const title = readString(input.title, 180, "번역 제목").trim();
+  const summary = readString(input.summary, 300, "번역 요약").trim();
+  const body = readString(input.body, 200_000, "번역 본문").trim();
+  if (!title || !summary || !body) throw new AdminError(422, "번역의 제목, 요약, 본문을 입력해 주세요.");
+  return { title, summary, body };
+}
+
+export function draftTextDigest(draft: TranslationText) {
+  return sourceDigest(JSON.stringify([draft.title, draft.summary, draft.body.replaceAll("\r\n", "\n").trim()]));
+}
+
+export function currentTranslations(draft: DraftContent) {
+  return draft.translations?.source === draftTextDigest(draft) ? draft.translations : undefined;
+}
+
 export function draftPath(id: string) {
   return repoDirectory + "/" + id + ".json";
 }
 
 export function draftBytes(draft: DraftContent) {
-  return Buffer.from(JSON.stringify(draft, null, 2) + "\n");
+  const bytes = Buffer.from(JSON.stringify(draft, null, 2) + "\n");
+  if (draft.translations && bytes.length > 1_000_000) {
+    throw new AdminError(422, "세 언어의 초안이 너무 큽니다. 글을 나눠서 저장해 주세요.");
+  }
+  return bytes;
 }
 
 export function parseDraftMarkdown(body: string) {
@@ -89,6 +114,12 @@ export async function getDraft(repo: GitHubRepository, id: string): Promise<Stor
   const stored = asRecord(JSON.parse(file.bytes.toString("utf8")));
   const draft: DraftContent = readDraft(stored);
   if (stored.target) draft.target = editTarget(stored.target);
+  if (stored.translations) {
+    const translations = asRecord(stored.translations);
+    if (typeof translations.source === "string") {
+      draft.translations = { source: translations.source, en: readTranslation(translations.en), ja: readTranslation(translations.ja) };
+    }
+  }
   return { ...draft, id, revision: file.sha };
 }
 
@@ -117,6 +148,7 @@ export async function saveDraft(repo: GitHubRepository, input: unknown): Promise
     }
     // Only the authenticated revision endpoint can bind a draft to a public file.
     if (current.target) draft.target = current.target;
+    if (current.translations) draft.translations = current.translations;
   }
   const revision = await repo.save(draftPath(id), draftBytes(draft), "Save blog draft " + id, expected);
   return { ...draft, id, revision };
@@ -158,9 +190,13 @@ export function checkedImage(asset: { bytes: Buffer } | null, name: string) {
   return { bytes: asset.bytes, type: format.type };
 }
 
-export function forEditor(draft: StoredDraft): StoredDraft {
-  if (!draft.target) return draft;
-  return { ...draft, hasHtml: existingContent(draft.body).html.length > 0 };
+export function forEditor(draft: StoredDraft): EditorDraft {
+  const { translations, ...fields } = draft;
+  return {
+    ...fields,
+    translationsReady: translations?.source === draftTextDigest(draft),
+    hasHtml: !!draft.target && existingContent(draft.body).html.length > 0,
+  };
 }
 
 function existingContent(body: string) {

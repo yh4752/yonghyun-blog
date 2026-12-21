@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { planPostTranslation, sourceDigest, splitPost } from "../src/lib/post-translations.mjs";
+import { localizePost, sourceDigest, splitPost } from "../src/lib/post-translations.mjs";
 import { getLocale, localPath } from "../src/data/locales.mjs";
 
 test("post translation keeps technical markup, assets and the original anchor IDs", () => {
@@ -33,14 +33,15 @@ project: sigak
 const search = "한국어";
 \`\`\`
 `;
-  const plan = planPostTranslation(source, "sigak", "en");
-  assert.ok(!plan.units.some(({ text }) => text.includes("search()") || text.includes("/assets/")));
   const translations = {
-    "검색 기록": "Search notes", "검색 요약": "Search summary", "검색 결과": "Search results",
-    "결과": "Result.", "를": "using", "로 확인했다.": "to verify.", "검색 화면": "Search screen",
-    "다시 보기": "See again", "이름": "Name", "점수": "Score", "검색": "Search", "실험 결과": "Experiment results",
+    title: "Search notes", summary: "Search summary",
+    body: splitPost(source).body.replace("## 검색 결과", "## Search results")
+      .replace("**결과**를", "**Result.** using").replace("로 확인했다.", " to verify.")
+      .replace("![검색 화면]", "![Search screen]").replace("[다시 보기]", "[See again]")
+      .replace("| 검색 |", "| Search |")
+      .replace('<div aria-label="실험 결과">검색 기록', '<div aria-label="Experiment results">Search notes'),
   };
-  const { body, fields } = splitPost(plan.render(plan.units.map(({ text }) => translations[text])));
+  const { body, fields } = splitPost(localizePost(source, "sigak", "en", translations));
   assert.equal(fields.translationSource, sourceDigest(source));
   assert.deepEqual(fields.translationAnchors, ["검색-결과"]);
   assert.equal(fields.title, "Search notes");
@@ -50,7 +51,8 @@ const search = "한국어";
   assert.match(body, /\| Search \| 42 \|/);
   assert.match(body, /<div aria-label="Experiment results">Search notes <code>search\(\)<\/code>/);
   assert.match(body, /const search = "한국어";/);
-  assert.throws(() => plan.render([]), /incomplete text/);
+  assert.throws(() => localizePost(source, "sigak", "en", { ...translations, body: translations.body.replace("01.png", "02.png") }), /source linked/);
+  assert.throws(() => localizePost(source, "sigak", "en", { ...translations, body: translations.body.replace("한국어", "English") }), /source fencedCode/);
 });
 
 test("language paths preserve stable slugs and replace only the language prefix", () => {
@@ -73,7 +75,7 @@ test("a removed source no longer leaves a translation referencing its deleted as
   const check = spawnSync(process.execPath, [script, "--check"], { cwd: root, encoding: "utf8" });
   assert.equal(check.status, 1);
   assert.match(check.stderr, /No published source: .*removed\.md/);
-  const sync = spawnSync(process.execPath, [script, "--project", "sigak"], { cwd: root, encoding: "utf8" });
+  const sync = spawnSync(process.execPath, [script, "--project", "sigak", "--prune"], { cwd: root, encoding: "utf8" });
   assert.equal(sync.status, 0, sync.stderr);
   assert.equal(existsSync(join(folder, "removed.md")), false);
 });

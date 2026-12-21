@@ -19,5 +19,5 @@ export const POST: APIRoute = adminEndpoint(async (context) => {
   const settings = requiredOwner(context, true);
   const input = await requestJson(context.request);
   const { repo } = await getRepository(settings, "draft");
-  return adminJson(await saveDraft(repo, input));
+  return adminJson(forEditor(await saveDraft(repo, input)));
 });

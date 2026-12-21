@@ -1,8 +1,8 @@
 import { AdminError, type AdminSettings } from "./auth";
-import { draftBytes, draftPath, getDraft, publishableFiles, readDraft, readImage } from "./drafts";
+import { currentTranslations, draftBytes, draftPath, getDraft, publishableFiles, readDraft, readImage } from "./drafts";
 import { editId, postPaths, publishedSource, type PostKey } from "./published";
 import { getRepository, type GitHubRepository, type GitTreeEntry } from "./github";
-import { cloudTranslator, translatePost, translationLocales } from "../post-translations.mjs";
+import { localizePost, translationLocales } from "../post-translations.mjs";
 
 type Pull = {
   number: number;
@@ -106,6 +106,18 @@ export async function requestPublication(settings: AdminSettings, id: string, re
   const base = await publicHead(repo, info.default_branch);
   const original = draft.target ? await publishedSource(repo, draft.target, base, draft.target.sha) : undefined;
   const { markdown, images } = publishableFiles(draft, original);
+  const translations = currentTranslations(draft);
+  if (!translations) throw new AdminError(422, "저장된 한국어 글에 맞는 영어·일본어 번역이 필요합니다. 이 초안의 주소를 Codex에 전달해 주세요.");
+  const key = draft.target ?? { project: "yonghyun-blog", file: id };
+  let localized: GitTreeEntry[];
+  try {
+    localized = translationLocales.map((locale) => ({
+      path: `src/content/blog-translations/${locale}/${key.project}/${key.file}.md`,
+      mode: "100644", type: "blob", content: localizePost(markdown, key.project, locale, translations[locale]),
+    }));
+  } catch (error) {
+    throw new AdminError(422, "번역본의 제목 구조, 코드와 이미지·링크 경로를 원문과 맞춰 주세요. " + (error as Error).message);
+  }
   const attachments = await Promise.all(images.map(async (name) => {
     try {
       return { name, bytes: (await readImage(privateRepo, id, name)).bytes };
@@ -118,7 +130,6 @@ export async function requestPublication(settings: AdminSettings, id: string, re
   }));
 
   const branch = branchFor(id);
-  const key = draft.target ?? { project: "yonghyun-blog", file: id };
   const paths = postPaths(key);
   const message = "Publish blog draft " + id + "\n\nDraft revision: " + revision;
   let prepared = await repo.branch(branch);
@@ -132,18 +143,7 @@ export async function requestPublication(settings: AdminSettings, id: string, re
     const entries: GitTreeEntry[] = paths.map(({ post }) => ({
       path: post, mode: "100644", type: "blob", content: markdown,
     }));
-    const apiKey = process.env.BLOG_TRANSLATION_API_KEY;
-    if (!apiKey) throw new AdminError(503, "서버에 글 번역 설정이 필요합니다. 초안은 저장되어 있습니다.");
-    const translate = cloudTranslator(apiKey);
-    try {
-      const localized = await Promise.all(translationLocales.map(async (locale): Promise<GitTreeEntry> => ({
-        path: `src/content/blog-translations/${locale}/${key.project}/${key.file}.md`,
-        mode: "100644", type: "blob", content: await translatePost(markdown, key.project, locale, translate),
-      })));
-      entries.push(...localized);
-    } catch {
-      throw new AdminError(502, "영어 또는 일본어 번역을 완료하지 못했습니다. 초안에서 발행을 다시 요청해 주세요.");
-    }
+    entries.push(...localized);
     const uploaded = await Promise.all(attachments.map(async ({ name, bytes }) => ({
       name, sha: (await repo.blob(bytes)).sha,
     })));

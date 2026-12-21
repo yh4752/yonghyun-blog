@@ -29,21 +29,16 @@
 | `BLOG_ADMIN_SESSION_SECRET` | 관리자 세션에 서명할 32자 이상의 비밀 키 |
 | `BLOG_ADMIN_DRAFT_REPO` | 비공개 저장소의 `owner/repo` |
 | `BLOG_ADMIN_PUBLIC_REPO` | 공개 발행 저장소의 `owner/repo` |
-| `BLOG_TRANSLATION_API_KEY` | Google Cloud Translation Basic API에 사용하도록 제한한 API 키 |
 
 6. 관리자 코드가 포함된 커밋을 배포한 뒤 `/admin/`에서 로그인한다. 초안을 저장하고 페이지를 새로고침해 같은 글이 열리는지 확인한다. 공개해도 되는 글로 첫 발행을 테스트하고, PR의 `Node 22.x checks` 통과 후 병합한다.
 
 설정 값은 서버 환경에만 넣는다. `PUBLIC_` 접두사를 붙이면 안 된다. 개발 서버에서 실제 GitHub 로그인을 시험할 때는 테스트 App과 저장소를 사용하고 해당 설정을 프로세스 환경 변수로 넘긴다. `npm run preview`는 빌드된 공개 페이지와 검색을 미리 보는 명령이고, 관리자 화면의 로컬 동작은 `npm run dev`에서 확인할 수 있다.
 
-영어와 일본어 자동 번역을 사용하려면 Google Cloud 프로젝트에서 Cloud Translation API와 결제를 활성화하고, 발급한 키를 Vercel의 서버 환경 변수에 등록한다. 초안을 저장할 때는 번역을 실행하지 않는다. **발행 요청** 또는 **재발행 요청**을 누르면 번역할 제목, 요약, 본문 텍스트를 Google에 보내고 두 번역본을 한국어 원문과 같은 PR에 포함한다. 번역 오류가 발생하면 그 초안에서 발행을 다시 요청할 수 있다.
-
-[Cloud Translation 인증](https://docs.cloud.google.com/translate/docs/authentication) · [Cloud Translation 요금](https://cloud.google.com/translate/pricing)
-
 ## 글 작성과 발행
 
 - **초안 저장**은 Markdown과 메타데이터를 비공개 저장소에 버전과 함께 저장한다. 본문을 시각 편집기, Markdown, 읽기 전용 미리보기로 전환할 수 있다.
 - 이미지는 파일을 고르거나 편집기에 놓아 첨부한다. PNG, JPEG, WebP를 지원하며 파일당 2MB, 발행하는 글당 12개까지 지원한다. 시각 편집기에서 이미지를 선택하면 대체 텍스트를 입력할 수 있다.
-- **발행 요청**은 선택한 글과 본문에서 참조한 이미지만 공개 PR로 옮긴다. PR은 생성할 때부터 공개다. CI가 해당 PR의 현재 커밋을 통과하면 **병합하고 발행**이 활성화된다. 병합 직후 공개 사이트 반영에는 Vercel 빌드 시간이 걸린다.
+- **발행 요청**은 초안에 저장된 한국어·영어·일본어 글과 본문에서 참조한 이미지를 하나의 공개 PR로 옮긴다. PR은 생성할 때부터 공개다. CI가 해당 PR의 현재 커밋을 통과하면 **병합하고 발행**이 활성화된다. 병합 직후 공개 사이트 반영에는 Vercel 빌드 시간이 걸린다.
 - 새 글은 `yonghyun-blog` 프로젝트에 발행한다.
 
 ## 공개 글 수정과 재발행
@@ -62,12 +57,14 @@
 
 ## Codex가 작성한 초안 검토
 
-Codex가 작성한 Markdown은 관리자와 같은 비공개 저장소에 넣을 수 있다. GitHub CLI에 로그인된 계정을 사용하므로 Codex 작업 환경에 별도 GitHub App 키를 넣을 필요가 없다.
+Codex가 세 언어 버전을 작성해 관리자와 같은 비공개 저장소에 초안 하나로 저장한다. GitHub CLI에 로그인한 계정을 사용한다.
 
 ```bash
-npm run admin:draft -- docs/blog/example.md
+npm run admin:draft -- example.ko.md --en example.en.md --ja example.ja.md
 ```
 
 Codex가 반환한 주소를 열면 담당 초안으로 이동한다. 로그인 화면이 먼저 나오면 GitHub 로그인 후에도 같은 초안이 열린다. 원본과 첨부가 같은 글을 다시 가져오면 기존 초안으로 연결하므로 관리자에서 수정한 내용이 보존된다. 원본이나 첨부를 바꿔 가져오면 새 검토용 초안이 생긴다.
 
-Markdown에는 기존 작성 규칙과 같은 YAML frontmatter와 로컬 상대 경로 이미지가 필요하다. 이미지가 Markdown 파일의 디렉터리 밖에 있다면 `--assets-root <directory>`를 지정하고, 저장 전에 파일만 검사하려면 `--dry-run`을 사용한다. 저장소나 사이트 주소를 바꿨다면 CLI에도 운영 환경과 같은 `BLOG_ADMIN_DRAFT_REPO`와 `BLOG_ADMIN_ORIGIN`을 전달한다.
+한국어 Markdown에는 기존 작성 규칙과 같은 YAML frontmatter와 로컬 상대 경로 이미지가 필요하다. 영어·일본어 파일은 각각 `title`, `summary`, 본문을 담고 원문과 같은 제목 단계, 링크·이미지 경로, 코드 예시를 사용한다. 이미지가 Markdown 파일의 디렉터리 밖에 있다면 `--assets-root <directory>`를 지정하고, 저장 전에 파일만 검사하려면 `--dry-run`을 사용한다.
+
+관리자에서 직접 쓴 글이나 수정본은 저장한 뒤 초안 URL을 Codex에 전달한다. Codex는 저장된 원문의 제목·요약·본문을 기준으로 번역하고 같은 명령에 `--draft-id <id>`를 붙여 두 번역을 해당 초안에 저장한다. 원문이 바뀌면 새 번역을 첨부한 뒤 발행한다.
