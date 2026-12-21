@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths, Page } from "astro";
+import { translateLabel } from "../../../data/i18n";
 import BlogOverview from "../../../components/project/BlogOverview.astro";
 import LGAimersOverview from "../../../components/project/LGAimersOverview.astro";
 import MeetingTextOverview from "../../../components/project/MeetingTextOverview.astro";
@@ -27,6 +28,11 @@ export const getStaticPaths = (async ({ paginate }) => {
 }) satisfies GetStaticPaths;
 
 const { project, page } = Astro.props as { project: Project; page: Page<BlogPost> };
+const localizedProject = {
+  ...project,
+  name: translateLabel(Astro.url.pathname, project.name),
+  description: translateLabel(Astro.url.pathname, project.description),
+};
 const overviews = new Map([
   ["news-search", NewsSearchOverview],
   ["sigak", SigakOverview],
@@ -38,9 +44,9 @@ const Overview = page.currentPage === 1 ? overviews.get(project.slug) : undefine
 const canonicalPath = page.currentPage === 1 ? `/projects/${project.slug}` : `/projects/${project.slug}/${page.currentPage}`;
 ---
 
-<ProjectLayout project={project} canonicalPath={canonicalPath}>
+<ProjectLayout project={localizedProject} canonicalPath={canonicalPath}>
   {Overview && <Overview />}
-  <ProjectPostList posts={page.data} projectName={project.name} />
+  <ProjectPostList posts={page.data} projectName={localizedProject.name} />
   <PaginationNav
     currentPage={page.currentPage}
     lastPage={page.lastPage}
@@ -48,6 +54,5 @@ const canonicalPath = page.currentPage === 1 ? `/projects/${project.slug}` : `/p
     prevUrl={page.url.prev}
     nextUrl={page.url.next}
     lastUrl={page.url.last}
-    ariaLabel={`${project.name} 관련 글 페이지`}
   />
 </ProjectLayout>

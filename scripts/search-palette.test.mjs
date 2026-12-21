@@ -11,13 +11,13 @@ test("Pagefind build verifies its generated browser assets", () => {
   const verifier = readSource("scripts/verify-pagefind-output.mjs");
 
   assert.ok(packageJson.devDependencies.pagefind);
-  assert.equal(packageJson.scripts.build, "astro check && astro build && pagefind --site .vercel/output/static && node scripts/verify-pagefind-output.mjs .vercel/output/static");
+  assert.match(packageJson.scripts.build, /astro build && pagefind --site \.vercel\/output\/static && node scripts\/verify-pagefind-output\.mjs/);
   assert.match(verifier, /from "node:fs"/);
   assert.match(verifier, /pagefind\.js/);
   assert.match(verifier, /fs\.existsSync/);
   assert.match(verifier, /fs\.readdirSync/);
   assert.match(verifier, /\.pf_filter/);
-  assert.match(verifier, /filterFiles\.length < 3/);
+  assert.match(verifier, /filterFiles\.filter\(.*\)\.length !== 3/);
   assert.match(verifier, /throw new Error/);
 });
 
@@ -32,7 +32,7 @@ test("header gives navigation a full second row on narrow screens", () => {
   const header = readSource("src/components/layout/Header.astro");
 
   assert.match(header, /@media \(max-width: 500px\)/);
-  assert.match(header, /@media \(max-width: 500px\)[\s\S]*?\.site-header\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) auto auto;/);
+  assert.match(header, /@media \(max-width: 500px\)[\s\S]*?\.site-header\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) auto auto auto;/);
   assert.match(header, /@media \(max-width: 500px\)[\s\S]*?\.nav\s*\{[\s\S]*?grid-area:\s*2\s*\/\s*1\s*\/\s*3\s*\/\s*-1;/);
 });
 
@@ -47,7 +47,7 @@ test("search palette provides accessible, lazy, and safe result rendering", () =
     /role="dialog"/,
     /aria-modal="true"/,
     /data-search-input/,
-    /<input[^>]*aria-label="글 검색"/,
+    /<input[^>]*aria-label=\{copy\.searchPosts\}/,
     /data-search-results/,
     /aria-live="polite"/,
     /event\.key\.toLowerCase\(\) === "k"/,

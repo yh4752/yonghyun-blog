@@ -1,0 +1,10 @@
+---
+import Page from "../../projects/index.astro";
+import { localizedLocales } from "../../../data/locales.mjs";
+
+export function getStaticPaths() {
+  return localizedLocales.map((locale) => ({ params: { locale } }));
+}
+---
+
+<Page />

@@ -1,4 +1,5 @@
 ---
+import { getLocale, localPath, messages, translateLabel } from "../../data/i18n";
 import { postTypePages, type PostType } from "../../data/postTypes";
 import type { BlogPost } from "../../utils/posts";
 import PostCard from "./PostCard.astro";
@@ -8,13 +9,18 @@ import { site } from "../../data/site";
 
 type Props = { posts: BlogPost[]; active?: PostType };
 const { posts, active } = Astro.props;
+const copy = messages(Astro.url.pathname);
+const locale = getLocale(Astro.url.pathname);
+const translate = (source: string) => translateLabel(Astro.url.pathname, source);
 const filters = [
-  { type: undefined, path: "/blog", title: "블로그", heading: "블로그", label: "전체",
-    eyebrow: "Writing Archive", summary: "개발하면서 남긴 기록과 깊게 파고든 기술적 판단을 모았습니다.",
-    description: "공개된 개발 로그와 기술 딥다이브 글", count: posts.length },
+  { type: undefined, path: "/blog", title: copy.blog, heading: copy.blog, label: copy.all,
+    eyebrow: copy.writing, summary: copy.blogIntro,
+    description: copy.blogDescription, count: posts.length },
   ...postTypePages.map(page => ({
     ...page,
-    label: page.type === "deep-dive" ? "딥다이브" : page.heading,
+    title: translate(page.title), heading: translate(page.heading), description: translate(page.description),
+    eyebrow: translate(page.eyebrow), summary: translate(page.summary),
+    label: translate(page.type === "deep-dive" ? "딥다이브" : page.heading),
     count: posts.filter(post => post.data.type === page.type).length,
   })).filter(filter => filter.count || filter.type === active),
 ];
@@ -23,9 +29,9 @@ const visible = posts.filter(post => !active || post.data.type === active);
 ---
 
 <PageHeader eyebrow={page.eyebrow} title={page.heading} description={page.summary} />
-<nav data-archive-filters data-order={JSON.stringify(posts.map(post => post.data.type))} aria-label="글 유형">
+<nav data-archive-filters data-order={JSON.stringify(posts.map(post => post.data.type))} aria-label={copy.postTypes}>
   {filters.map(filter => (
-    <a href={filter.path + "/"} aria-current={filter === page ? "page" : undefined}
+    <a href={localPath(filter.path + "/", locale)} aria-current={filter === page ? "page" : undefined}
        data-type={filter.type} data-title={filter.title + " | " + site.siteName}
        data-heading={filter.heading} data-eyebrow={filter.eyebrow}
        data-summary={filter.summary} data-description={filter.description}>

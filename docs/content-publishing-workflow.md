@@ -432,12 +432,15 @@ Warning은 exit code 0으로 끝낸다. Error는 exit code 1로 실패시킨다.
 
 ## 배포 전 체크
 
+한국어 원문의 제목·요약·본문을 수정했으면 영어·일본어 버전도 갱신한다. `BLOG_TRANSLATION_API_KEY`를 환경에 설정하면 `npm run publish:posts -- --project <project>`가 동기화한 글의 번역을 자동으로 생성한다. 두 번역은 `src/content/blog-translations/`에 저장되며 원문과 함께 커밋한다. 글의 원문 버전과 번역이 일치하는지는 빌드가 검사한다.
+
 발행 전 실행:
 
 ```bash
 npm run validate:posts -- --source --project <project>
 npm run sync:posts
 npm run validate:posts
+npm run translate:posts -- --project <project>
 npm run build
 ```
 

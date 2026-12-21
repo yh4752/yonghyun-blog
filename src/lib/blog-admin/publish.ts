@@ -2,6 +2,7 @@ import { AdminError, type AdminSettings } from "./auth";
 import { draftBytes, draftPath, getDraft, publishableFiles, readDraft, readImage } from "./drafts";
 import { editId, postPaths, publishedSource, type PostKey } from "./published";
 import { getRepository, type GitHubRepository, type GitTreeEntry } from "./github";
+import { cloudTranslator, translatePost, translationLocales } from "../post-translations.mjs";
 
 type Pull = {
   number: number;
@@ -117,7 +118,8 @@ export async function requestPublication(settings: AdminSettings, id: string, re
   }));
 
   const branch = branchFor(id);
-  const paths = postPaths(draft.target ?? { project: "yonghyun-blog", file: id });
+  const key = draft.target ?? { project: "yonghyun-blog", file: id };
+  const paths = postPaths(key);
   const message = "Publish blog draft " + id + "\n\nDraft revision: " + revision;
   let prepared = await repo.branch(branch);
   if (!prepared) {
@@ -130,6 +132,18 @@ export async function requestPublication(settings: AdminSettings, id: string, re
     const entries: GitTreeEntry[] = paths.map(({ post }) => ({
       path: post, mode: "100644", type: "blob", content: markdown,
     }));
+    const apiKey = process.env.BLOG_TRANSLATION_API_KEY;
+    if (!apiKey) throw new AdminError(503, "서버에 글 번역 설정이 필요합니다. 초안은 저장되어 있습니다.");
+    const translate = cloudTranslator(apiKey);
+    try {
+      const localized = await Promise.all(translationLocales.map(async (locale): Promise<GitTreeEntry> => ({
+        path: `src/content/blog-translations/${locale}/${key.project}/${key.file}.md`,
+        mode: "100644", type: "blob", content: await translatePost(markdown, key.project, locale, translate),
+      })));
+      entries.push(...localized);
+    } catch {
+      throw new AdminError(502, "영어 또는 일본어 번역을 완료하지 못했습니다. 초안에서 발행을 다시 요청해 주세요.");
+    }
     const uploaded = await Promise.all(attachments.map(async ({ name, bytes }) => ({
       name, sha: (await repo.blob(bytes)).sha,
     })));
@@ -147,7 +161,7 @@ export async function requestPublication(settings: AdminSettings, id: string, re
   try {
     const pull = await repo.request<Pull>("/pulls", {
       method: "POST", body: { title: (draft.target ? "Update: " : "Publish: ") + draft.title, head: branch, base: info.default_branch,
-        body: "Created from the blog admin.\n\nPost: " + paths.at(-1)!.post },
+        body: "Review the Korean source and its English and Japanese translations.\n\nPost: " + paths.at(-1)!.post },
     });
     return describe(repo, pull);
   } catch (error) {

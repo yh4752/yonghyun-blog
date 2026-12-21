@@ -1,0 +1,14 @@
+---
+import Post from "../../../blog/[project]/[slug].astro";
+import { localizedLocales } from "../../../../data/locales.mjs";
+import { getBlogPostPaths } from "../../../../utils/posts";
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(localizedLocales.map(async (locale) =>
+    (await getBlogPostPaths(locale)).map(({ params, props }) => ({ params: { ...params, locale }, props })),
+  ));
+  return paths.flat();
+}
+---
+
+<Post {...Astro.props} />

@@ -1,21 +1,24 @@
 ---
+import { getLocale, localPath, translateLabel } from "../data/i18n";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ArchiveBoard from "../components/home/ArchiveBoard.astro";
 import { getPublishedPosts } from "../utils/posts";
 import { projects as allProjects } from "../data/projects";
 
-const posts = await getPublishedPosts();
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
+const locale = getLocale(Astro.url.pathname);
+const posts = await getPublishedPosts(locale);
 ---
 
 <BaseLayout hideFooter>
   <section class="home-hero">
     <div class="intro">
-      <p class="kicker">Personal Archive <span>· est. 2026</span></p>
-      <h1>검색, RAG, 아키텍처를 만들며<br />내린 판단을 보관합니다.</h1>
-      <p class="support">결과물만 나열하지 않고, 어떤 문제를 봤고 왜 그 설계를 선택했는지 폴더, 노트, 로그처럼 정리하는 기술 아카이브입니다.</p>
+      <p class="kicker">{t("Personal Archive")} <span>{t("· est. 2026")}</span></p>
+      <h1>{locale === "ko" ? <>검색, RAG, 아키텍처를 만들며<br />내린 판단을 보관합니다.</> : t("검색, RAG, 아키텍처를 만들며 내린 판단을 보관합니다.")}</h1>
+      <p class="support">{t("결과물만 나열하지 않고, 어떤 문제를 봤고 왜 그 설계를 선택했는지 폴더, 노트, 로그처럼 정리하는 기술 아카이브입니다.")}</p>
       <dl class="meta">
-        <dt>Archive</dt>
-        <dd><a href="/projects">{allProjects.length} projects</a> · <a href="/blog">{posts.length} articles</a></dd>
+        <dt>{t("Archive")}</dt>
+        <dd><a href={localPath("/projects", locale)}>{t("프로젝트 {count}개").replace("{count}", String(allProjects.length))}</a> · <a href={localPath("/blog", locale)}>{t("글 {count}편").replace("{count}", String(posts.length))}</a></dd>
       </dl>
     </div>
     <ArchiveBoard projects={allProjects} posts={posts} />
@@ -38,7 +41,7 @@ const posts = await getPublishedPosts();
         const state = response.ok ? await response.json() : null;
         if (request.signal.aborted) return;
         homeAdminLink.hidden = state?.signedIn !== true && state?.pinned !== true;
-        homeAdminLink.title = state?.signedIn === true ? "블로그 관리" : "로그인 후 블로그 관리";
+        homeAdminLink.title = (state?.signedIn === true ? homeAdminLink.dataset.signedIn : homeAdminLink.dataset.signedOut) ?? "";
       } catch {
         if (!request.signal.aborted) homeAdminLink.hidden = true;
       }
@@ -108,6 +111,11 @@ const posts = await getPublishedPosts();
     font-weight: 400;
     line-height: 1.78;
     word-break: keep-all;
+  }
+
+  .intro h1:lang(ja),
+  .support:lang(ja) {
+    word-break: normal;
   }
 
   .meta {

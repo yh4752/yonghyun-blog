@@ -173,8 +173,14 @@ const settings = {
 
 function mockGitHub(t, {
   visibility = true, includeImage = true, existing = false, check = null,
-  stored = sample, publicFile, privateId = id,
+  stored = sample, publicFile, privateId = id, translationError,
 } = {}) {
+  const oldKey = process.env.BLOG_TRANSLATION_API_KEY;
+  process.env.BLOG_TRANSLATION_API_KEY = "test-translation-key";
+  t.after(() => {
+    if (oldKey === undefined || oldKey === "test-translation-key") delete process.env.BLOG_TRANSLATION_API_KEY;
+    else process.env.BLOG_TRANSLATION_API_KEY = oldKey;
+  });
   const calls = [];
   let prepared = existing;
   let prExists = existing;
@@ -185,9 +191,14 @@ function mockGitHub(t, {
   const file = (bytes, sha = revision) => result({ type: "file", sha, encoding: "base64", content: bytes.toString("base64") });
   t.mock.method(globalThis, "fetch", async (uri, opts = {}) => {
     const url = new URL(uri);
-    assert.equal(url.origin, "https://api.github.com");
     const method = opts.method ?? "GET";
     const data = opts.body ? JSON.parse(opts.body) : undefined;
+    if (url.origin === "https://translation.googleapis.com") {
+      assert.equal(opts.headers["x-goog-api-key"], "test-translation-key");
+      if (data.target === translationError) return result({}, 503);
+      return result({ data: { translations: data.q.map((value) => ({ translatedText: data.target + " " + value })) } });
+    }
+    assert.equal(url.origin, "https://api.github.com");
     const path = url.pathname;
     calls.push({ method, path, data });
     if (path.startsWith("/app/installations/")) {
@@ -236,16 +247,26 @@ function mockGitHub(t, {
   return calls;
 }
 
-test("publication copies only the requested draft and attached blob to the public source and build paths", async (t) => {
+test("publication puts the draft, both translations and the shared images in one public commit", async (t) => {
   const calls = mockGitHub(t);
   assert.equal((await requestPublication(settings, id, revision)).stage, "checking");
   assert.equal((await requestPublication(settings, id, revision)).stage, "checking");
   const publicTree = calls.find(({ path }) => path.endsWith("/git/trees")).data.tree;
   assert.deepEqual(publicTree.map(({ path }) => path), [
     "docs/blog/" + id + ".md", "src/content/blog/yonghyun-blog/" + id + ".md",
+    "src/content/blog-translations/en/yonghyun-blog/" + id + ".md",
+    "src/content/blog-translations/ja/yonghyun-blog/" + id + ".md",
     "docs/blog/assets/" + id + "/" + image, "src/content/blog/yonghyun-blog/assets/" + id + "/" + image,
   ]);
+  assert.match(publicTree[2].content, /translationLocale: en/);
+  assert.match(publicTree[3].content, /translationLocale: ja/);
   assert.equal(calls.filter(({ path, method }) => path.endsWith("/pulls") && method === "POST").length, 1);
+});
+
+test("a failed translation leaves the public branch untouched", async (t) => {
+  const calls = mockGitHub(t, { translationError: "ja" });
+  await assert.rejects(requestPublication(settings, id, revision), { status: 502 });
+  assert.equal(calls.some(({ method, path }) => method !== "GET" && path.startsWith("/repos/testing/blog")), false);
 });
 
 test("a missing image or a public draft repository blocks public writes", async (t) => {
@@ -302,6 +323,8 @@ test("an edit preserves the public URL, series and prior assets, copying only ne
   const entries = calls.find(c => c.path.endsWith("/git/trees")).data.tree;
   assert.deepEqual(entries.map(e => e.path), [
     "docs/news-search/original-name.md", "src/content/blog/news-search/original-name.md",
+    "src/content/blog-translations/en/news-search/original-name.md",
+    "src/content/blog-translations/ja/news-search/original-name.md",
     "docs/news-search/assets/original-name/" + image, "src/content/blog/news-search/assets/original-name/" + image,
   ]);
   assert.equal(entries[0].content, entries[1].content);

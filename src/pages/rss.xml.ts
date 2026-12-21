@@ -1,13 +1,16 @@
 import rss from "@astrojs/rss";
 import { site } from "../data/site";
+import { getLocale } from "../data/locales.mjs";
+import { messages } from "../data/i18n";
 import { getPublishedPosts } from "../utils/posts";
 
-export async function GET(context: { site?: URL }) {
-  const posts = await getPublishedPosts();
+export async function GET(context: { site?: URL; url: URL }) {
+  const locale = getLocale(context.url.pathname);
+  const posts = await getPublishedPosts(locale);
 
   return rss({
     title: site.siteName,
-    description: site.description,
+    description: messages(context.url.pathname).siteDescription,
     site: context.site ?? new URL(site.siteUrl),
     items: posts.map((post) => ({
       title: post.data.title,
@@ -16,6 +19,6 @@ export async function GET(context: { site?: URL }) {
       link: post.href,
       categories: post.data.tags,
     })),
-    customData: `<language>${site.language}</language>`,
+    customData: `<language>${locale}</language>`,
   });
 }

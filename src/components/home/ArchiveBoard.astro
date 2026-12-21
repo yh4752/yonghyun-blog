@@ -1,4 +1,5 @@
 ---
+import { getLocale, localPath, translateLabel } from "../../data/i18n";
 import ProjectStatus from "../project/ProjectStatus.astro";
 import type { Project } from "../../data/projects";
 import type { BlogPost } from "../../utils/posts";
@@ -10,21 +11,23 @@ type Props = {
 };
 
 const { projects, posts } = Astro.props;
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
+const locale = getLocale(Astro.url.pathname);
 const projectCount = projects.length;
 const postCount = posts.length;
 const projectPreviewItems = projects.slice(0, 4);
 const blogPreviewItems = posts.slice(0, 4);
 ---
 
-<section class="archive-board" aria-label="Archive quick access">
+<section class="archive-board" aria-label={t("Archive quick access")}>
   <article class="fold" data-archive-card="projects">
-    <a class="fhead" href="/projects" aria-label={`Projects folder, ${projectCount} items`}>
+    <a class="fhead" href={localPath("/projects", locale)}>
       <span>
-        <span class="fcap">Folder · {projectCount} {projectCount === 1 ? "item" : "items"}</span>
-        <strong class="fname">Projects</strong>
+        <span class="fcap">{t("프로젝트 {count}개").replace("{count}", String(projectCount))}</span>
+        <strong class="fname">{t("Projects")}</strong>
       </span>
       <span class="fgo" aria-hidden="true">
-        프로젝트 보기
+        {t("프로젝트 보기")}
         <svg class="arrow" width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 7h8M7 3l4 4-4 4"></path>
         </svg>
@@ -32,12 +35,12 @@ const blogPreviewItems = posts.slice(0, 4);
     </a>
     <div class="drawer">
       <div class="drawer-in">
-        <p class="prev-head">Inside this folder</p>
+        <p class="prev-head">{t("Inside this folder")}</p>
         {
           projectPreviewItems.map((project) => (
-            <a class="prevrow" href={`/projects/${project.slug}`}>
+            <a class="prevrow" href={localPath(`/projects/${project.slug}`, locale)}>
               <span class="pd"><ProjectStatus status={project.status} /></span>
-              <span class="pt">{project.name}</span>
+              <span class="pt">{t(project.name)}</span>
             </a>
           ))
         }
@@ -46,13 +49,13 @@ const blogPreviewItems = posts.slice(0, 4);
   </article>
 
   <article class="fold" data-archive-card="blog">
-    <a class="fhead" href="/blog" aria-label={`Blog folder, ${postCount} notes and logs`}>
+    <a class="fhead" href={localPath("/blog", locale)}>
       <span>
-        <span class="fcap">Folder · {postCount} notes &amp; logs</span>
-        <strong class="fname">Blog</strong>
+        <span class="fcap">{t("글 {count}편").replace("{count}", String(postCount))}</span>
+        <strong class="fname">{t("Blog")}</strong>
       </span>
       <span class="fgo" aria-hidden="true">
-        글 목록 보기
+        {t("글 목록 보기")}
         <svg class="arrow" width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 7h8M7 3l4 4-4 4"></path>
         </svg>
@@ -60,11 +63,11 @@ const blogPreviewItems = posts.slice(0, 4);
     </a>
     <div class="drawer">
       <div class="drawer-in">
-        <p class="prev-head">Recent writing</p>
+        <p class="prev-head">{t("Recent writing")}</p>
         {
           blogPreviewItems.map((post) => (
             <a class="prevrow" href={post.href}>
-              <span class="pd">{formatShortDate(post.data.date)}</span>
+              <span class="pd">{formatShortDate(post.data.date, locale)}</span>
               <span class="pt">{post.data.title}</span>
             </a>
           ))

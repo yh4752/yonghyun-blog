@@ -1,11 +1,14 @@
 ---
+import { messages } from "../../data/i18n";
+import { getLocale } from "../../data/locales.mjs";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ArchiveFilters from "../../components/blog/ArchiveFilters.astro";
 import { getPublishedPosts } from "../../utils/posts";
 
-const posts = await getPublishedPosts();
+const copy = messages(Astro.url.pathname);
+const posts = await getPublishedPosts(getLocale(Astro.url.pathname));
 ---
 
-<BaseLayout title="블로그" description="공개된 개발 로그와 기술 딥다이브 글" canonicalPath="/blog">
+<BaseLayout title={copy.blog} description={copy.blogDescription} canonicalPath="/blog">
   <ArchiveFilters posts={posts} />
 </BaseLayout>

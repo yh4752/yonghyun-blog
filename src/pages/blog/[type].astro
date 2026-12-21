@@ -1,4 +1,6 @@
 ---
+import { translateLabel } from "../../data/i18n";
+import { getLocale } from "../../data/locales.mjs";
 import type { GetStaticPaths } from "astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ArchiveFilters from "../../components/blog/ArchiveFilters.astro";
@@ -11,10 +13,11 @@ export const getStaticPaths = (() =>
     props: { page },
   }))) satisfies GetStaticPaths;
 
+const translate = (source: string) => translateLabel(Astro.url.pathname, source);
 const { page } = Astro.props;
-const allPosts = await getPublishedPosts();
+const allPosts = await getPublishedPosts(getLocale(Astro.url.pathname));
 ---
 
-<BaseLayout title={page.title} description={page.description} canonicalPath={page.path}>
+<BaseLayout title={translate(page.title)} description={translate(page.description)} canonicalPath={page.path}>
   <ArchiveFilters posts={allPosts} active={page.type} />
 </BaseLayout>

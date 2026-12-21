@@ -1,12 +1,15 @@
 ---
+import { getLocale, localPath, messages } from "../data/i18n";
 import BaseLayout from "../layouts/BaseLayout.astro";
+const copy = messages(Astro.url.pathname);
+const locale = getLocale(Astro.url.pathname);
 ---
 
-<BaseLayout title="404" description="페이지를 찾을 수 없습니다." canonicalPath="/404">
+<BaseLayout title="404" description={copy.notFound} canonicalPath="/404" noIndex>
   <section class="not-found">
     <p>404</p>
-    <h1>페이지를 찾을 수 없습니다.</h1>
-    <a href="/blog">블로그로 이동</a>
+    <h1>{copy.notFound}</h1>
+    <a href={localPath("/blog", locale)}>{copy.goBlog}</a>
   </section>
 </BaseLayout>
 

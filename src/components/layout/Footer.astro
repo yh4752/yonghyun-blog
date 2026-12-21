@@ -1,9 +1,11 @@
 ---
+import { messages } from "../../data/i18n";
+const copy = messages(Astro.url.pathname);
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-  <p>© {year} Yonghyun. Engineering notes and portfolio writing.</p>
+  <p>© {year} Yonghyun. {copy.footer}</p>
 </footer>
 
 <style>

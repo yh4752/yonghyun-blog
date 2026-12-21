@@ -46,6 +46,6 @@ test("project post list renders a project-specific empty state", () => {
 
   assert.match(projectPostListSource, /projectName\?: string/);
   assert.match(projectPostListSource, /empty-state/);
-  assert.match(projectPostListSource, /새 글이 동기화되면/);
+  assert.match(projectPostListSource, /copy\.emptyProjectHint/);
   assert.match(projectPostListSource, /projectName/);
 });

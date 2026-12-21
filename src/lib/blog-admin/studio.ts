@@ -176,7 +176,7 @@ export function initStudio(root: HTMLElement) {
     const draft = readForm();
     const dirty = JSON.stringify(draft) !== baseline;
     const submitted = publication.stage !== "draft";
-    const state = submitted ? "읽기 전용" : busy === "save" ? "저장 중…" : busy === "publish" ? "발행 요청 중…"
+    const state = submitted ? "읽기 전용" : busy === "save" ? "저장 중…" : busy === "publish" ? "번역하고 PR 만드는 중…"
       : dirty ? "저장하지 않은 변경" : saved ? "✓ 저장됨" + savedAt : "새 초안";
     if (state !== saveState.textContent) saveState.textContent = state;
     saveState.toggleAttribute("data-dirty", dirty && !busy && !submitted);
@@ -645,8 +645,8 @@ export function initStudio(root: HTMLElement) {
       ? missing.map(([name]) => name).join(" · ") : draft.title + " · " + draft.date;
     element("[data-confirm-message]").textContent = incomplete
       ? (draft.date ? "빠진 항목이 있어도 비공개 초안으로 저장할 수 있습니다." : "초안을 저장하려면 날짜를 입력해 주세요.")
-      : editing ? "수정 내용과 새 첨부 파일이 공개 GitHub PR에 올라갑니다. 검증 후 병합하면 기존 주소의 글이 바뀝니다."
-      : "현재 글과 본문에서 사용한 이미지가 공개 GitHub PR에 올라갑니다. 검증을 통과하고 병합하면 블로그에 배포됩니다.";
+      : editing ? "수정한 글을 영어와 일본어로 다시 번역합니다. 세 언어와 새 첨부 파일을 공개 GitHub PR에서 검토한 뒤 병합하면 기존 주소에 반영됩니다."
+      : "영어와 일본어로 자동 번역한 뒤 세 언어와 첨부 이미지를 같은 공개 GitHub PR에 올립니다. 검증을 통과하면 병합해서 발행할 수 있습니다.";
     element("[value=fix]").hidden = !incomplete;
     element("[value=publish]").hidden = incomplete;
     if (incomplete) {
@@ -665,7 +665,7 @@ export function initStudio(root: HTMLElement) {
     }
     if (!await ask(dialog, "publish")) return;
     void run(async () => {
-      announce("발행용 검증을 시작하는 중입니다.");
+      announce("초안을 저장하고 영어와 일본어 번역을 준비합니다.");
       const draft = await save();
       publication = await post<Publication>("publication", { action: "publish", id: draft.id, revision: draft.revision });
       announce("");

@@ -1,4 +1,6 @@
 ---
+import { translateLabel } from "../../data/i18n";
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
 type Props = {
   query: string;
   rows: { method: string; rank: number; found: number }[];
@@ -9,7 +11,7 @@ const { query, rows } = Astro.props;
 <table>
   <caption>{query}</caption>
   <thead>
-    <tr><th scope="col">검색 방식</th><th scope="col">핵심 글 순위</th><th scope="col">5위 안 관련 글</th></tr>
+    <tr><th scope="col">{t("검색 방식")}</th><th scope="col">{t("핵심 글 순위")}</th><th scope="col">{t("5위 안 관련 글")}</th></tr>
   </thead>
   <tbody>
     {rows.map(({ method, rank, found }) => (
@@ -19,7 +21,7 @@ const { query, rows } = Astro.props;
           <span class="ranks" aria-hidden="true">
             {Array.from({ length: 6 }, (_, i) => <i class:list={{ current: i + 1 === rank }}></i>)}
           </span>
-          {rank}위
+          {rank}{t("위")}
         </td>
         <td>{found} / 2</td>
       </tr>

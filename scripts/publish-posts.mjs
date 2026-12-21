@@ -68,6 +68,7 @@ const steps = [
   ["npm", ["run", "validate:posts", "--", "--source", "--project", args.project]],
   ["npm", ["run", "sync:posts", "--", "--project", args.project]],
   ["npm", ["run", "validate:posts"]],
+  ["npm", ["run", "translate:posts", "--", "--project", args.project]],
   ["npm", ["test"]],
   ["npm", ["run", "build"]],
 ];

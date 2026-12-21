@@ -29,10 +29,15 @@
 | `BLOG_ADMIN_SESSION_SECRET` | 관리자 세션에 서명할 32자 이상의 비밀 키 |
 | `BLOG_ADMIN_DRAFT_REPO` | 비공개 저장소의 `owner/repo` |
 | `BLOG_ADMIN_PUBLIC_REPO` | 공개 발행 저장소의 `owner/repo` |
+| `BLOG_TRANSLATION_API_KEY` | Google Cloud Translation Basic API에 사용하도록 제한한 API 키 |
 
 6. 관리자 코드가 포함된 커밋을 배포한 뒤 `/admin/`에서 로그인한다. 초안을 저장하고 페이지를 새로고침해 같은 글이 열리는지 확인한다. 공개해도 되는 글로 첫 발행을 테스트하고, PR의 `Node 22.x checks` 통과 후 병합한다.
 
 설정 값은 서버 환경에만 넣는다. `PUBLIC_` 접두사를 붙이면 안 된다. 개발 서버에서 실제 GitHub 로그인을 시험할 때는 테스트 App과 저장소를 사용하고 해당 설정을 프로세스 환경 변수로 넘긴다. `npm run preview`는 빌드된 공개 페이지와 검색을 미리 보는 명령이고, 관리자 화면의 로컬 동작은 `npm run dev`에서 확인할 수 있다.
+
+영어와 일본어 자동 번역을 사용하려면 Google Cloud 프로젝트에서 Cloud Translation API와 결제를 활성화하고, 발급한 키를 Vercel의 서버 환경 변수에 등록한다. 초안을 저장할 때는 번역을 실행하지 않는다. **발행 요청** 또는 **재발행 요청**을 누르면 번역할 제목, 요약, 본문 텍스트를 Google에 보내고 두 번역본을 한국어 원문과 같은 PR에 포함한다. 번역 오류가 발생하면 그 초안에서 발행을 다시 요청할 수 있다.
+
+[Cloud Translation 인증](https://docs.cloud.google.com/translate/docs/authentication) · [Cloud Translation 요금](https://cloud.google.com/translate/pricing)
 
 ## 글 작성과 발행
 

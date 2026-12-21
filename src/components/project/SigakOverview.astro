@@ -1,36 +1,40 @@
 ---
+import { getLocale, localPath, translateLabel } from "../../data/i18n";
 import Overview from "./Overview.astro";
 import SearchRanks from "./SearchRanks.astro";
 import EvidenceTabs from "./EvidenceTabs.astro";
+
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
+const locale = getLocale(Astro.url.pathname);
 
 const source = "https://github.com/yh4752/sigak/blob/cba988cb40c5e23c2b541c088dca7c7839d70665";
 const backend = source + "/backend/src/main/kotlin/com/sigak";
 const steps = [
   {
     icon: "/project-icons/postgresql.svg",
-    title: "새 기사 저장",
-    text: "피드의 새 글을 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다.",
+    title: t("새 기사 저장"),
+    text: t("피드의 새 글을 PostgreSQL에 저장한다. 본문을 준비하는 동안에도 제목을 검색하고 원문을 열 수 있다."),
     href: backend + "/collection/service/CollectedArticlePersistenceService.kt#L41",
     link: "publish()",
   },
   {
     icon: "/project-icons/elasticsearch.svg",
-    title: "검색 색인 갱신",
-    text: "Elasticsearch와 Qdrant에 키워드와 벡터를 각각 색인한다. Neo4j에는 글과 주제의 관계를 기록한다.",
+    title: t("검색 색인 갱신"),
+    text: t("Elasticsearch와 Qdrant에 키워드와 벡터를 각각 색인한다. Neo4j에는 글과 주제의 관계를 기록한다."),
     href: backend + "/collection/service/CollectionAutomationService.kt#L45",
     link: "runCycle()",
   },
   {
     icon: "/project-icons/spring.svg",
-    title: "두 순위 합치기",
-    text: "키워드와 벡터 검색에서 얻은 순위별 점수를 글마다 더한다. PostgreSQL에서 지금도 공개할 수 있는 글만 다시 읽는다.",
+    title: t("두 순위 합치기"),
+    text: t("키워드와 벡터 검색에서 얻은 순위별 점수를 글마다 더한다. PostgreSQL에서 지금도 공개할 수 있는 글만 다시 읽는다."),
     href: backend + "/search/hybrid/ArticlePublicSearchService.kt#L17",
     link: "search()",
   },
   {
     icon: "/news-search/fastapi.png",
-    title: "첫 방문에 요약",
-    text: "여러 명이 같은 글을 열어도 요약 작업은 하나만 만든다. FastAPI에서 받은 요약을 저장해 다음 독자와 공유한다.",
+    title: t("첫 방문에 요약"),
+    text: t("여러 명이 같은 글을 열어도 요약 작업은 하나만 만든다. FastAPI에서 받은 요약을 저장해 다음 독자와 공유한다."),
     href: backend + "/article/summary/ArticleSummaryService.kt#L16",
     link: "request()",
   },
@@ -38,106 +42,105 @@ const steps = [
 ---
 
 <Overview
-  stepsTitle="새 글 수집부터 첫 요약까지"
-  stepsIntro="React 화면은 Spring Boot API를 호출한다. Spring Boot는 PostgreSQL에 기사와 출처를 저장하고, 임베딩과 요약은 FastAPI에 요청한다. 구현과 테스트에는 Codex를 활용했다."
+  stepsTitle={t("새 글 수집부터 첫 요약까지")}
+  stepsIntro={t("React 화면은 Spring Boot API를 호출한다. Spring Boot는 PostgreSQL에 기사와 출처를 저장하고, 임베딩과 요약은 FastAPI에 요청한다. 구현과 테스트에는 Codex를 활용했다.")}
   steps={steps}
 >
-  <h2 id="structure">영문 기술 블로그를 한국어로 읽기</h2>
+  <h2 id="structure">{t("영문 기술 블로그를 한국어로 읽기")}</h2>
   <div class="panel reader">
     <figure>
       <a class="diagram" href="/sigak/article-summary.png">
-        <img src="/sigak/article-summary.png" width="1200" height="758" alt="Google AI Blog 기사의 한국어 요약 아래에 근거가 된 영어 문장이 나오는 Sigak 상세 화면" />
+        <img src="/sigak/article-summary.png" width="1200" height="758" alt={t("Google AI Blog 기사의 한국어 요약 아래에 근거가 된 영어 문장이 나오는 Sigak 상세 화면")} />
       </a>
-      <figcaption>Google AI Blog의 뇌 지도 수업 · <a href="/sigak/article-summary.png">상세 화면 확대 ↗</a></figcaption>
+      <figcaption>{t("Google AI Blog의 뇌 지도 수업 ·")} <a href="/sigak/article-summary.png">{t("상세 화면 확대 ↗")}</a></figcaption>
     </figure>
     <div>
-      <b>관심 있는 기술로 검색</b>
-      <p>토스, 우아한형제들, NAVER D2처럼 여러 곳에 흩어진 기술 글을 모은다. 새 글을 훑거나 <code>graph</code> 같은 주제로 검색해 글을 연다.</p>
-      <b>요약에서 근거 문장까지</b>
-      <p>본문이 있는 글을 처음 열면 한국어 요약을 요청한다. 아래의 영어 문장과 대조하고 ‘Read original’로 원문 전체를 읽을 수 있다.</p>
-      <b>같은 주제의 다음 글</b>
-      <p>관련 글마다 어떤 주제로 이어지는지 표시해 다음에 읽을 글을 고를 수 있다.</p>
-      <a href="/blog/sigak/2026-11-03-graph-detail-explainability-evaluation">관련 글을 고르는 방법 →</a>
+      <b>{t("관심 있는 기술로 검색")}</b>
+      <p>{t("토스, 우아한형제들, NAVER D2처럼 여러 곳에 흩어진 기술 글을 모은다. 새 글을 훑거나")} <code>graph</code> {t("같은 주제로 검색해 글을 연다.")}</p>
+      <b>{t("요약에서 근거 문장까지")}</b>
+      <p>{t("본문이 있는 글을 처음 열면 한국어 요약을 요청한다. 아래의 영어 문장과 대조하고 ‘Read original’로 원문 전체를 읽을 수 있다.")}</p>
+      <b>{t("같은 주제의 다음 글")}</b>
+      <p>{t("관련 글마다 어떤 주제로 이어지는지 표시해 다음에 읽을 글을 고를 수 있다.")}</p>
+      <a href={localPath("/blog/sigak/2026-11-03-graph-detail-explainability-evaluation", locale)}>{t("관련 글을 고르는 방법 →")}</a>
     </div>
   </div>
   <Fragment slot="results">
     <section class="evidence" aria-labelledby="run">
-      <h3 id="run">두 검색을 합치면 찾던 글이 더 위에 올까?</h3>
-      <p>2026년 6월 2일 · 기사 6건과 질문 3개로 확인한 검색 순위 · 시험용 8차원 벡터 사용</p>
-      <EvidenceTabs labels={["Graph RAG", "에이전트 평가", "벡터 검색"]}>
+      <h3 id="run">{t("두 검색을 합치면 찾던 글이 더 위에 올까?")}</h3>
+      <p>{t("2026년 6월 2일 · 기사 6건과 질문 3개로 확인한 검색 순위 · 시험용 8차원 벡터 사용")}</p>
+      <EvidenceTabs labels={["Graph RAG", t("에이전트 평가"), t("벡터 검색")]}>
         <div slot="first" class="panel">
           <SearchRanks query="graph rag failure" rows={[
-            { method: "키워드", rank: 1, found: 1 },
-            { method: "벡터", rank: 5, found: 2 },
-            { method: "하이브리드", rank: 2, found: 2 },
+            { method: t("키워드"), rank: 1, found: 1 },
+            { method: t("벡터"), rank: 5, found: 2 },
+            { method: t("하이브리드"), rank: 2, found: 2 },
           ]} />
           <div>
-            <b>2위로 밀렸지만 한 건을 더 찾았다</b>
-            <p>Graph RAG 실패 유형을 다룬 글은 키워드 검색에서 1위, 벡터 검색에서 5위였다. 두 순위를 합치자 이 글은 2위로 내려갔고, 평가 도구 글까지 5위 안에 들었다.</p>
+            <b>{t("2위로 밀렸지만 한 건을 더 찾았다")}</b>
+            <p>{t("Graph RAG 실패 유형을 다룬 글은 키워드 검색에서 1위, 벡터 검색에서 5위였다. 두 순위를 합치자 이 글은 2위로 내려갔고, 평가 도구 글까지 5위 안에 들었다.")}</p>
           </div>
         </div>
         <div slot="second" class="panel">
           <SearchRanks query="agent evaluation" rows={[
-            { method: "키워드", rank: 1, found: 2 },
-            { method: "벡터", rank: 3, found: 2 },
-            { method: "하이브리드", rank: 1, found: 2 },
+            { method: t("키워드"), rank: 1, found: 2 },
+            { method: t("벡터"), rank: 3, found: 2 },
+            { method: t("하이브리드"), rank: 1, found: 2 },
           ]} />
           <div>
-            <b>세 방식 모두 두 건을 찾았다</b>
-            <p>에이전트 평가 도구를 다룬 글과 Graph RAG 평가 기준을 다룬 글이 모두 5위 안에 들었다. 벡터 검색에서는 평가 도구 글을 보려면 세 번째까지 내려가야 했다.</p>
+            <b>{t("세 방식 모두 두 건을 찾았다")}</b>
+            <p>{t("에이전트 평가 도구를 다룬 글과 Graph RAG 평가 기준을 다룬 글이 모두 5위 안에 들었다. 벡터 검색에서는 평가 도구 글을 보려면 세 번째까지 내려가야 했다.")}</p>
           </div>
         </div>
         <div slot="third" class="panel">
           <SearchRanks query="postgres vector search" rows={[
-            { method: "키워드", rank: 1, found: 1 },
-            { method: "벡터", rank: 6, found: 1 },
-            { method: "하이브리드", rank: 1, found: 1 },
+            { method: t("키워드"), rank: 1, found: 1 },
+            { method: t("벡터"), rank: 6, found: 1 },
+            { method: t("하이브리드"), rank: 1, found: 1 },
           ]} />
           <div>
-            <b>한 건씩 찾았지만 서로 다른 글이었다</b>
-            <p>키워드와 하이브리드 검색은 PostgreSQL 벡터 색인 글을 맨 앞에 뒀다. 벡터 검색에서는 이 글이 6위로 밀리고 Graph RAG 글만 5위 안에 남았다.</p>
+            <b>{t("한 건씩 찾았지만 서로 다른 글이었다")}</b>
+            <p>{t("키워드와 하이브리드 검색은 PostgreSQL 벡터 색인 글을 맨 앞에 뒀다. 벡터 검색에서는 이 글이 6위로 밀리고 Graph RAG 글만 5위 안에 남았다.")}</p>
           </div>
         </div>
       </EvidenceTabs>
       <div class="sources">
-        <a href={source + "/experiments/results/retrieval/latest/report.md"}>실험 기록 ↗</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>질문별 판정표 ↗</a>
+        <a href={source + "/experiments/results/retrieval/latest/report.md"}>{t("실험 기록 ↗")}</a> · <a href={source + "/experiments/datasets/labels/search-labels.api-ready-2026-06-02.2026-06-02.json"}>{t("질문별 판정표 ↗")}</a>
       </div>
     </section>
     <div class="branches">
       <div>
-        <b>독자가 검색할 때</b>
-        한쪽이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다.
+        <b>{t("독자가 검색할 때")}</b>
+        {t("한쪽이 실패하면 다른 쪽을 쓰고, 둘 다 실패하면 PostgreSQL에서 검색한다.")}
       </div>
       <div>
-        <b>두 검색의 결합 효과를 잴 때</b>
-        두 순위를 <a href={backend + "/search/hybrid/ReciprocalRankFusion.kt"}>RRF</a>로 합치고, 한쪽이라도 실패하면 해당 질문을 실패로 기록했다.
-        시험용 벡터를 썼기 때문에 실제 의미 검색의 품질까지 판단하기는 어렵다.
-        <a href="/blog/sigak/2026-11-03-strict-hybrid-public-search-evaluation">평가 방법과 한계 →</a>
+        <b>{t("두 검색의 결합 효과를 잴 때")}</b>
+        {t("두 순위를")} <a href={backend + "/search/hybrid/ReciprocalRankFusion.kt"}>RRF</a>{t("로 합치고, 한쪽이라도 실패하면 해당 질문을 실패로 기록했다. 시험용 벡터를 썼기 때문에 실제 의미 검색의 품질까지 판단하기는 어렵다.")}
+        <a href={localPath("/blog/sigak/2026-11-03-strict-hybrid-public-search-evaluation", locale)}>{t("평가 방법과 한계 →")}</a>
       </div>
     </div>
     <section aria-labelledby="feed-check">
-      <h2 id="feed-check">기사 293건이 있는데 홈은 왜 비었을까?</h2>
+      <h2 id="feed-check">{t("기사 293건이 있는데 홈은 왜 비었을까?")}</h2>
       <div class="panel">
         <div>
-          <p>2026년 11월 3일 로컬 배포에서 HTTP 검사 7개가 모두 통과했다. ‘성능’을 검색하면 20건이 나왔지만 최신 글은 한 건도 없었다. 수집기가 세 출처를 차단하자 홈도 그 출처의 기존 글을 모두 숨겼다. 이 상태에서 정식 공개를 보류했다.</p>
-          <a href="/blog/sigak/2026-11-03-deployable-service-boundaries#기사-293건이-있는데-홈은-왜-비었을까">검사가 놓친 조건과 코드 보기 →</a>
+          <p>{t("2026년 11월 3일 로컬 배포에서 HTTP 검사 7개가 모두 통과했다. ‘성능’을 검색하면 20건이 나왔지만 최신 글은 한 건도 없었다. 수집기가 세 출처를 차단하자 홈도 그 출처의 기존 글을 모두 숨겼다. 이 상태에서 정식 공개를 보류했다.")}</p>
+          <a href={localPath("/blog/sigak/2026-11-03-deployable-service-boundaries#기사-293건이-있는데-홈은-왜-비었을까", locale)}>{t("검사가 놓친 조건과 코드 보기 →")}</a>
         </div>
-        <table aria-label="두 날짜의 자동 수집과 홈 표시 결과">
+        <table aria-label={t("두 날짜의 자동 수집과 홈 표시 결과")}>
           <thead>
-            <tr><th scope="col">점검 항목</th><th scope="col">11월 2일</th><th scope="col">11월 3일</th></tr>
+            <tr><th scope="col">{t("점검 항목")}</th><th scope="col">{t("11월 2일")}</th><th scope="col">{t("11월 3일")}</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">조회한 출처</th><td>3곳</td><td>0곳</td></tr>
-            <tr><th scope="row">신규 기사</th><td>0건</td><td>0건</td></tr>
-            <tr><th scope="row">홈에 보인 기사</th><td>50건</td><td>0건</td></tr>
+            <tr><th scope="row">{t("조회한 출처")}</th><td>{t("3곳")}</td><td>{t("0곳")}</td></tr>
+            <tr><th scope="row">{t("신규 기사")}</th><td>{t("0건")}</td><td>{t("0건")}</td></tr>
+            <tr><th scope="row">{t("홈에 보인 기사")}</th><td>{t("50건")}</td><td>{t("0건")}</td></tr>
           </tbody>
         </table>
       </div>
     </section>
-    <p><a href="/blog/sigak/2026-11-02-url-source-registry-and-archive-retention">출처 검증과 기사 보관</a> · <a href="/blog/sigak/2026-11-02-on-demand-ai-summary-budget">동시 요청과 중복 비용</a> · <a href="/blog/sigak/2026-11-03-ops-document-rag-evaluation">운영 문서 RAG 평가</a></p>
-    <h2>로컬에서 실행하기</h2>
-    <p><a href={source + "/infra/deploy/README.md"}>Docker Compose 실행 안내</a>에 따라 서비스를 시작하고 <code>http://127.0.0.1:8088</code>을 연다. 홈이 비어 있으면 검색으로 기존 글을 찾을 수 있다. 새 블로그를 추가하려면 <a href={source + "/docs/SOURCE_OPERATIONS.ko.md"}>출처 등록 안내</a>에 따라 본문 표본을 확인한 뒤 수집을 켠다.</p>
-    <p class="subtle">상시 공개 데모는 운영하지 않는다.</p>
+    <p><a href={localPath("/blog/sigak/2026-11-02-url-source-registry-and-archive-retention", locale)}>{t("출처 검증과 기사 보관")}</a> · <a href={localPath("/blog/sigak/2026-11-02-on-demand-ai-summary-budget", locale)}>{t("동시 요청과 중복 비용")}</a> · <a href={localPath("/blog/sigak/2026-11-03-ops-document-rag-evaluation", locale)}>{t("운영 문서 RAG 평가")}</a></p>
+    <h2>{t("로컬에서 실행하기")}</h2>
+    <p><a href={source + "/infra/deploy/README.md"}>{t("Docker Compose 실행 안내")}</a>{t("에 따라 서비스를 시작하고")} <code>http://127.0.0.1:8088</code>{t("을 연다. 홈이 비어 있으면 검색으로 기존 글을 찾을 수 있다. 새 블로그를 추가하려면")} <a href={source + "/docs/SOURCE_OPERATIONS.ko.md"}>{t("출처 등록 안내")}</a>{t("에 따라 본문 표본을 확인한 뒤 수집을 켠다.")}</p>
+    <p class="subtle">{t("상시 공개 데모는 운영하지 않는다.")}</p>
   </Fragment>
 </Overview>
 

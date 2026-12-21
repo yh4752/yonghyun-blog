@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build && pagefind --site .vercel/output/static && node scripts/verify-pagefind-output.mjs .vercel/output/static",
+    "build": "npm run translate:posts -- --check && astro check && astro build && pagefind --site .vercel/output/static && node scripts/verify-pagefind-output.mjs .vercel/output/static",
     "test": "tsx --test scripts/*.test.mjs",
     "preview": "vite preview --outDir .vercel/output/static --port 4321 --strictPort",
     "astro": "astro",
@@ -17,6 +17,7 @@
     "publish:posts": "node scripts/publish-posts.mjs",
     "sync:posts": "node scripts/sync-posts.mjs",
     "validate:posts": "node scripts/validate-posts.mjs",
+    "translate:posts": "node scripts/translate-posts.mjs",
     "admin:draft": "tsx scripts/import-admin-draft.mjs"
   },
   "dependencies": {
@@ -27,6 +28,8 @@
     "@astrojs/vercel": "^12.0.0",
     "@milkdown/crepe": "^7.25.0",
     "astro": "^7.4.14",
+    "github-slugger": "2.0.0",
+    "parse5": "8.1.1",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "unified": "^11.0.5",

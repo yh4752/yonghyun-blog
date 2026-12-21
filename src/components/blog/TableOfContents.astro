@@ -1,4 +1,5 @@
 ---
+import { messages } from "../../data/i18n";
 type Heading = {
   depth: number;
   slug: string;
@@ -10,11 +11,12 @@ type Props = {
   compact?: boolean;
 };
 
+const copy = messages(Astro.url.pathname);
 const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth >= 2 && heading.depth <= 3);
 ---
 
-<aside class:list={["toc", { compact: Astro.props.compact }]} aria-label="목차">
-  {!Astro.props.compact && <p>목차</p>}
+<aside class:list={["toc", { compact: Astro.props.compact }]} aria-label={copy.toc}>
+  {!Astro.props.compact && <p>{copy.toc}</p>}
   {
     headings.length > 0 ? (
       <ol>
@@ -25,7 +27,7 @@ const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth 
         ))}
       </ol>
     ) : (
-      <span>섹션 목차가 없습니다.</span>
+      <span>{copy.emptyToc}</span>
     )
   }
 </aside>

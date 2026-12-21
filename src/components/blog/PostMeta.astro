@@ -1,4 +1,5 @@
 ---
+import { getLocale, localPath, translateLabel } from "../../data/i18n";
 import { projects } from "../../data/projects";
 import { postTypePages } from "../../data/postTypes";
 import { formatDate } from "../../utils/dates";
@@ -9,15 +10,17 @@ type Props = {
   type: string;
 };
 
+const locale = getLocale(Astro.url.pathname);
+const translate = (source: string) => translateLabel(Astro.url.pathname, source);
 const { date, project, type } = Astro.props;
 const parent = projects.find(item => item.slug === project);
 const category = postTypePages.find(page => page.type === type);
 ---
 
 <p class="post-meta">
-  <time datetime={date.toISOString()}>{formatDate(date)}</time>
-  <span>{parent ? <a href={`/projects/${parent.slug}`}>{parent.name}</a> : project}</span>
-  <span>{category ? <a href={category.path + "/"}>{category.heading}</a> : type}</span>
+  <time datetime={date.toISOString()}>{formatDate(date, locale)}</time>
+  <span>{parent ? <a href={localPath(`/projects/${parent.slug}`, locale)}>{translate(parent.name)}</a> : project}</span>
+  <span>{category ? <a href={localPath(category.path + "/", locale)}>{translate(category.heading)}</a> : type}</span>
 </p>
 
 <style>
