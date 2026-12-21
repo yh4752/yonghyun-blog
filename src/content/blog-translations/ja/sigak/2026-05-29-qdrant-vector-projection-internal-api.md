@@ -8,8 +8,7 @@ tags:
   - Qdrant
   - Vector Search
   - RAG
-summary: Qdrant article vector projection を PostgreSQL source of truth
-  で再生し、公開検索に直接付属する前に内部 API と metrics で検証された理由を説明します。
+summary: "PostgreSQLをもとにQdrantの記事ベクトルを再構築し、公開検索に接続する前に内部APIと指標で検証しました。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-29-qdrant-vector-projection-internal-api.md
@@ -37,9 +36,9 @@ translationAnchors:
 
 # Qdrant Vector Search は、Public API の前に Internal API で作成された理由
 
-> 一行概要:SigakはQdrant vector search を public article search に直接接続していません. まず PostgreSQL で Qdrant projection を再生し、内部 vector search API で embedding、Qdrant search、article reload、 latency を検証しました。
+> Qdrantを公開検索に接続する前に、PostgreSQLからベクトルを再構築した。内部APIで埋め込みの生成、Qdrantでの検索、記事の再取得、応答時間を検証した。
 
-## 背景と問題
+## 背景と課題
 
 Vector search はポートフォリオで魅力的な機能ですが、Qdrant が付いているという事実はセマンティック検索の品質を生み出すものではありません。
 
@@ -62,7 +61,7 @@ PostgreSQL API-ready articles
 -> PostgreSQL article reload
 ```
 
-## 選択と決断
+## 選択肢と判断
 
 | 選択 | 利点 | 限界 |
 | --- | --- | --- |
@@ -72,9 +71,9 @@ PostgreSQL API-ready articles
 
 Internal API で vector search を最後まで実行した後、その結果を public hybrid search に引き出す方法です。
 
-## 実現
+## 実装
 
-### 1.記事を embedding input に変換する
+### 1. 記事を埋め込み用の入力に変換
 
 `ArticleVectorTextBuilder`記事回答で意味検索に必要なフィールドのみを選択してテキストを作成します。
 
@@ -89,7 +88,7 @@ Event type: ...
 
 `url`, `publishedAt`, `importanceScore`, `relatedArticleIds`URL はセマンティックな騒音であり、時間/重量/関係情報がベクトルそのものよりもフィルタリング、ランキング調整、グラフプロジェクションで処理される方が良いのである。
 
-### 2.プロジェクション再構築
+### 2. 派生データを再構築
 
 `ArticleVectorProjectionRebuildService`API-ready 記事を読み、FastAPI embedding endpoint を呼び、Qdrant コレクションを再生します。
 
@@ -104,7 +103,7 @@ vector size
 
 Vector DB コレクションはサイズと距離メトリックに敏感であるため、モデルの変更は単なる payload の変更ではなく再色の基礎となります。
 
-### Qdrant コレクションと payload
+### 3. Qdrantのコレクションとペイロード
 
 `QdrantArticleVectorProjectionIndexer`コレクションを削除して再生し、 article vector point を upsert します。
 
@@ -122,7 +121,7 @@ embeddingDimension
 
 Qdrantの結果は記事IDとスコア候補としてのみ書かれ、最後の記事はPostgreSQLで再読されます。
 
-### 内部ベクトル検索とメトリック
+### 4. 内部ベクトル検索とメトリクス
 
 `POST /api/internal/vector-search/articles`Qdrant を検索して、PostgreSQL 記事回答を再編します。
 
@@ -158,17 +157,17 @@ Vector プロジェクションが実際に作成されているか、 embedding
 
 この数字は検索品質の主張ではなく、ワイリングと観測性の検証です 意味のある品質評価にはより多くのクエリーと関連性ラベルが必要です。
 
-## わたしが理解したもの
+## 学んだこと
 
 Vector search では重要なのは「embedding を作成した」ではなく、どのようなテキストを embedding したか、どのようなモデルやサイズでコレクションを作成したか、検索結果をどのようなオリジナルデータに再確認するかが重要です。
 
 Qdrant は記事回答の基準ではありません. Qdrant は、セマンティック候補者を迅速に検索するプロジェクションストアです. 最終回答を PostgreSQL で再読する構造のおかげで、ベクトルプロジェクションが stale になっても public article contract を維持できます。
 
-## AIと検査の境界線
+## AIに任せる範囲と人によるレビュー
 
 この記事は、設計文書、実施ファイル、dev-log、および topic queue で得た検証結果に基づいて作成され、現在の書き込みセッションでは、Qdrant rebuild または vector search smoke が再起動されていません。
 
-## コードを再度見る
+## 振り返りたいコード
 
 - `backend/src/main/kotlin/com/sigak/search/vector/ArticleVectorTextBuilder.kt`
   - 記事フィールドでどのような情報を embedding input として使用するかを決定します。
@@ -181,7 +180,7 @@ Qdrant は記事回答の基準ではありません. Qdrant は、セマンテ�
 - `docs/superpowers/specs/2026-05-29-qdrant-vector-search-design.md`
   - Public API 接続の理由と non-goals が整理されています。
 
-## インタビュー質問
+## 面接で想定される質問
 
 1. Qdrant を真実の源ではなくプロジェクションストアに置く理由は何ですか?
 2. なぜVector Search が Public API に直接付属していないのか?

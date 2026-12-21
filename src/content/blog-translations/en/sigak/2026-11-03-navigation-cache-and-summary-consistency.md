@@ -7,10 +7,7 @@ tags:
   - Frontend
   - Architecture
   - Testing
-summary: The list and detailed verified DTO is reused in the tab memory to
-  reduce the expectation of screen return. The late GET and big list cache
-  replacement have also set a combined order so that the completed text summary
-  does not be deleted.
+summary: "I cached validated list and detail responses in each tab and set a merge order so late GET requests and cache replacement could not erase completed summaries."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-navigation-cache-and-summary-consistency.md
@@ -31,17 +28,17 @@ translationAnchors:
 
 # Reduce the expectation of screen return and keep the completed AI summary
 
-> Reduce the time of waiting for the same data again, but the newly completed summary has not been deleted by the old response.
+> I reduced the time readers spend waiting for the same data twice and kept older responses from erasing newly completed summaries.
 
-## I read and waited for the list again.
+## Waiting for the list again after reading an article
 
 In Sigak, you can open the article from the Technical Post List and return home. Even in the list already seen, when the Home is mounted again, we left the data and waited for the full list GET. The article details also showed the loading screen until the title and introduction received from the list were returned.
 
-The list of 2026-10-30 records was 173 bytes, 238,743 bytes. the local GET of the same response was 0.224 seconds but the external identity transmission was 28.430 seconds, and the gzip transmission was 4.795 seconds to 76,571 bytes. Caddy compression was already enabled. There was a reason to change the structure first waiting for the same data again every screen move rather than reactivating the server compression.
+On 2026-10-30 the list held 173 items and occupied 238,743 bytes. A local GET took 0.224 seconds. The same response took 28.430 seconds over an external connection without compression, or 4.795 seconds for 76,571 bytes with gzip. Caddy already had compression enabled, so I focused on avoiding repeated transfers when navigating.
 
 This problem also occurs in the list and other services that come with details. In addition to storing data, you need to determine when to show it, when to update it, and how to deal with late response. In Sigak, after opening the details, the AI summary is completed unmotively, so the content of the cacheed article has also changed between requests.
 
-## I have chosen a short reuse in the tab.
+## Choosing short-lived reuse within one tab
 
 | Method | to obtain | to take. |
 | --- | --- | --- |
@@ -65,7 +62,7 @@ For 60 seconds after storage, it is reused without GET. 60 seconds later, until 
 
 The list also fills the detailed cache with the DTO received. This path reused the article data searched. Summary generating POST only sends when the actual detail screen is opened as usual. If there is a stored GPT text summary, it will be displayed directly and the basic metadata will be received as GET. graph context and related article searches will also remain as separate requests.
 
-## The latest answer is not the latest information.
+## The last response to arrive can contain older data
 
 After reuse, the data from different points could enter the same article cache.
 
@@ -88,7 +85,7 @@ cached.url === article.url
 
 If the condition is set, only summary·whyItMatters and the summary scope·provider·status are preserved. Other fields such as title use a new response. `summaryStatus === 'READY'` It is not the general version management that priorizes the existing specialized summary than the whole new response. it prevents the specialized summary of the same URL from returning to an introductory range or empty DTO.
 
-## In the big list, the order of combination and removal was also important.
+## Why merge and eviction order matter for large lists
 
 There are 256 cache details and what happens if a new list is 301.Save one by one and combine the next item, the first-written items can push the existing professional summary from Map.
 
@@ -102,17 +99,17 @@ HomePage ignores the responses of the previous search effect. ArticleDetailPage 
 
 The below. **2026-10-30 Record of implementation sessions** I read and countered the stored observation file, and the browser measurement was not running newly.
 
-| Checked at the time. | Record and scope. |
+| Check | Recorded results and scope |
 | --- | --- |
-| The same public browsers. | 1,864→80ms |
-| The same browsers home. | 1,811→50ms |
-| Request for modification. | GET 0, summary metadata, graph context GET 2 |
-| The full front test. | 10 files·63 tests, lint warning 0, build success |
-| Cost state. | 6 times before the test; maintenance gap 120,000micros·UNKNOWN 1 maintenance, new paid calls 0 |
+| Opening an article in the same browser on the public site | 1,864 → 80 ms |
+| Returning home in the same browser | 1,811 → 50 ms |
+| Requests after the change | 0 list or detail GETs, 2 GETs for summary metadata and graph context |
+| Frontend checks | 63 tests in 10 files, 0 lint warnings, build passed |
+| Costs | Unchanged at 6 calls, 120,000 micros reserved and 1 UNKNOWN, with 0 new paid calls |
 
 This time of movement is minor observation and not the p50/p95 of the user group. The previous API transfer time and the browser movement time are also different to the subject of measurement, so they are not compared as the same values. [At the time of development.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/blog/2026-10-30-dev-log.md) It remains.
 
-Current fixture includes progressive GET sharing, 61 seconds after renewal, 5 minutes expiration, invalid response except, previous search response neglect, renewal failure previous lists. late GET and 301 list competition [The Cache Test.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/api/summaries.test.ts) Control the order of response. it is not a test calling real paid AI.
+The fixtures cover sharing an in-flight GET, refreshing after 61 seconds, expiry after 5 minutes, rejecting invalid responses, ignoring old search results and retaining the previous list after a failed refresh. The [summary cache tests](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/api/summaries.test.ts) control response order for a late GET racing a 301-item list. They make no paid AI calls.
 
 The following is the command to be written when the same contract is shrinked and re-confirmed. In this placement, we conducted a full frontend test including this check.
 
@@ -123,7 +120,7 @@ npm run lint
 npm run build
 ```
 
-## The remaining question to explain.
+## Remaining delays and open questions
 
 First access, forced update, preview is required after the end of the network. If you close the tab, the cache will also disappear. List page differentiation and transmission reduction, long-term memory use, repeated measurement of multiple network conditions are separate tasks. The cache does not guarantee that the summary will be kept forever even after it has already expired or removed.
 

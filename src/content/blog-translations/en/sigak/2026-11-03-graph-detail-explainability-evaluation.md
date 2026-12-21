@@ -8,10 +8,7 @@ tags:
   - Search
   - Architecture
   - Testing
-summary: We evaluated the graphic context attached to the detailed screen of the
-  search results as a public API. Related text links, reason-existence, search
-  faults are calculated, and the smoke of three questions and why stored the
-  string is not proven.
+summary: "I evaluated graph context through the public API, separating related links, explanations and missed results. Three test queries and a stored explanation string can only establish so much."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-graph-detail-explainability-evaluation.md
@@ -35,9 +32,9 @@ translationAnchors:
 
 # Related Articles Description Search Rankings and Reasons to Evaluate Separately
 
-> If the graph improves the detail screen, the evaluation should also start on that screen. search rankings, related text links, the existence of reason string recorded and left a range that each indicator does not guarantee.
+> If a graph improves an article detail page, the evaluation should start on that page. I recorded search rank, related article links and the presence of explanations separately, along with what each metric leaves unproven.
 
-## Assess the function from changing.
+## Evaluating what the feature actually changed
 
 Sigak's search combines the keyword-vector candidate to return the article. `graph-context` This feature does not restore the search rankings. If you add the reason enhancement feature below the relevant article title and only re-measure the search recall, it’s hard to evaluate the part actually changed.
 
@@ -48,7 +45,7 @@ The assessment question is divided into two stages.
 
 The first question is query-to-article search assessment. the second is the article-to-article link and description information assessment. the tool addressed in this article is the initial measurement for the second. the assessment to judge the reason is accurate and useful to the reader is not yet included. [graph-aware assessment design](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/superpowers/specs/2026-06-03-graph-aware-evaluation-design.md) The starting point.
 
-## Followed the public API visible to users.
+## Following the public API that users see
 
 If you create a new backend internal API for evaluation, you can collect the Neo4j viewing time or relationship type in detail, but you will collect a lot of information that is not displayed on the detail screen. On the contrary, if you only record manual API calls, implementation is simple, but it’s hard to compare repeatedly and save results.
 
@@ -72,7 +69,7 @@ reviewed 질문과 관련도 라벨
 
 In the same start article set compares the existing related ID lists and graph contexts. The graph is attached and the search system does not create another one. `stored_projection_reason` This means that you have read the original reason in projection, and it does not mean that you have independently verified the content.
 
-## Following the indicator, you see the meaning of the indicator.
+## How the denominator defines a metric
 
 One answer to one question. `P` The man. `strong` or `acceptable` It is the article identified as an aggregate of IDs. public search top `k` Dog ID. `S` The identity that is connected in this context. `G` Let’s say, the duplicate ID is only one time, except the ID that goes to yourself in one context.
 
@@ -88,7 +85,7 @@ from here `@K` Back to the list of related articles. `k` It doesn’t mean cutti
 
 `Graph Context Coverage Among Search Hits` The graph is linked to the positive that has entered in the search. the graph is linked to the positive in the search's top results, so Graph Context Coverage and the values are not contradictory because some positive is missing in the search but can be linked to the relevant objects of other articles.
 
-## Search failure and graph connection actually appeared differently.
+## How missed results differed from graph connections
 
 [Question Results](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/results/graph/latest/graph-context.metrics.by-query.json) of `graph rag failure` When you see the difference.
 
@@ -105,7 +102,7 @@ Search coverage `1/2` Grafik connects a positive one. `1/2` But, the object is n
 
 `searchMissedPositiveIds` The reason to leave is here.To judge where to fix the search and graphs, you must first share whether the article was in the search results, or if it was linked in the context of other results. With one small example, you can’t conclude that the graphs solve the search failure generally.
 
-## What can be read in the stored numbers.
+## Interpreting the recorded numbers
 
 Posted in 2026-06-04 [The file.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/results/graph/latest/graph-context.metrics.summary.json) Three questions, `k=5` The result.
 
@@ -117,7 +114,7 @@ Posted in 2026-06-04 [The file.](https://github.com/yh4752/sigak/blob/2b80dd22af
 | Graph Reasoned Coverage@5 | of 0.3333 |
 | Reason Coverage | 1 |
 | Public Context Collection Failure Rate / Empty Context Rate | 0 / 0 |
-| Graph-context Open API Reverse Time | about 33,53ms |
+| Mean round-trip latency for the public graph-context API | About 33.53 ms |
 
 Graph Context Coverage `0.5`, `0.5`, `0` The average value is the same as the coverage of the existing related ID list. This execution does not show that the graph has linked more relevant articles. It records separately that there was a reason string on some positive connected.
 
@@ -125,7 +122,7 @@ Reason Coverage `1` The third question is not graph positive, the scale is 0 and
 
 Topic Context Coverage also sees if there is a topic or a shared topic. It is not included in the score whether the topic is accurate, whether the synonyms are well connected, or whether it has been helpful to the reader.
 
-## Public response assessment.
+## What public API evaluation misses
 
 Failure and empty contexts are recorded separately. network errors, HTTP failures, wrong answers `FAILED` HTTP response is valid, but if the reason and topic layout are both empty, it is empty context. [Open API Client](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/scripts/retrieval-benchmark/graph-client.mjs) There is this difference.
 
@@ -152,7 +149,7 @@ In this condition the link of the known positive can be counted, but it cannot b
 
 Currently confirmed is that the evaluation tool is running according to the public API, and leaves the breakthrough and failure as a result. The greater reviewed set of questions, the judgment of reason for human relationships, user efficiency and controlled delay comparison are non-verified.
 
-## Questions to be answered in the next assessment.
+## Questions for the next evaluation
 
 If the coverage is equal and there is a reason, it can be helpful to read.To verify that possibility, you must go further from the stages of the stored phrase.For the same relationship, you must consider separately whether the reason is accurate, or if it is more helpful to judge than when you show only the relevant title.
 

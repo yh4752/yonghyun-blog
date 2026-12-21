@@ -8,9 +8,7 @@ tags:
   - Debugging
   - Performance
   - Testing
-summary: In Kaggle T4×2, the E3, which ended with memory failure after 33,677.4
-  seconds, is recorded as an operating failure, and the time and memory budget
-  principles to be applied to the next experiment are fixed.
+summary: "E3 ran out of memory after 33,677.4 seconds on two Kaggle T4 GPUs. I documented the operational failure and set time and memory budgets for future experiments."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-09-02-ml-experiment-oom-retrospective.md
@@ -32,15 +30,15 @@ translationAnchors:
   - 면접에서-설명할-수-있어야-할-질문
 ---
 
-> A line summary: The E3 running over nine hours was not a bad performance candidate, but a memory-based experiment before judging the performance.
+> E3 ran for over nine hours before running out of memory. We never got far enough to evaluate its performance.
 
-## Problems
+## The problem
 
-Tree Expert by E2 `977.3809532715` After verifying it, a broader expert designed anamble: the hypothesis was that E2 could get close to 1,000 points by sharing the type of failure missed and season changes.
+After Tree Expert E2 scored `977.3809532715` on the public leaderboard, I designed a broader ensemble of experts. My hypothesis was that separate models for the failure modes E2 missed and for changes across seasons could bring the score closer to 1,000.
 
 The remaining GPU time was limited and I wanted to compare as many candidates as possible in one Kaggle run. The model configuration was widespread but the resource calculations were not so stable. I put 63 OOF tasks in a campaign without spending the time and memory needed for one task into a small pilot.
 
-## The E3 Design
+## E3 design
 
 The E3 was an anchor of the E2 probability and a structure shared by several CatBoost experts.
 
@@ -50,13 +48,13 @@ The E3 was an anchor of the E2 probability and a structure shared by several Cat
 - Gates to determine how many experts to apply in each row
 - Three seed and three hours ago OOF
 
-Previous Failure of Thanksgiving `middle` and `reverse` It was about 7.16 to 7.44% overlap. E3 did not delete this scroll as a labelling error and left it as a signal that both phenomena appeared together. `wild` Success is defined as failure, not middle or reverse.
+In the earlier failure analysis, `middle` and `reverse` overlapped by about 7.16–7.44%. I retained that overlap in E3 as a signal that the two can co-occur. I defined `wild` as a failed pitch that fell into neither category.
 
 The structure was wide, but the comparison order was fixed. In screening weak candidates were reduced and confirmation was re-confirmed and then planned to add extra seed. After all OOFs could pass to final decision, full data learning and line independence audit.
 
-## The real log.
+## Run logs
 
-The run environment was Kaggle's Tesla T4 GPU 2. `33,677.4초` It was run for about 9 hours and 21 minutes.
+Version 70 ran on two Tesla T4 GPUs on Kaggle for `33,677.4초` (33,677.4 seconds), about 9 hours and 21 minutes.
 
 After opening the last state file, the progress was as below.
 
@@ -69,7 +67,7 @@ After opening the last state file, the progress was as below.
 
 The remaining OOF tasks were 10; then the runtime memory exceeded the limit and the process was closed. Final decision, full learning, and line independence audits did not begin.
 
-## Why not rejected?
+## Why I marked the run as failed rather than rejected
 
 `rejected` This means that the candidate who completed the execution has not passed the performance standards set in advance. `failed` This means that the judgment itself has not ended with code, environment or resource issues.
 
@@ -77,19 +75,19 @@ The E3 had a medium Brier left, but only 53 of the 63 ended values could make a 
 
 in the Registry. `failed` Classification of failure. `runtime` The cause. `resource_memory` recorded by. `submission_eligible=false`, `performance_claim_allowed=false` These values prevent E3 from submitting some results or using them in performance claims.
 
-## Recovered evidence
+## Evidence recovered from the run
 
 The Kaggle session ended, but the result was ZIP and review, the handoff file was recovered. The original running code and the code in the output were contrasted, 47 of the 47 sources matched. the running time, the number of completed tasks and the last steps were also re-confirmed in the log and state files.
 
 This test did not restore the performance of the model. “which code was running to what extent and why it stopped” recovered, so E3’s performance rankings were left empty and only on the basis of operational failure registered as A-class evidence.
 
-## Confirmed causes and remaining assumptions.
+## Confirmed causes and remaining hypotheses
 
 The direct cause confirmed by the log was memory deficiency (OOM, out of memory), but it was not measured how many objects remained and filled the memory. Because there was no timely record of the peak RAM, the memory gap or a specific step cannot be identified as a determined cause.
 
 But the work was executed at the same time in both GPU chapters, and it was possible to verify that several models and OOF output were dealt with in one long campaign. GPU is 2 chapters and the system memory will not be doubled. If the two tasks upload the model and data at the same time, GPU memory can be increased together, as well as CPU RAM and file cache. It was the largest vacuum in operation that did not pre-measure this possibility.
 
-## Choice
+## Options
 
 | Choice | Benefits | judgment |
 | --- | --- | --- |
@@ -98,7 +96,7 @@ But the work was executed at the same time in both GPU chapters, and it was poss
 | Measure the time and peak RAM by pilot and set a step by step budget. | You can calculate the next scale. | Preparation work increases, but the use of resources can be observed and adopted. |
 | Separate all candidates into star sessions. | Reduce the disorder range. | The loading and recovery costs are high, so it is limited to the confirmation phase of strong candidates. |
 
-## Contract for the next experiment.
+## Rules for the next experiment
 
 Based on this failure, the next long-term experiments decided to apply the following conditions first. yet not the rule that has verified its effect with the same scale long-term execution.
 
@@ -111,19 +109,19 @@ Based on this failure, the next long-term experiments decided to apply the follo
 
 The number of candidates to experiment at a time is reduced; instead, the risk of no judgment remaining after nine hours is reduced, and you can stop in the middle and see from which stage you will start again.
 
-## Tested and untested.
+## What I verified and what remains untested
 
 Verified is running code 47 matching, running time `33,677.4초`, OOF 53/63 completed, last state `extra_seeds` Memory deficiency ends and the subsequent phase is not executed.
 
 What is not verified is the final performance of E3, the optimum gate, the full learning results and line independence. Therefore, we do not express the E3 as better or worse than the existing E2.
 
-## What I have done to Codex and what I have reviewed.
+## What I delegated to Codex and what I reviewed
 
 Codex supported the E3 campaign code, resume and handoff structure, log analysis and failure evidence creation. The full Kaggle run and file recovery was done directly by me.
 
 I chose to run E3 within the remaining GPU time, and delivered the Kaggle's end message and the downloaded files to Codex. 47 source contrast and state file analysis were verified as the Codex tool and I did not independently re-calculate. In the conversation I decided to leave it as a running failure without fixing performance with some figures. From the next experiment the judgment that the model idea as well as the resource budget should be placed in the pre-execution approval criteria came from this experience.
 
-## Viewing the code again.
+## Code to revisit
 
 | Data | See it again. |
 | --- | --- |
@@ -133,7 +131,7 @@ I chose to run E3 within the remaining GPU time, and delivered the Kaggle's end 
 | [The E3 code.](https://github.com/yh4752/lg-aimers-9th-competition/tree/main/experiments/failure_regime_e3) | Stage and rescue. |
 | [Testing of E3 output](https://github.com/yh4752/lg-aimers-9th-competition/blob/main/tests/test_failure_regime_e3_artifacts.py) | Resume, review and handoff integrity test |
 
-## Questions to be explained in the interview.
+## Questions I should be ready to answer in an interview
 
 1. Why did E3 not be classified as a performance failure, but as a running failure?
 2. What predictions can you have if you choose a candidate with only 53 OOF results?

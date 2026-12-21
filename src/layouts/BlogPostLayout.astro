@@ -181,6 +181,8 @@ const jsonLd = {
 
   .post-header {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: 14px;
     max-width: 820px;
   }
@@ -202,7 +204,7 @@ const jsonLd = {
     margin: 0;
     color: var(--color-muted);
     font-size: clamp(16px, 1.6vw, 18px);
-    word-break: keep-all;
+    word-break: var(--word-break);
     line-height: 1.7;
   }
 

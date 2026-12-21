@@ -8,10 +8,7 @@ tags:
   - Evaluation
   - Architecture
   - Testing
-summary: 6 Articles·3 Question smoke results search with quality claims and look
-  at the publication of how it connects Catalog and label's relationship, the
-  difference between unknown and 0, the public reproduction pathway and the rest
-  of the limits to the basis of implementation.
+summary: "I published a smoke test with six articles and three queries, documenting the labels, missing values and reproduction steps so readers could see the limits of the evidence."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-honest-portfolio-evidence.md
@@ -36,9 +33,9 @@ translationAnchors:
 
 # Criteria to publish small experimental results on the basis of portfolio
 
-> Based on the fact that the implementation has been linked and the search quality is good, each public material has left the data range, time and non-verification items together.
+> I separated evidence that the components work together from evidence of good retrieval quality. Each public report includes the data covered, the date of the observation and the checks still outstanding.
 
-## Explain when showing the function.
+## What a working demo leaves unexplained
 
 Sigak is a service that connects technical text collection, PostgreSQL storage, keyword-vector search, and related topic signs. To show this flow in the portfolio you need to communicate not only how to run but what you have verified.
 
@@ -46,7 +43,7 @@ If you don’t know how many questions are in which catalogue, whether the label
 
 The direction chosen in June 2026 documentation was to clarify the publicable foundations even before creating a new label. retaining existing smoke and linking the README and demo flow, but extension benchmark claims left after reviewed label. **Contracted when removing the phrase.** dealing with it. [Documentation Planning](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/superpowers/plans/2026-06-08-portfolio-demo-docs-refresh.md), [The work record.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/blog/2026-06-08-dev-log.md)
 
-## It is different to delay and limit claims.
+## When to delay publication and when to narrow a claim
 
 | Choice | Obtained | The remaining problem. |
 | --- | --- | --- |
@@ -56,7 +53,7 @@ The direction chosen in June 2026 documentation was to clarify the publicable fo
 
 The reader followed the source and linked the material to make sure the description was right. README describes the service boundaries, the demo document guides the execution and expectation signals, and the artifact retains the input, results and warnings at the time. [The Readme Assessment](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/README.md), [Local demo flow.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/DEMO_FLOW.md)
 
-## The number of data is not increased.
+## Why a larger dataset may add little evidence
 
 The two catalogs are different.
 
@@ -71,7 +68,7 @@ The Retrieval Artifact. `catalogArticleCount=6`, `evaluatedQueryCount=3` And the
 
 For the same reason the number of articles on the current service increases, but the number of samples of the old artifact does not change. the current catalog and the previous review snapshot must be read separately. `2b80dd2` Fixed on commit, and the time of creation of each result can be verified within the artifact.
 
-## Specificate the number 0 before “What’s Nothing”
+## Before reporting zero, check what was missing
 
 The Graph Artifact `postgres vector search` The difference is specific to the question. `graphContextCoverageAtK` It is 0 `reasonCoverage` and `null` The coverage of the related items linked by the graph was observed at 0 but not changed to 0% until the proportion of situations that had no object to evaluate the reason. [Questions of origin.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/results/graph/latest/graph-context.metrics.by-query.json)
 
@@ -88,7 +85,7 @@ Here unknown is not one domain status name. if it has not yet been measured, if 
 
 Backend response also retains this difference. keeps the Nullable value and also allows the Zod schema in frontend. `null` The `n/a` If you do not read the necessary artifact of the area `available=false` Graph keeps the summary and adds warning. in the API that reads existing research material, it does not change ‘no material’ to a number 0. [Backend maps](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/research/service/ResearchOverviewService.kt), [Artifact reader](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/research/service/ResearchArtifactReader.kt), [The Frontend Agreement](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/api/research.ts)
 
-## Recovery route and current operating guarantee.
+## Documenting reproduction steps and service guarantees separately
 
 The public reproduction path allows the reader to follow the code, input, how to run, and the result connection. The range is different from the guarantee that the remote server continues to be enabled.
 
@@ -115,13 +112,13 @@ At that time graph summary also warns you not to read the public API reversal ti
 
 Non-testing is reviewed label extended search quality, long-term uninterrupted operation, clean running in other environments, the current distribution status. The record that there were tests carried out in the past is preserved but not changed to the results of this review.
 
-## The cost of keeping public data.
+## The cost of maintaining public materials
 
 Limiting claims makes it difficult to describe the project with a high score one; instead, the reader can see which part has been implemented and which conclusion requires more data.
 
 README describes the current product and artifact preserves the past experiments, so you should not renew both as at the same time. If the Dataset Model and Document Contract changes, you must share the previous records that require a new basis and which can be left as well. In small MVP, this management range is accepted and does not create an open experiment platform or an automatic base audit.
 
-## Viewing the code again.
+## Code to revisit
 
 | file | to review. |
 | --- | --- |
@@ -131,7 +128,7 @@ README describes the current product and artifact preserves the past experiments
 | [ResearchOverviewServiceTest.kt](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/test/kotlin/com/sigak/research/service/ResearchOverviewServiceTest.kt) | Receiving Nullable Bases |
 | [ResearchPage.tsx](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/pages/ResearchPage.tsx) | Applied fire ratio. `n/a` Conditions to indicate. |
 
-## Question to explain again.
+## Questions to revisit
 
 1. Why does the number of articles increase from 6 to 41 but the sample of existing points does not increase?
 2. What is the difference between verifying functional connection with Smoke and verifying quality?

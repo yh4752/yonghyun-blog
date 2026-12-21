@@ -10,9 +10,7 @@ tags:
   - PostgreSQL
   - Architecture
   - Testing
-summary: Each time you add a source, change the corrected structure to the DB
-  registration mode, fix the collection stops and home exposures while fixing
-  the existing articles, subjects and cost history.
+summary: "I moved source registration into the database. Pausing collection or changing homepage visibility now preserves articles, summaries and cost history."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-02-url-source-registry-and-archive-retention.md
@@ -44,9 +42,9 @@ translationAnchors:
 
 # Why registered the source to the URL and changed the existing articles to be stored
 
-> The source settings are managed in PostgreSQL to be changed without re-distribution, and other articles except from home have also been left with the text, summary, work history.
+> Source settings live in PostgreSQL so I can change them without redeploying. Articles removed from the homepage retain their text, summaries and job history.
 
-## background and problem.
+## Background and problem
 
 Sigak is a service that collects technical texts, and the reader creates AI summaries when he first opens the detailed screen and then saves and uses them again. Two problems have been revealed in the process of shrinking the source to Toss·Uahhan Brothers·NAVER D2 to help you read development trends and practical experiences.
 
@@ -56,9 +54,9 @@ Though the collection object was changed, the home had a previous article and a 
 
 The goal was to make it easy to change the source and to keep the data already accumulated. If you are thinking about setting changes and data storage while operating RSS collectors or external collaboration services, you can refer to this time shared registration, verification and storage boundaries.
 
-## Drug and choice.
+## Constraints and options
 
-Spring Boot is responsible for the collection, storage and public API, and the structure that uses PostgreSQL as the original storage has been ⁇ ined. FastAPI is responsible for AI/RAG calls. In the process of registering the source or verifying the text, it does not call the paid AI. The real summary was required to enter in detail and share the storage results, and the app accumulated $4 stop policy had to be ⁇ ined within the approved total of $5.
+Spring Boot is responsible for the collection, storage and public API, and the structure that uses PostgreSQL as the original storage has been maintained. FastAPI is responsible for AI/RAG calls. In the process of registering the source or verifying the text, it does not call the paid AI. The real summary was required to enter in detail and share the storage results, and the app accumulated $4 stop policy had to be maintained within the approved total of $5.
 
 The source management methods compared three things.
 
@@ -72,9 +70,9 @@ I chose the second. If you set up to the existing PostgreSQL and manipulate it w
 
 It was not enough to only transfer the URLs to DB. I had to define with which settings it was verified, whether it can be collected now, and how the work that was ongoing while stopping the source was to be processed.
 
-## Implementation: Register URL and then review and activate it.
+## Registering, reviewing and activating a URL
 
-### The code is the collection method, and the DB is the source set.
+### Collection logic in code, source settings in the database
 
 The code contains a collector that reads the formats like RSS/Atom and a common text extract algorithm. the URL of the individual site; the permissible host; the location of the text `news_sources` to manage.
 
@@ -99,7 +97,7 @@ fun sources(): List<NewsSource> =
 
 `collectable()` The validated setup version must match the current version and also have a feed URL.
 
-### Reasons to register and activate.
+### Why registration and activation are separate
 
 The operating flow of the new source is the following.
 
@@ -131,7 +129,7 @@ Comparing the original TOS. `aside` I found that the content inside the emphasis
 
 The feature “Register to the URL” does not guarantee the accurate collection of all sites. Standard feed and supported text are processed in common pathway. Unsuitable site shows the operators the necessary settings and reasons for failure. `BODY_LINK_LIST` The sample passing is not a guarantee of completeness for all the future articles.
 
-### If the verified settings change, you will not use the previous results.
+### Revalidating after a configuration change
 
 If you change the location or permissible host, you cannot continue to trust the previous verification results, so add the version to the settings and save the verified version separately.
 
@@ -147,9 +145,9 @@ Even if the external requests you have already started may end, it will not allo
 
 The operator also applied access restrictions to the URLs entered. Feed navigation, feed reading, text reading use a common path to verify approved HTTPS hosts and public IPs. It was necessary to limit where the server can request as easy to make the URL registration. No feature to avoid login or bot blocking was added.
 
-## The existing article does not delete and stop collection and exposure.
+## Pausing collection and display while retaining existing articles
 
-### Home Cleaning and Original Removal Are Different Impact Range
+### How hiding articles differs from deleting source data
 
 There was also a choice for data processing.
 
@@ -171,7 +169,7 @@ If you delete an article from this scheme, the linked work history will also dis
 
 The budget. `summary_budget` It is a separate table, so it is not that the accumulated differentiation is initialized only by article deletion. the problem is that individual calls to explain differentiation will lose input, state and outcome. to reuse the summary and track differentiation intake, we had to leave individual work records.
 
-### Home follows the DB status instead of the source name
+### Using database state to decide what appears on the homepage
 
 If you have changed the collection to the DB registration method and then fixed the name of Toss, Brothers and Sisters, D2 again on the screen, you will need to repair the screen code when adding the next source.
 
@@ -201,13 +199,13 @@ const latestArticles = realArticles
 
 Unknown `ARCHIVED` The state or article-specific storage table has not been created. If you change the source to inactive, the stored data except in the home will be kept in the same way. If you reactivate the source, the existing text will be the subject of the home display. The collection continues and only in the home is hidden if there is a requirement, etc., the collection state and exposure state must be separated.
 
-### The search site also keeps the existing article.
+### Retaining existing articles in search stores
 
-Elasticsearch·Qdrant·Neo4j is a search and relationship storage that can be re-created in PostgreSQL. the home has been reduced to 50 to three storages, not reduced to 50. it has ⁇ ined a total of 293 to search for real posts stored and read existing relationships.
+Elasticsearch·Qdrant·Neo4j is a search and relationship storage that can be re-created in PostgreSQL. the home has been reduced to 50 to three storages, not reduced to 50. it has maintained a total of 293 to search for real posts stored and read existing relationships.
 
 This change is home display policy and has not been solved to page differentiation or transfer volume optimization of the list API. The existing tab cache can even show the previous active status until the next list renewal. The current list freshness standard is 60 seconds.
 
-## Changing the collection settings, the payment summary goes on.
+## Preserving paid summary history across collection changes
 
 Source registration, sample checking, text assurance do not use paid AI. The reviewed feed specialists can be saved with the article and used later, but the fact that the text is ready does not mean a summary generating request.
 
@@ -229,15 +227,15 @@ The below. **2026-11-02 Results recorded in the implementation·distribution ses
 | Verified items. | The observation result. | Confirmed scope |
 | --- | --- | --- |
 | Active source and home. | 20 Toss, 10 Brothers and Sisters, 20 D2 | Home Except for Demo. |
-| The data. | Real articles 238·Demo 5 stored, 6 resumed work of existing sources ⁇ ined | Remove instead of collecting. |
+| The data. | Real articles 238·Demo 5 stored, 6 resumed work of existing sources maintained | Remove instead of collecting. |
 | 6 Official Resources Requested | Choose 0·fetch 0·except 6 | Request does not restore disability. |
 | A real automatic collection. | Source 3 · Discovered 50 · Double 50 · New 0 · Failure 0 | Three Sources Choice and Repeat Processing |
 | Search Relationship | ES·Qdrant·Neo4j 293 each | retain data. |
 | Searching for archive. | The Legora article on OpenAI is displayed as the first search results | Find the real text. |
 | Conservation comparison. | 7 tables compared with existing column-way hash match. | Intended register settings change and differentiate existing data storage |
-| After the budget. | $0.22 Unknown is the same. | Additional calls for home cleaning process. |
+| Budget before and after | Unchanged at 11 calls, $0.22 reserved and 1 UNKNOWN | 0 new paid calls while pausing collection and updating the homepage |
 
-The deposit gap of $0.22 is the value administered by the app to decrease the calendar amount per call and does not mean the actual debt amount.
+The $0.22 is a conservative estimate based on a fixed deduction per call. Actual billing may differ. I left the existing limits unchanged, including the $4 cumulative cutoff, 200 calls in total and 20 per day.
 
 When changing to the DB registration structure, we applied the V6 migration that preserves the existing source ID and article FK. After six sources stopped, we changed the active state and setup version to the operating command. Therefore, it is not a claim that “the entire source table is the same after” but that it is confirmed that the target data was retained in addition to the intended setting changes.
 
@@ -255,11 +253,11 @@ npm run build
 
 There were no failures, errors and skips in the 344 backend tests, 70 frontend tests and lint-builds passed. The local and public site HTTP smoke also passed seven each. This number is the total number of service checks and not the number of newly completed tests in this change.
 
-The behavior observed in this change is smaller. [Source management test.](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/backend/src/test/kotlin/com/sigak/source/service/SourceManagementServiceTest.kt#L77) I checked if you refused the request to activate the previous version after setting changes. [Articles Testing.](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/backend/src/test/kotlin/com/sigak/collection/service/CollectedArticlePersistenceServiceTest.kt#L163) Save the reviewed feed text and check if the summary work is not new. [Home Testing](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/frontend/src/pages/HomePage.test.tsx#L59) It ensures that the order of the real search results stored, with the exception of inactive sources and demos, is ⁇ ined. The new metadata and display policy checking tests first saw failure and implementation was modified.
+The behavior observed in this change is smaller. [Source management test.](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/backend/src/test/kotlin/com/sigak/source/service/SourceManagementServiceTest.kt#L77) I checked if you refused the request to activate the previous version after setting changes. [Articles Testing.](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/backend/src/test/kotlin/com/sigak/collection/service/CollectedArticlePersistenceServiceTest.kt#L163) Save the reviewed feed text and check if the summary work is not new. [Home Testing](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/frontend/src/pages/HomePage.test.tsx#L59) It ensures that the order of the real search results stored, with the exception of inactive sources and demos, is maintained. The new metadata and display policy checking tests first saw failure and implementation was modified.
 
 These results do not prove the integrity of all sites or the long-term operational stability. These three sources and observed collection cycles are the result of verifying the behavior of the storage policy.
 
-## What we have learned from this design.
+## Lessons from this design and remaining work
 
 In order to make it easy to change the source, in addition to moving the URL list outside, it was necessary to manage the identifier, verification status, setup version and activation point. In order to reduce the entries that the operator would enter, it was necessary to judge more clearly under what conditions it could be collected within the system.
 
@@ -269,7 +267,7 @@ Instead, the current collection active state is also used as a home display stan
 
 DB registration is not always a better choice. If the source change can be adjusted to the distribution cycle and the operating state is simple, only the code or YAML list is enough. This time we had to manipulate verification, add-on and stop from the running service, and there is already PostgreSQL connected with the article, where we gathered the status.
 
-## When you stop collecting, you have to hide the text.
+## Should stopping collection hide existing articles?
 
 Added on December 19, 2026. on November 3, we met the opposite situation of the above design in the inspection. when three sources were unable to send new requests, up to 50 things that could be read at home disappeared at one time. [Distribution inspection records.](/blog/sigak/2026-11-03-deployable-service-boundaries#기사-293건이-있는데-홈은-왜-비었을까) In the API response and the real screen counter.
 
@@ -277,7 +275,7 @@ At first the operator wanted to remove the former sources from the list, the col
 
 In the following design, it is intended to manage whether new requests are permitted and whether the exposure of already approved articles is separately. the source converted by the operator to the storage continues to be excluded from home. the automatically blocked source is the way to stop the request until re-evaluation, the already approved text is the way to leave until there is a separate hiding decision. in this case only the old text remains and the home can look normal. so the final collection must look together with the success perspective and the source actually searched. This policy has not yet been applied.
 
-## Check the judgment in code.
+## Tracing decisions back to the code
 
 | Code of Documentation. | Questions to check again. |
 | --- | --- |
@@ -289,6 +287,6 @@ In the following design, it is intended to manage whether new requests are permi
 | [HomePage](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/frontend/src/pages/HomePage.tsx) | Where do I need to apply the filter and ordering to leave for searching for articles except at home? |
 | [Do not operate.](https://github.com/yh4752/sigak/blob/3730583357984258e24089c46542200cc6ae05ef/docs/SOURCE_OPERATIONS.ko.md) | What sites are not supported by URL registration and what settings and reviews are required? |
 
-## Writing and review.
+## Writing and review responsibilities
 
 Implementation and test execution, writing the draft used Codex. Requirements for managing the source as URLs, policies for keeping existing articles and contracts and AI budget maintenance conditions I set. In the design I reviewed how this condition was reflected and chosen the direction of progress. The code and verification records left in the link above to check the basis of judgment.

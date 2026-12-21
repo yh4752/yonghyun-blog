@@ -91,13 +91,13 @@ const trials = [
               {messages}{t("건")}
             </label>
             <div class="panel" id={"trial-" + messages}>
-              <div class="bars">
+              <div class="bars" aria-label={t("횟수")} role="group">
                 <span>{t("조회 시 합산")}</span>
                 <div class="track"><i style={{width: total / 67 * 100 + "%"}}></i></div>
-                <strong>{total}{t("회")}</strong>
+                <strong>{total}{locale !== "en" && t("회")}</strong>
                 <span>{t("총계 덮어쓰기")}</span>
                 <div class="track"><i></i></div>
-                <strong>{t("5회")}</strong>
+                <strong>{locale === "en" ? "5" : t("5회")}</strong>
               </div>
               <div>
                 <b>3 + {messages} × 2 = {total}{t("회")}</b>

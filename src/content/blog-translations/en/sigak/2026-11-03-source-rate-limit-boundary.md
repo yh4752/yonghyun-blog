@@ -9,10 +9,7 @@ tags:
   - Debugging
   - Spring Boot
   - Testing
-summary: Starting with the 429·timeout record of the arXiv collection, look at
-  the design that has split between host-specific requests intervals, limited
-  rebounds, new JVMs. It also distinguishes past recovery confirmation and
-  current recovery stop policy.
+summary: "arXiv rate limits and timeouts led me to separate per-host request spacing, bounded retries and cooldowns across JVM restarts. I distinguish earlier recovery tests from the current collection pause policy."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-source-rate-limit-boundary.md
@@ -35,9 +32,9 @@ translationAnchors:
 
 # 429 Reasons to put the reboot on the source fetch boundary
 
-> It is separated from recording that failure is possible and controlling when the next request will be sent. the HTTP fetch boundary of arXiv takes on the request interval and limited re-setting.
+> Recording that a request can be retried and deciding when to send it again are separate tasks. The HTTP client that fetches arXiv data handles spacing and limits retries.
 
-## The diagnosis that can be recovered is not recovered.
+## Why a retryable diagnosis alone cannot restore service
 
 Sigak is a service that imports several technical text sources and saves in PostgreSQL. 2026-06-03 collection extension from arXiv source `429 Too Many Requests` Other arXiv sources in the same run succeeded. `FETCH_SOURCE` The stage `TRANSIENT_FETCH`, `retryable=true` It was recorded, but there was no real reader. [At that time, the record.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/blog/2026-06-03-arxiv-rate-limit-dev-log.md)
 
@@ -45,7 +42,7 @@ Sigak is a service that imports several technical text sources and saves in Post
 
 This article explains how this issue was addressed in June 2026. **Now Sigak has stopped the collection of arXiv.** D. 2026-11-02 disabled the existing six sources and activated Toss·Woowahan·NAVER D2 million. the existing articles and summary history were preserved. what implementation remains and now it is separate to collect its sources. [Current policy records.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/STATUS.md)
 
-## The HTTP policy is responsible for the problem.
+## Placing the policy at the responsible HTTP boundary
 
 Selecting the source and calculating the results. `CollectionRunService` FETCH and PARSE flow. `SourceCollectionService` The HTTP request. `SourceContentFetcher` to divide.
 
@@ -58,7 +55,7 @@ Selecting the source and calculating the results. `CollectionRunService` FETCH a
 
 Before passing the exception with Parser or persistence, HTTP call failure was handled, controller and command runner had no need to repeat the same waiting rules. [Scope and design.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/superpowers/specs/2026-06-03-arxiv-rate-limit-design.md)
 
-## Request intervals and resignation are two different expectations.
+## Request spacing and retry delays serve different purposes
 
 At present, the fetcher is the URL’s host. `export.arxiv.org` The other source does not apply the arXiv policy. the arXiv path has two types of atmospheres.
 
@@ -87,7 +84,7 @@ This value is the Sigak’s setup default. The design was created on the basis o
 
 It was read timeout at that time, but the current catch target is read timeout. `ResourceAccessException` Therefore, the timeout case and the entire classification of transmission errors that the test dealt with were not used as the same range of server verification.
 
-## The new JVM does not remember the previous request view.
+## A new JVM forgets the previous request time
 
 Remembering timestamp in one process is difficult to prevent short repetitive command execution. `bootRun` When it is collected and finished and started again, the new JVM has no previous timestamp.
 
@@ -95,7 +92,7 @@ The subsequent design has been saved in the local file the last request start vi
 
 This gate only coordinates the local running that shares the same state file. if the file disappears or uses a different path, it cannot share the previous request view. it is not a distributed limitation that coordinates to another machine or random external client. it is processed as no wrong timestamp. it is not possible to claim that it blocks the damaged file with fail-closed. [Viewing and Locking.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/collection/service/SourceCollectionService.kt)
 
-## Really not waiting to check the expectation policy.
+## Testing delay policies without real waits
 
 If you check the atmospheric policy with a real sleep every time, the test will slow down and tremble in the environment. `Clock` and `SourceFetchDelay` The test delay records the waiting time and advances the fake clock as much.
 
@@ -119,7 +116,7 @@ The number of articles in Runtime is the discovery/publish/double skip/ failure 
 
 Non-verification is the current policy and availability of external APIs, real multiple JVM simultaneously running, multi-machine coordination, long-term continuous operations. The reactivation of the current inactive source is also not the scope of verification in this article.
 
-## The cost of the choice and points to see in the code.
+## Costs of the decision and code to revisit
 
 The restricted policy on the host reduced the scope of touching the behavior of other sources. Instead, if the source increases, you must continue to hold the host quarter, and decide again whether to move it to a common policy model. Local files leave inter-execution status without separate storage but depend on the file location and conservation life. During the atmosphere they occupy the call thread so there is a burden to extend it as well as the execution model of large-scale parallel collections.
 
@@ -129,7 +126,7 @@ The restricted policy on the host reduced the scope of touching the behavior of 
 | [CollectionHttpConfig.kt](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/collection/config/CollectionHttpConfig.kt) | What value is set to operate and what clock-delay is injected? |
 | [HttpSourceContentFetcherTest.kt](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/test/kotlin/com/sigak/collection/service/HttpSourceContentFetcherTest.kt) | What do you verify and miss without a real sleep-external API? |
 
-## Question to explain again.
+## Questions to revisit
 
 1. `retryable=true` What are the responsibilities of automatic retry running?
 2. Request intervals, retry delay, timeout, full deadline each what limit?

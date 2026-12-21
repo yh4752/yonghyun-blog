@@ -8,10 +8,7 @@ tags:
   - Evaluation
   - Testing
   - Backend
-summary: If you read that the 37% figure is in the original, but everyone has
-  had the same improvement, the summary makes a misunderstanding, changing the
-  guidelines to preserve the measurement conditions and describing the process
-  of keeping the existing summary and cost history.
+summary: "The source really did say 37%, but the summary implied that everyone saw that improvement. I revised the instructions to preserve measurement conditions while keeping existing summaries and cost records."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-metric-context-summary.md
@@ -34,9 +31,9 @@ translationAnchors:
 
 # The number was right, but the deadly AI summary corrected.
 
-> It was different to verify that the numbers were quoted in the original and to preserve the scope that the numbers meant. I changed the summary guidelines but made it possible not to exaggerate the results already saved and unconfirmed calls again.
+> A summary can quote a number correctly while losing the conditions that give it meaning. I updated the instructions and took care to avoid repeat charges for stored results or calls whose outcomes were still unknown.
 
-## 37% of the results are measured.
+## What did 37% measure?
 
 Sigak gathers the text of the technology blog and makes a Korean summary during his first detailed visit.Tos-Uahhan Brothers D2 found a condition missing in the elegant brothers article while verifying the real summary one by one.
 
@@ -51,7 +48,7 @@ This case was confirmed in the 2026-11-02 implementation record. The tables belo
 
 If the quotation phrase is in the original, the condition is missing; if the quotation phrase is correct, the meaning will be different if the quotation phrase is missed in the summary or if the condition of another experiment is attached.
 
-## Guidelines, structured figures, compared the second review model
+## Comparing instructions, structured metrics and a second review model
 
 Users have improved the figures and measurement conditions together, but asked to keep the existing $5 limit.
 
@@ -63,7 +60,7 @@ Users have improved the figures and measurement conditions together, but asked t
 
 First we strengthened the existing guidelines. it was a choice not to expand the API and screen in response to one verified problem. Later, when a systematic figure comparison becomes a product function, you can review the structured fields, but now the goal was to keep the scope within the summary phrase.
 
-## You can leave conditions more than numbers.
+## Keeping the conditions behind each number
 
 The new guidelines have made it possible to select the measurement conditions necessary for interpretation: equipment, network, workload, data set, time and percentage are in the original and the conditions necessary to understand the results are included in the same phrase as numbers.
 
@@ -78,7 +75,7 @@ This rule is `summary` Come `whyItMatters` Applicable to all. The boundaries tha
   -> 충분히 정확하게 설명하기 어려우면 수치를 생략
 ```
 
-## Changes in instructions and the reproductivity of existing results are different.
+## Changing instructions and regenerating old results are separate tasks
 
 New instructions. `article-summary-v3-metric-context` It’s not a change, it’s not a change, it’s not a change, it’s not a change.
 
@@ -92,7 +89,7 @@ The v2 specialized summary already stored `READY` Recycling of the past. `UNKNOW
 
 The public response is both versions. `FULL_TEXT` Not exposed to the API and version selection function on the screen. The instructions are to distinguish between the version management and the text range that the user sees.
 
-## The real comparison was limited to one thing that found the problem.
+## Limiting the live comparison to the case that exposed the problem
 
 In 2026-11-02 only one of the articles 221 was booked separately for the v3 work. This work also did not create a direct route calling AI and passed through the existing Spring's work assurance, maintenance differences, output and storage.
 
@@ -110,9 +107,9 @@ At the time, the new results read and confirmed that the experimental and implem
 
 The estimated amount is not the payment receipt and the actual cost of the previous UNKNOWN cannot be confirmed by this calculation. In this article, we did not generate a new paid summary. The app according to the total $5 requests had 4 dollars stops; 20 times a day; 200 times a day rules.
 
-## Verification: Contract check and meaning assessment.
+## Separating contract checks from semantic evaluation
 
-AI fixture uses false answers instead of real models. `instructions` Check whether you enter, whether the original whole and version/limits are ⁇ ined, whether the basic quotes and formats of the results are verified. It is not possible to say that the real model has passed and placed the conditions in a false response and that the conditions are well preserved in all articles.
+AI fixture uses false answers instead of real models. `instructions` Check whether you enter, whether the original whole and version/limits are maintained, whether the basic quotes and formats of the results are verified. It is not possible to say that the real model has passed and placed the conditions in a false response and that the conditions are well preserved in all articles.
 
 In this 2026-11-03 setting, 70 AI and 344 backend tests and `check` The backend daily limit check was initially failed from the Korean date and the operating UTC date of the test DB, and the two test preparation dates were matched to UTC after re-evaluation.
 
@@ -126,7 +123,7 @@ OPENAI_API_KEY=test-only-not-a-real-key .venv/bin/python -m pytest
 
 The meaningful compliance of the new guidelines is still a comparison of the past real thing. article length, table, unit, counter-experimentary quality assessment and user assessment extended to more complex text remains.
 
-## Check the code and questions.
+## Code and questions to revisit
 
 | Based | to check. |
 | --- | --- |

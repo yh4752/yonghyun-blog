@@ -9,9 +9,7 @@ tags:
   - Evaluation
   - Performance
   - Architecture
-summary: After confirmation pre-processing and TabM submission, we combine the
-  standard probability created by the previous player record with CatBoost
-  residual correction to fix the process created by Public 977.3809532715.
+summary: "After finalizing preprocessing and submitting TabM, I combined a baseline derived from player history with CatBoost residual correction. The public score reached 977.3809532715."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-09-02-tabm-to-tree-expert-e2.md
@@ -33,15 +31,15 @@ translationAnchors:
   - 면접에서-설명할-수-있어야-할-질문
 ---
 
-> One line summary: Instead of raising the TabM randomly, the past player record is based on probability, and only repeated errors are fixed with CatBoost.
+> I used historical player records to estimate a baseline probability, then trained CatBoost to correct recurring errors. This gave me an alternative to simply scaling up TabM.
 
-## Problems
+## The problem
 
-The first TabM is Public. `872.3920184667` The score was higher than the first CatBoost submission, but the difference with the top was big. The first thought of the solution was to increase the learning epoch or to learn the same model in multiple seeds and average.
+My first TabM submission scored `872.3920184667` on the public leaderboard. It beat my first CatBoost entry but was still far from the top. My first instinct was to train for more epochs or average predictions from several runs with different seeds.
 
 The log was difficult to explain as a simple lack of learning. even in experiments confirmed up to 43 epoch, the best checkpoint was formed in 2-3 epoch. it was better to find what fault you missed than turning the same TabM for a long time.
 
-## Pre-treatment stage 1 to 5
+## Preprocessing stages 1–5
 
 Pre-treatment cut the range into five stages without putting regularization and derivative variables in one time.
 
@@ -55,13 +53,13 @@ TabM was the best of the compared deep learning models. Yeo-Johnson conversion a
 
 Basic TabM Brier in the overall learning comparison `0.2483070113`, `hand_matchup` More than a price. `0.2480974092` The final treatment. `dl_standard + hand_matchup` fixed to. `hand_matchup` It is not the statistics created in the entire assessment data, but the combination of only two values in the current line, so it also complies with the line independence rule.
 
-## TabM first submission
+## My first TabM submission
 
 Confirmation Pre-processing and TabM P2 were taught 3 epoch with full data. 3 epoch was a short time, not a randomly cut number. The previous hour had the basis that the optimal checkpoint in this verification was gathered in this range.
 
 We also confirmed the hypothesis that increasing seed would be stable, but the TabM seed average is Brier than a single seed 3407. `0.000318` It was worse. here the experiment to turn “the same model longer, more” stopped. not giving up the entire TabM series but just stopped repeating this composition.
 
-## Choice
+## Options
 
 | Choice | The Expected Point | Confirmed limit. |
 | --- | --- | --- |
@@ -70,7 +68,7 @@ We also confirmed the hypothesis that increasing seed would be stable, but the T
 | Mix TabM and CatBoost Probability | They can reduce each other's failure to an average. | If you do not match the number of trees in the verification model and the distribution model, the same result cannot be reproduced. |
 | The Anchor. | Repeat the previous success rate of the player as a starting point and focus on the failure. | Anchor is correcting the wrong direction and the model can follow the same way, so this time requires a check-up. |
 
-## Why changed to E2?
+## Why I switched to E2
 
 Here there were two criteria that were similar to the names and easy to confuse.TabM was to judge whether E2 was actually improved **comparative model.** In the interior of E2. **anchor** It was not TabM forecast. in the previous learning data than the forecast point, it was the calculated success rate of the draw, the success rate of the season and the recent record calculated, and the output probability that was made completely reduced to the overall average when the sample was less.
 
@@ -86,7 +84,7 @@ Before submission, we compared order reversal, random mixing, re-placement and o
 
 Approved Public Submission `977.3809532715` TabM was about 104.99 points higher than the submission but not only the Public score difference claimed the general superiority of the remaining correction. in local, the same time before E2 this comparison was based on judgment and Public is the result once verified after that judgment.
 
-## The rejected submission.
+## Follow-up candidates I ruled out
 
 I tested several directions after E2.
 
@@ -97,25 +95,25 @@ I tested several directions after E2.
 
 What is closed here is the fixed configuration written in the experiment. The T3 has been rejected is not useless for the entire time fitch. The S3 result was not interpreted by the failure of XGBoost and LightGBM series as a whole.
 
-## The Trade.
+## Trade-offs
 
 Anchor remaining correction keeps the standard probability described in previous records as a starting point; small data changes also reduce the risk of total predictions to be reversed; while anchor is difficult to significantly change new patterns that has not been seen, and it is necessary to manage the statistical output and adjustment patterns together.
 
 Three seed average increases the file size and reasoning time. The reason that allowed this cost is because the benefits were confirmed in three hours before and independence testing. During distribution, the model, fitch order, pre-processing and anchor hash should be the same as when verified.
 
-## What I Understood
+## What I learned
 
 If the score is low, it’s easy to think that we should first make the model bigger. This time the biggest improvement came when we shared the problem. The part that the existing probability fits well was left the same and the errors repeated in a classical situation were taken by another model.
 
 I also learned that the role division is more important than the number of anambles. if you increase a similar model, you repeat the same errors. the new model has to check directly in the same OOF line whether the existing model and other errors are corrected.
 
-## What I have done to Codex and what I have reviewed.
+## What I delegated to Codex and what I reviewed
 
 Codex supported pre-processing campaigns and E2 learning, recovery codes, verification gate, submission pre-line independence inspection creation. I conducted the entire experiment in Kaggle and Colab and recovered logs and output.
 
 I decided in the conversation which candidates would continue to run, where to spend the GPU time, and what the file would actually be submitted. But it was not a level that thanked myself for the technical validity of OOF calculations and line-independence checks and it was a large part that relied on Codex's description and checks results. The final result I checked directly from the outside was DACON Public `977.3809532715` The executive responsibility and the level of technical verification are not exaggerated as the same is the prejudice of this record.
 
-## Viewing the code again.
+## Code to revisit
 
 | Data | See it again. |
 | --- | --- |
@@ -126,7 +124,7 @@ I decided in the conversation which candidates would continue to run, where to s
 | [E2 Explanation Code](https://github.com/yh4752/lg-aimers-9th-competition/blob/main/experiments/tree_expert/e2_inference.py) | How to Combine Storage Models and Anchors |
 | [Experimental officer.](https://github.com/yh4752/lg-aimers-9th-competition/blob/main/reports/EXPERIMENT_LEDGER.md) | Closed on the following criteria. |
 
-## Questions to be explained in the interview.
+## Questions I should be ready to answer in an interview
 
 1. What is the reason not to increase the epoch of TabM?
 2. `hand_matchup` Why do we keep the rules of independence on this competition?

@@ -9,10 +9,7 @@ tags:
   - PostgreSQL
   - Architecture
   - Testing
-summary: Generate during the first detailed visit so that you don’t spend the
-  summary costs on unreaded articles, and with PostgreSQL task-budget scrolls
-  fix the process of dealing with the duplicate costs according to simultaneous
-  requests and response losses.
+summary: "Sigak generates a summary on the first visit to each article. A PostgreSQL job table and budget ledger help prevent duplicate charges from concurrent requests and lost responses."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-02-on-demand-ai-summary-budget.md
@@ -40,9 +37,9 @@ translationAnchors:
 
 # How to deal with the reason and how to postpone the AI summary to the first click
 
-> It separated the article collection and paid summary, and shared the summary requested from the first detail entrance to DB. Calls that did not confirm the response were left as a cost tracking object without repeating the attempt.
+> I separated article collection from paid summarization. The first detail view requests a summary that everyone can reuse from the database. If a call has no confirmed response, I track its cost and avoid retrying it.
 
-## The point of start was the point of call rather than the model.
+## When to call the model was the first question
 
 Sigak is a service that collects technical texts and shows Korean summaries and related information. The budget you can write when connecting real AI was a total of $5. In the beginning I reviewed how to make summaries when collecting new articles. But it was hard to spend on unread articles too. So I chose the direction to summarize the detailed screen only the first year article and save the results.
 
@@ -52,7 +49,7 @@ Even after moving the call point, there was a problem with duplicate costs.Many 
 
 This article explains how you dealt with the duplication and failure of requests while operating a paid external API for a small budget. The same problem can be applied to the ability to share results with multiple users, such as document creation or translation.
 
-## I first decided how far.
+## Defining the scope first
 
 We compared three points on the call point.
 
@@ -64,9 +61,9 @@ We compared three points on the call point.
 
 The second was chosen. the express button is also possible to write less, but this time when you open the article, the summary has chosen the flow that is ready. instead, the waiting of the first visit appears on the screen, the original link and the article information first shows.
 
-Spring Boot manages the public API and the work and cost status. FastAPI calls AI as input received from Spring. PostgreSQL has ⁇ ined the structure used as the original storage, and separate message brokers have not added. In the current scale, it has begun in the way that the worker leaves the task on DB and takes it.
+Spring Boot manages the public API and the work and cost status. FastAPI calls AI as input received from Spring. PostgreSQL has maintained the structure used as the original storage, and separate message brokers have not added. In the current scale, it has begun in the way that the worker leaves the task on DB and takes it.
 
-## Divide and generate with other requests.
+## Separating reads from generation requests
 
 The collected articles were changed so that they could be published and searched without any summary, in order to ensure that the opening of lists and searches does not lead to AI calls.
 
@@ -88,7 +85,7 @@ Here ‘First Click’ is the criterion of screen behavior. The server does not 
 
 When you leave the page, the status verification of the screen will be stopped. It is not a structure that cancells AI requests already sent from the server. Save the finished results and use it in the next visit.
 
-## It is different from the request and preparation.
+## When article text is ready and when AI runs
 
 It is difficult to see that you have summarized the entire article if you send only an introductory post. Current implementation first ensures the text of the supported article, and will be transferred to a paid task if there is a summary request.
 
@@ -98,7 +95,7 @@ If you first requested in the details but don’t have this text, then first ret
 
 Articles that have not received the text or have exceeded the input size will be stopped before a paid call. The long specialty will not be cut to the front or replaced by an introduction letter and summarized. In Spring, 56KiB is placed on the JSON entries, and 64KiB is placed on the entire requests, including the instructions and output scheme. The two values do not play the same objects.
 
-## At the same time, the request was combined with one permanent work.
+## Consolidating concurrent requests into one persistent job
 
 Simply blocking the duplicate clicks in the browser cannot combine other tabs and visitors' requests. Only using the memory of the server process will lose the work status after restarting.
 
@@ -114,7 +111,7 @@ unique(article_id, input_hash, prompt_version, model_name)
 
 Repeated request identification and the reproductive policy of the existing results are set separately. if the model or instructions change, they do not automatically reproduce the valid professional summary stored. current implementation also reuse the READY results of the previous professional summary instructions. the new version is left as a separate operating judgment, and if it is made, the existing budget must be used together.
 
-## Change the headline and work status before paid calls.
+## Updating the ledger and job status before a paid call
 
 It does not call the AI right that you’ve registered a job. The worker first records costs when he seeks a job in DB.
 
@@ -151,7 +148,7 @@ try {
 
 When storing the results, the input hash created with the current text is also verified as the input hash of the task. If the input has changed during processing, the results of the previous input are not applied as current summary. Only when the normal result is, the existing enrichment is left in history and converted to a new result.
 
-## If you lose the answer, you do not determine failure and cost.
+## Leaving cost and failure status open when a response is lost
 
 The most cautious case was the next order.
 
@@ -179,7 +176,7 @@ The restart does not eliminate this uncertainty. worker remains for more than 5 
 
 DB and external AI calls do not make the whole into one nuclear transaction. Instead of guaranteeing that ‘external processing is exactly once’, we chose the side not to repeat unconfirmed calls as a new task. Automatic recovery rate is a low choice, so if there is more UNKNOWN, the operator must verify the cause.
 
-## I did not count $5 as a real invoice.
+## Distinguishing the $5 budget from the actual bill
 
 The app leaves off the total $5 budget and uses the accumulated $4 to a limit. it does not return the variable token estimates directly to the available budget, and conservately decreases $0.02 per transfer reservation.
 
@@ -194,11 +191,11 @@ The app leaves off the total $5 budget and uses the accumulated $4 to a limit. i
 
 $0.02 is not the actual unit of the model, but a conservative value set in the app. The estimated cost of the verified token use is recorded in separate fields. The actual cost of UNKNOWN is left unknown. This director does not manage the other API use of the account or the internal charge.
 
-The initial pilot mode is limited to up to 10 times and the cumulative limit has been ⁇ ined even after switching to the operating mode. PENDING that reaches the daily limit can be reworked at the next cumulative date but the cumulative limit is not initialized even if the date changes. The current code's daily cumulative is UTC date standard. The original is placed in PostgreSQL so that no limit is used as a re-start.
+The initial pilot mode is limited to up to 10 times and the cumulative limit has been maintained even after switching to the operating mode. PENDING that reaches the daily limit can be reworked at the next cumulative date but the cumulative limit is not initialized even if the date changes. The current code's daily cumulative is UTC date standard. The original is placed in PostgreSQL so that no limit is used as a re-start.
 
 If the estimated amount of real use is small, it stops when the app’s attempt reaches the limit. The actual cost is smaller than the difference, because it does not return the number of attempts. But in the first phase operating with a small budget, the priority was to reduce the uncertainty of the use. if the model, fee, input limit changes, the difference hypothesis should be reviewed again.
 
-## Verification: The first request and the completion of the re-request were separated simultaneously.
+## Testing simultaneous first requests and later retries separately
 
 In writing 2026-11-02 we re-executed 24 backend tests related to summary and 62 AI fixture tests to confirm the passing. Backend uses operating DB and separate Testcontainers PostgreSQL and replaces AI provider with mock. AI test also uses false answers. Real paid summary has not been created new.
 
@@ -233,11 +230,11 @@ The results are observed in the actual service at the time of implementation. **
 | 6 completed at the same time. | Total 0.288 seconds, additional calls 0 times | After completion re-use check and the first generation competition test or |
 | GitHub article summary of private AI response 502 | The Unknown | I am not sure if the real application is processed. |
 | OpenAI original access 403 | Cancellation, Additional Calling. | Failure and failure. |
-| At that time, the head. | $0.12 Unknown 1 is ⁇ ined | Check the work status. |
+| Ledger after restart | Retained six calls, a conservative charge of $0.12 and one UNKNOWN entry | Confirmed that job and cost records persisted |
 
 The speed guarantee or summary quality score applied to the entire article is not. the input length and measurement conditions are different, the speed improvement rate with the previous introduction text summary has not been calculated. the current use volume does not mean the table, so it must be distinguished from the later call accumulation.
 
-## The rest and the next judgment.
+## Remaining limits and next decisions
 
 Not eliminated the first visit waiting. If you resume all the articles in advance to make them look faster, the first cost issue you were trying to avoid returns. The choice to collect interest signals and selectly make it in advance or change it to a summary button is to see and decide the actual reading pattern.
 
@@ -245,7 +242,7 @@ Currently, the recorded results are shared with all visitors. a summary of indiv
 
 It is not always accurate to the context and measurement conditions that the basic quotation is in this text. This article deals with the request, state, cost, and the meaning quality of the summary requires a separate assessment.
 
-## Questions and judgments in the code.
+## Decisions and questions to check in the code
 
 The link below is fixed on the commit verified when writing this article.
 
@@ -259,6 +256,6 @@ The link below is fixed on the commit verified when writing this article.
 | [Request for detailed screens.](https://github.com/yh4752/sigak/blob/a43262f944b74d81041ebfbe9746234266cf4430/frontend/src/components/ArticleSummary.tsx) | How do you work to stop moving on the screen and continue working on the server? |
 | [At the time of development.](https://github.com/yh4752/sigak/blob/a43262f944b74d81041ebfbe9746234266cf4430/docs/blog/2026-10-30-dev-log.md) | Have you distinguished Silver Observatory and Fixture Verification, Confirmed Results and Uncertainty? |
 
-## Screening and review.
+## Writing and review responsibilities
 
 Requirements for not to read the first summary costs, the flow generated from the first detail entries, the total $5 budget and storage results sharing I chose. implementation and test execution, writing used Codex. In this article the choice countered the code and recording how it was reflected in DB work·budget originals and failure processing.

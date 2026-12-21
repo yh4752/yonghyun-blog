@@ -8,7 +8,7 @@ tags:
   - SchemaSpy
   - Documentation
   - Infra
-summary: SchemaSpy は、Docker Compose tools profile の単一のツールで、Db 構造を再生可能に文書化した理由を説明します。
+summary: "SchemaSpyをDocker Composeのtoolsプロファイルから必要なときだけ実行し、DB構造の資料を再生成できるようにしました。"
 featured: true
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-schemaspy-adoption.md
@@ -36,9 +36,9 @@ translationAnchors:
 
 # SchemaSpy 導入: DB 構造を自動的に文書化する開発環境を作成する
 
-## 合計
+## 要約
 
-SigakはPostgreSQLを真実の源として置き、Elasticsearch、Qdrant、Neo4jをプロジェクションストアに拡張する構造に向けています.この構造ではDBスケジュールを迅速に理解する能力が重要です.どのテーブルがオリジナルであり、どのような関係がグラフエージになることができるかを確認する必要があります。
+SigakはPostgreSQLを正本とし、Elasticsearch、Qdrant、Neo4jに派生データを展開する設計だ。検索やRAGの設計を安定して進めるには、どのテーブルが原本を持ち、どの関係をグラフのエッジにできるかを素早く把握する必要がある。
 
 したがって、Sigak は SchemaSpy を導入し、PostgreSQL スケジュールを HTML ERD で作成することを可能にしました。
 
@@ -51,7 +51,7 @@ PostgreSQL
 
 重要な点は、SchemaSpy が実行サービスとして使われていないということです。 `tools` プロフィールに接続し、必要に応じて単回容器で実行します。
 
-## 問題正義
+## 課題の定義
 
 DBeaverやDataGripのようなGUIツールを使用すると、テーブルやデータを迅速に確認できますが、個人ローカルツールはプロジェクトの一部ではありません。
 
@@ -64,7 +64,7 @@ DBeaverやDataGripのようなGUIツールを使用すると、テーブルや�
 
 この条件のせいで、単に「DBeaver を書く」で終わるのではなく、プロジェクト内で再生可能な SchemaSpy ワークフローを追加しました。
 
-## SchemaSpyがなかったらどうなるの?
+## SchemaSpyがなかったらどうなるか
 
 SchemaSpy なしでも DB の構造を見ることができます. たとえば、開発者は DBeaver でテーブルを開くか、README で Mermaid ERD を手で描くことができます。
 
@@ -95,7 +95,7 @@ articles.id
 
 この文書でこの関係を失った場合、Neo4j プロジェクションを設計するとき `Article - RELATED_TO -> Article` 構造ではなく、別々の関係ノードのように過剰にモデリングすることができるが、逆にSchemaSpyは実際の外国キーに基づいて関係を示すので、この構造を迅速に確認できる。
 
-## 選択した方法
+## 採用した方法
 
 `infra/docker-compose.yml`で、 `db-schema` サービスを追加。
 
@@ -130,7 +130,7 @@ outputs/db-schema/index.html
 
 `outputs/`それは地元の出力なので、Gitにコミットしていません。代わりにREADMEで実行方法を残して誰でも再生できるようにしました。
 
-## なぜコンポーネントプロフィールを使ったのか?
+## Composeプロファイルを使った理由
 
 SchemaSpy はアプリケーションの実行時間に必要なサービスではありません. PostgreSQL または Elasticsearch のようなインフラストラクチャが継続的に流れ続けなければならないのではなく、DB ドキュメントを作成するときにのみ必要なツールです。
 
@@ -145,7 +145,7 @@ tools profile: 개발 보조 작업에만 필요
 
 SchemaSpyは後者に属する。
 
-## `run --rm`使った理由
+## `run --rm`を使った理由
 
 SchemaSpyを実行するコマンドは次のとおりです。
 
@@ -165,7 +165,7 @@ docker compose -f infra/docker-compose.yml --profile tools run --rm db-schema
 
 ## トレードオフ
 
-### SchemaSpyが解決する
+### SchemaSpyで解決できること
 
 SchemaSpy は DB 構造を HTML ドキュメントに残すために強力です。
 
@@ -178,7 +178,7 @@ SchemaSpy は DB 構造を HTML ドキュメントに残すために強力です
 
 この情報は、新しい機能を作成する前にスケジュールを見るのに役立ちますが、特にSigakのような記事中心の関係型モデルをグラフプロジェクションに拡大したいプロジェクトでは、関係を迅速に見ることが重要です。
 
-### SchemaSpyが解決しないこと
+### SchemaSpyだけでは解決できないこと
 
 SchemaSpy はリアルタイムの DB ブラウジングツールではありません. データを直接変更したり、一時的な SQL を頻繁に実行したりするには、DBeaver、IntelliJ Database タブ、DataGrip などのツールがより便利です。
 
@@ -191,7 +191,7 @@ SchemaSpy はリアルタイムの DB ブラウジングツールではありま
 
 役割を分離すると、ツールの選択がより明確になります。
 
-## 使用後の比較
+## 導入前後の比較
 
 SchemaSpy なしで進むと、DB ドキュメンタリー化は一般的に人間の手動作業になります。
 
@@ -217,7 +217,7 @@ SchemaSpy 사용
 
 この違いは、特にオンボードやポートフォリオの説明において重要である「このプロジェクトのDB構造はそうだ」と言うと、手動で描かれた画像ではなく、実行可能なコマンドで作成された結果を示すことができるからです。
 
-## Docker初心者向けのドキュメンタリー
+## Docker初心者向けの説明
 
 SchemaSpy を追加して、インフラ README に Docker コマンド チットシートも整理しました。
 
@@ -246,7 +246,7 @@ git diff --check
 
 SchemaSpy 実行結果 `outputs/db-schema/index.html`PostgreSQL 16 カタログ検索と Graphviz ラベルに関する警告がいくつか出てきましたが、コマンドは exit code です。 `0`終了し、HTML出力が生成され、READMEはこの警告が致命的な失敗ではないという点を残した。
 
-## 将来の改善
+## 今後の改善点
 
 SchemaSpy の導入は DB 文書化の出発点であり、次の段階では以下のことを考慮することができます。
 

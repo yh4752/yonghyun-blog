@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { localizePost, sourceDigest, splitPost } from "../src/lib/post-translations.mjs";
+import localizedMarkdown from "../src/lib/localized-markdown.mjs";
 import { getLocale, localPath } from "../src/data/locales.mjs";
 
 test("post translation keeps technical markup, assets and the original anchor IDs", () => {
@@ -78,4 +79,30 @@ test("a removed source no longer leaves a translation referencing its deleted as
   const sync = spawnSync(process.execPath, [script, "--project", "sigak", "--prune"], { cwd: root, encoding: "utf8" });
   assert.equal(sync.status, 0, sync.stderr);
   assert.equal(existsSync(join(folder, "removed.md")), false);
+});
+
+test("article links resolve to the same language, preserving fragments and external destinations", () => {
+  for (const locale of ["ko", "en", "ja"]) {
+    const hrefs = [
+      "2026-05-28-flyway-adoption.md",
+      "./article.md#검증",
+      "https://yonghyun-blog.vercel.app/blog/sigak/post#검증",
+      "/projects/sigak/",
+      "https://example.org/blog/post",
+      "/news-search/diagram.png",
+      "#검증",
+    ];
+    const tree = { type: "root", children: hrefs.map(href => ({
+      type: "element", tagName: "a", properties: { href }, children: [],
+    })) };
+    const frontmatter = { project: "sigak", translationLocale: locale === "ko" ? undefined : locale };
+    localizedMarkdown()(tree, { data: { astro: { frontmatter } } });
+    assert.deepEqual(tree.children.map(node => node.properties.href), [
+      localPath("/blog/sigak/2026-05-28-flyway-adoption", locale),
+      localPath("/blog/sigak/article#검증", locale),
+      localPath("/blog/sigak/post#검증", locale),
+      localPath("/projects/sigak/", locale),
+      ...hrefs.slice(4),
+    ]);
+  }
 });

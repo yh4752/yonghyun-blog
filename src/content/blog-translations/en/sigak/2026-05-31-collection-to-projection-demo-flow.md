@@ -8,9 +8,7 @@ tags:
   - Collection
   - Testing
   - Architecture
-summary: Collect, failure diagnostics, Elasticsearch/Qdrant rebuild, and public
-  hybrid search automatically do not link and determine why it is separated into
-  the local demo phase.
+summary: "I split the local demo into collection, failure diagnostics, Elasticsearch and Qdrant rebuilds, and public hybrid search so each step could be inspected independently."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-collection-to-projection-demo-flow.md
@@ -40,9 +38,9 @@ translationAnchors:
 
 # Why to separate the demo flow from Collection to Hybrid Search step by step
 
-> Sigak has not automatically linked Elasticsearch/Qdrant rebuild since collection; instead, it separated each step into local demo flow, allowing you to observe PostgreSQL source of truth, failure diagnostics, projection rebuild, and hybrid search mode.
+> I kept the Elasticsearch and Qdrant rebuilds separate from collection. The local demo runs each stage independently so I can inspect the original PostgreSQL data, failure diagnostics, index rebuilds and hybrid search mode.
 
-## background and problem.
+## Background and problem
 
 In the portfolio MVP, the demo flow is not a simple run commands set. It is a reproductible proof that the reviewer verifies "Is this system really connected?"
 
@@ -62,7 +60,7 @@ At first, it seems easy to run the projection rebuild automatically as soon as t
 
 Sigak's core principle is to separate PostgreSQL source of truth from the rebuildable projection store.
 
-## Choice and Decision
+## Options and decision
 
 | Choice | Benefits | The limits |
 | --- | --- | --- |
@@ -72,9 +70,9 @@ Sigak's core principle is to separate PostgreSQL source of truth from the rebuil
 
 Sigak chose the third. `docs/DEMO_FLOW.md` With the Korean document left command order, expectation signals, real observation values together.
 
-## Implemented demo flow.
+## How the demo works
 
-### Selection of Source Collection
+### 1. Collecting from selected sources
 
 The first step `github-blog` To run the collection run.
 
@@ -84,7 +82,7 @@ POST /api/internal/collections/runs
 
 Observed Signals `COMPLETED`, `publishedArticleCount`, `skippedArticleCount`, `failedArticleCount`, `runId` Duplicate article is not a failure, but skipped.
 
-### The Failure Diagnostics
+### 2. Inspecting failure diagnostics
 
 If the collection results fail, the persisted failure event will be viewed in the next endpoint.
 
@@ -94,7 +92,7 @@ GET /api/internal/collections/failure-events
 
 Success or duplicate skip. `returnedCount=0` This is a bad local proxy. `TRANSIENT_FETCH` The failure event was created.
 
-### 3. Elasticsearch projection rebuild
+### 3. Rebuilding the Elasticsearch projection
 
 The collection changes the PostgreSQL source of truth. Elasticsearch does not change automatically. so it is explicitly rebuilded in the next step.
 
@@ -104,7 +102,7 @@ POST /api/internal/search-projections/articles/rebuild
 
 Elasticsearch `_count` and rebuild. `indexedCount` Check if it is right.
 
-### 4. Qdrant vector projection rebuild
+### 4. Rebuilding vectors in Qdrant
 
 Qdrant is also re-created in PostgreSQL article.
 
@@ -114,7 +112,7 @@ POST /api/internal/search-projections/article-vectors/rebuild
 
 here is `indexedCount`, `embeddingProvider`, `embeddingDimension`, Qdrant `points_count` It is a key signal.
 
-### Public hybrid search and metrics
+### 5. Public hybrid search and metrics
 
 Finally, call the public API.
 
@@ -125,7 +123,7 @@ GET /api/internal/search-metrics/articles
 
 Public response is not projection payload, but article response. `HYBRID` See mode, keyword/vector candidate count and stale candidate count.
 
-## The Trade.
+## Trade-offs
 
 There are unautomated costs: the demo command is long, and the executor must follow each step.
 
@@ -152,17 +150,17 @@ This post session did not run the local demo again. `docs/DEMO_FLOW.md`, `topic-
 
 Neo4j graph projection has not yet been included in the demo flow, and in-app browser screenshot-based screen verification has not been blocked by local URL security policy.
 
-## What I Understood
+## What I learned
 
 A good demo is not to automatically hide everything, but to make you able to see important boundaries.
 
 If PostgreSQL is original and Elasticsearch/Qdrant is projection, the demo flow should also show "writing in the original" and "projection rebuild" in a different step.
 
-## AI and review boundaries
+## AI assistance and human review
 
 This article was written on the basis of the existing demo flow document and the observations gained in the topic queue. In this post writing session, Docker Compose demo or frontend build were not run newly.
 
-## See the document again.
+## Documents to revisit
 
 - `docs/DEMO_FLOW.md`
   - Currently, it contains the run order and observation values that reproduce local backend slice.
@@ -173,7 +171,7 @@ This article was written on the basis of the existing demo flow document and the
 - `docs/ROADMAP.md`
   - In v0.1 you can see which milestone the demo flow belongs to.
 
-## Interview Questions
+## Interview questions
 
 1. Why didn’t I run the projection rebuild automatically after collection?
 2. How did Source of Truth and Projection Store Separate Affect the Demo Design?

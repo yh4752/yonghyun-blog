@@ -8,8 +8,7 @@ tags:
   - Elasticsearch
   - Observability
   - Backend
-summary: Public article search を Elasticsearch に接続すると、PostgreSQL fallback と
-  internal metric を分離して、ユーザー回答の安定性と障害観測性を組み合わせたプロセスを整理します。
+summary: "Elasticsearchの障害時にもPostgreSQLで検索を続けられるようにし、切り替えの有無と応答時間を内部メトリクスで追えるようにしました。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-elasticsearch-fallback-metrics.md
@@ -33,9 +32,9 @@ translationAnchors:
 
 # Elasticsearch の検索に PostgreSQL Fallback と Metric を貼り付けた理由
 
-> タイトル(英名):SIGAK `/api/articles?query=...`Elasticsearch keyword search に接続するにもかかわらず、Elasticsearch 障害時に PostgreSQL fallback を維持し、同時に fallback と latency を internal metric に残して障害を隠さないようにしました。
+> `/api/articles?query=...`をElasticsearchのキーワード検索に接続し、障害時にはPostgreSQLに切り替えられるようにした。障害を見逃さないため、フォールバックの有無と応答時間を内部指標に記録した。
 
-## 背景と問題
+## 背景と課題
 
 検索機能を Elasticsearch に追加すると、public API が改善されますが、検索インフラが増加すると失敗点も増加します。
 
@@ -58,7 +57,7 @@ Frontend
 Internal metric: 어떤 검색 경로가 사용됐는지 기록한다.
 ```
 
-## 選択と決断
+## 選択肢と判断
 
 | 選択 | 利点 | 限界 |
 | --- | --- | --- |
@@ -70,7 +69,7 @@ Internal metric: 어떤 검색 경로가 사용됐는지 기록한다.
 
 Elasticsearch はキーワード候補者を検索するために使用され、最終的な記事の回答は PostgreSQL で再読されます. Elasticsearch が失敗した場合、Fallback は PostgreSQL フィールドフィルタリングに表示されます. そして、Fallback 、結果数、検索時間は internal endpoint で確認されます。
 
-## 実現
+## 実装
 
 キーワード検索スライスの基本構造は以下のとおりです。
 
@@ -135,17 +134,17 @@ Fallback はユーザー体験を安定させます Elasticsearch が下がっ�
 
 ここで重要な点は、「fallback が存在する」ではなく、「fallback が実際に観測されている」ということです。
 
-## わたしが理解したもの
+## 学んだこと
 
 Fallback は失敗を解消する機能ではなく、失敗がユーザーに与えるショックを減らす機能ですので、 fallback を入力すると必ず「障害があった」という事実を別の道で見ることができます。
 
 Elasticsearch、Qdrant、FastAPI embedding server、Neo4jなどの外部限界が増えるほど、Public APIの安定性と内部観測性を分離する必要があります。
 
-## AIと検査の境界線
+## AIに任せる範囲と人によるレビュー
 
 この記事は、既存のファイルと `topic-queue.md`この記事の作成セッションでは検索 smoke を再回転しなかったので、検証結果は当時の開発セッションで得られた事実としてのみ表現されました。
 
-## コードを再度見る
+## 振り返りたいコード
 
 - `backend/src/main/kotlin/com/sigak/article/service/ArticleService.kt`
   - public search の結果を PostgreSQL 記事回答に再編し、メトリックを記録します。
@@ -158,7 +157,7 @@ Elasticsearch、Qdrant、FastAPI embedding server、Neo4jなどの外部限界�
 - `docs/API_SPEC.md`
   - 内部メトリック・コンタクト(Internal Metrics Contract)
 
-## インタビュー質問
+## 面接で想定される質問
 
 1. Elasticsearch がダウンロードしたときに PostgreSQL fallback を置いた理由は何ですか?
 2. Fallback はユーザーエクスペリエンスを改善しますが、障害を隠す可能性がありますが、どのように補完しましたか?

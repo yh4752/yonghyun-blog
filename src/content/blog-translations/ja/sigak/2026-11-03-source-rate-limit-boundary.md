@@ -9,8 +9,7 @@ tags:
   - Debugging
   - Spring Boot
   - Testing
-summary: arXiv コレクションの 429·timeout レコードから始まり、ホストごとにリクエストの間隔、制限された再起動度、新しい JVM
-  の間で cooldown を分割したデザインを検討します。
+summary: "arXivの429応答とタイムアウトをきっかけに、ホスト別の送信間隔、再試行の上限、JVM再起動時の待機を分けました。過去の復旧確認と現在の収集停止方針も区別します。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-source-rate-limit-boundary.md
@@ -33,9 +32,9 @@ translationAnchors:
 
 # 429 リサイクルをソースフェッチの境界に置く理由
 
-> 失敗が再起動可能であることを記録し、次のリクエストをいつ送るかをコントロールすることを分離しました. arXiv の HTTP fetch 範囲は、リクエストの間隔と制限された再起動を担当します。
+> 失敗を再試行可能と記録することと、次の送信時刻を制御することを分けた。arXivのHTTP取得処理でリクエスト間隔と再試行回数を制御する。
 
-## 再実行できるという診断は回復しない。
+## 再実行できるという診断だけでは復旧しない
 
 Sigak は、複数のテクノロジーの文字源を輸入し、PostgreSQL に保存するサービスです 2026-06-03 収集拡張中 arXiv から `429 Too Many Requests` 同じ実行で他の arXiv ソースが成功しました。 `FETCH_SOURCE` 段階 `TRANSIENT_FETCH`, `retryable=true` 記録されたが、実際の待機・再生も実行者はいなかった。 [当時の障害記録](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/blog/2026-06-03-arxiv-rate-limit-dev-log.md)
 
@@ -43,7 +42,7 @@ Sigak は、複数のテクノロジーの文字源を輸入し、PostgreSQL に
 
 この記事では、2026年6月にこの問題に対処する方法を説明します。 **現在、SigakはArXivの収集を中止しています。** D. 2026-11-02 に既存の 6 つのソースを無効にし、Toss·Woowahan·NAVER D2万を有効にしました. 既存の記事と概要の歴史は保存されました. 実施が残っているものと現在そのソースを収集するものは別です。 [現在の政策記録](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/STATUS.md)
 
-## 問題の責任を持つHTTP境界線に政策を置く
+## 問題に対処できるHTTPの境界に方針を置く
 
 選択したソースを回転し、結果を集める階段 `CollectionRunService` 一つ一つの源を fetch と parse の流れ `SourceCollectionService` HTTPの要請 `SourceContentFetcher` 分かち合う。
 
@@ -56,7 +55,7 @@ Sigak は、複数のテクノロジーの文字源を輸入し、PostgreSQL に
 
 最後の方法を選択しました. Parser または persistence で例外を超える前に HTTP 通話の失敗を処理し、コントローラー と コマンド ランナー が同じ待機ルールを複製する必要はありませんでした. 当時問題が発生したホストに範囲を狭め、新しい scheduler または 一般的な retry queue が延期されました。 [設計の範囲と代替](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/superpowers/specs/2026-06-03-arxiv-rate-limit-design.md)
 
-## 要望の間隔とヤシドは、お互いの2つの期待です。
+## リクエスト間隔と再試行の待ち時間は別物
 
 現在のFetcherはURLのホストが正確です。 `export.arxiv.org` その他のソースには arXiv 専用ポリシーが適用されていません. arXiv ルートには 2 種類のエアコンがあります。
 
@@ -85,7 +84,7 @@ fetchArxiv
 
 コードは、当時のレッドタイムアウトだったが、現在のコードのキャッチ対象は、 `ResourceAccessException` したがって、テストに取り組んだタイムアウトケースと転送エラーの全分類は、同じ範囲のサーバー検証として使用されていません。
 
-## 新しいJVMは以前のリクエストビューを覚えていない
+## 新しいJVMは前回のリクエスト時刻を覚えていない
 
 一つのプロセスでタイムスタンプを記憶するだけで、短く繰り返されるコマンドの実行を妨げるのは難しい。 `bootRun` 収集して終了して再起動すると、新しいJVMには以前のタイムスタンプがありません。
 
@@ -93,7 +92,7 @@ fetchArxiv
 
 このゲートは、同じ状態ファイルを共有するローカル実行のみを調整します. ファイルが消えたり、別のルートを使用した場合、以前のリクエストビューを共有することはできません. 他の機械や偶然の外部クライアントに調整する分散制限はありません. 間違ったタイムスタンプが無状態で処理されます. 損傷したファイルを fail-closed で阻止することを主張することはできません。 [視覚・ロック処理](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/collection/service/SourceCollectionService.kt)
 
-## 本当に待つことなく、待望政策を確認する。
+## 実際に待たずに待機方針を検証する
 
 気候ポリシーを実際の睡眠で検査するたびに、テストが遅くなり、環境に衝撃を与える。 `Clock` そして、 `SourceFetchDelay` テストの遅延は待機時間を記録し、偽の時計を前進させます。
 
@@ -117,7 +116,7 @@ fetchArxiv
 
 未確認は現在の外部APIのポリシー・利用可能性、実際の複数のJVM同時に実行、複数の機械調整、長期連続作業です。現在の無効性源を再起動することは、この記事の検証範囲ではありません。
 
-## 選択のコストとコードで再見するポイント
+## 選択のコストと再確認したいコード
 
 ホストに制限されたポリシーは、他のソースの動きに触れる範囲を減らした。代わりに、ソースが増加すると、ホスト四半期を継続し、共通のポリシーモデルに移動するかどうかを再決定しなければなりません. ローカルファイルは別々のストレージなしで実行状態を残しますが、ファイルの位置と保存寿命に依存します. 空気中に呼び出しのトレードを占めているので、大規模な並行収集の実行モデルとしてそのまま拡張することも負担があります。
 
@@ -127,7 +126,7 @@ fetchArxiv
 | [コレクションHttpConfig.kt](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/collection/config/CollectionHttpConfig.kt) | どの値が設定され、どの clock・delay を注入しますか? |
 | [HttpSourceコンテンツFetcherTest.kt](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/test/kotlin/com/sigak/collection/service/HttpSourceContentFetcherTest.kt) | 実際の睡眠・外部APIなしで何を検証し、何を失うのか? |
 
-## 再度説明する質問
+## 改めて説明したいこと
 
 1. `retryable=true` 自動リトリの実行とはどのような責任があるのでしょうか。
 2. リクエスト間隔、 retry delay、 timeout、全期限はそれぞれ何を制限しますか?

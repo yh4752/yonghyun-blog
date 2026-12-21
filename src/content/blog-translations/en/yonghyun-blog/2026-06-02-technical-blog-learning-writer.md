@@ -7,9 +7,7 @@ tags:
   - AI
   - Documentation
   - Architecture
-summary: It does not publish the results created by AI as it is, but changes
-  blogging routines and operating standards to re-explainable knowledge with
-  questions and personal answers notes.
+summary: "A set of questions and private notes helps me turn AI-assisted writing into technical knowledge I can explain in my own words."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-06-02-technical-blog-learning-writer.md
@@ -34,9 +32,9 @@ translationAnchors:
   - 다음에-적용할-것
 ---
 
-> A line summary: I created a writing routine that translates the implementation and writing that AI helped without publishing the same way, through questions and personal answers notes to the knowledge that I can explain.
+> Before publishing work I wrote or implemented with AI, I answer a set of questions in private notes. That routine helps me turn the work into knowledge I can explain myself.
 
-## Problems
+## The problem
 
 Creating this blog, Codex helped many work. Astro project structure, created frontmatter validation, attached CI/CD, and fixed the page and design together. thanks to it, the results improved quickly.
 
@@ -48,7 +46,7 @@ Specifically, there were many strange concepts in the beginning, such as CI/CD, 
 
 The goal was not to make AI’s writing more beautiful, but to transform the results helped by AI into a routine that I can understand and explain again.
 
-## Medicines
+## Constraints
 
 First, public and personal learning notes have different roles. public notes must resolve problems, options, decisions, verification, trade-offs. while personal notes are learning materials for preparing interviews and portfolios when I look again alone. here "I don't know well", "This concept is still anxious" should also remain the same content. mixing these two into one file, public notes become strange, personal learning becomes not honest.
 
@@ -56,7 +54,7 @@ And this routine. `yonghyun-blog` It should not be linked. In other projects, li
 
 Third, AI shouldn’t be allowed to think instead. If the user hides unknown concepts and makes an interview phrase right now it’s comfortable, but the learning effect is weak. So in learning or hybrid mode it was designed to ask questions before the final phrase.
 
-## Choice
+## Options
 
 There were three ways I could think first.
 
@@ -98,7 +96,7 @@ The answer to this question will be my first.
 
 If I get the finished phrase first, the expression may be better, but it may not reveal where I didn’t understand. On the contrary, if I get the question first, I have time to think and look for it first. This course must have written not a simple AI draft but leads to my learning records and interview answers.
 
-## The rescue
+## Implementation structure
 
 This routine was more important than the text and skills boundaries.
 
@@ -111,9 +109,9 @@ This routine was more important than the text and skills boundaries.
 | `/Users/yonghyun/.codex/skills/technical-blog-learning-writer/references/blog-learning-pattern.md` | Models that can be used outside the repo. |
 | `docs/interview-notes/private/` | Unpublished Personal Reply Note Storage Location |
 
-What remains in the public storage in this structure is the writing patterns and operating principles. On the contrary, the personal response notes are placed in the ignored area so that they don’t go up to the public storage. This should be done with the portfolio text while ⁇ ining a fixed state, but personally can leave material that can be read again before the interview and practiced with words.
+What remains in the public storage in this structure is the writing patterns and operating principles. On the contrary, the personal response notes are placed in the ignored area so that they don’t go up to the public storage. This should be done with the portfolio text while maintaining a fixed state, but personally can leave material that can be read again before the interview and practiced with words.
 
-## The Trade.
+## Trade-offs
 
 The point of improvement is clear: even though I can’t hide the results that AI has helped, I can leave the criteria I reviewed and the concepts I understand. Also, every time I write, interview questions occur naturally, so portfolio and interview preparation are not separated.
 
@@ -135,7 +133,7 @@ It is possible to verify the post as follows.
 
 This verification applies to the writing routine itself. It is first that it passes through the frontmatter and publication flow, rather than whether it looks good for writing.
 
-## What I Understood
+## What I learned
 
 The question of using AI in development is closer to “how far and where I’m going to judge” than “will it be used”.
 
@@ -147,7 +145,7 @@ There is also the reason why the question comes first: I have to think first, fi
 
 The reason why this routine can be applied to other projects is here. In an AI-developed environment, problems that people can easily overcome learning are repeated, even if the project differs. Therefore, a common structure requires issues, choice, decision-making, verification, and trade-offs. `yonghyun-blog` The issue system can also be applied in the same way as Sigak’s search/RAG design.
 
-## What I have done to Codex and what I have reviewed.
+## What I delegated to Codex and what I reviewed
 
 The codex is the following.
 
@@ -163,14 +161,14 @@ What I have to review is the following.
 - Can I explain my problem, why I choose, verification, and trade-off?
 - You did not accept the incomprehensible part and demand additional explanations.
 - The set of questions is not too abstract and leads to real interview answers.
-- The boundaries of public and personal response notes are ⁇ ined.
+- The boundaries of public and personal response notes are maintained.
 - This method can be applied to Sigak or future projects.
 
 The important point is not to hide the fact that "AI has helped" instead I have to leave the results I have reviewed on what criteria and through what questions I have re-created into my language.
 
 To be honest, there is also concern that if you were alone, you could not have progressed at this degree of speed and completion. But today it’s becoming everyday to develop with AI. So the important thing is not to hide whether AI uses it, but to accept the results created by AI, re-read, ask and verify while making it mine. Starting from the finished results and including this reversal learning that follows the design reasons and verification bases reversally can be explained positively in the portfolio.
 
-## Viewing the code again.
+## Code to revisit
 
 When you see this routine again, check the order below.
 
@@ -184,7 +182,7 @@ When you see this routine again, check the order below.
 
 The key is not to only see the skills files; the skills are the tools to run routine, and `docs/blog-learning-pattern.md` It’s the standard of that routine, and personal response notes are a place to check if I actually understood it.
 
-## Questions to be explained in the interview.
+## Questions I should be ready to answer in an interview
 
 To make this article my own, I must be able to answer the questions below in my language.
 
@@ -195,7 +193,7 @@ To make this article my own, I must be able to answer the questions below in my 
 - This routine. `yonghyun-blog` Why can it be applied to other projects like Sigak?
 - How can AI explain the part of helping in its portfolio honestly and positively?
 
-## Reply to the interview.
+## Key points for an interview
 
 One of the most important questions before publishing this article.
 
@@ -207,7 +205,7 @@ The greatest risk of publishing the technical text written by AI is here.The ris
 
 The fact that I have developed with AI is not a thing to hide, but the concern remains that I could not have done if I were alone. So this routine is not a way to pack the results of AI as well, but a way to start from the results to learn the reason for design and verification and make it my judgment. If I have passed this process, the results helped by AI will eventually be the result I can explain and be responsible for.
 
-## Apply the next.
+## What I’ll apply next time
 
 - Apply the same routine to Sigak’s SchemaSpy.
 - Apply this pattern from the first dev-log when creating a new project.

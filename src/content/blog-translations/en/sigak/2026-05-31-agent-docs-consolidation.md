@@ -7,9 +7,7 @@ tags:
   - Documentation
   - Architecture
   - Testing
-summary: Setting AGENTS.md as a single source of rules and fixing the process
-  that is aimed at improving the quality of AI agent cooperation in order to
-  read, develop life cycles, verification doors, and session end loop.
+summary: "I consolidated agent instructions in AGENTS.md and documented the reading order, development workflow, required checks and steps for ending each session."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-agent-docs-consolidation.md
@@ -30,15 +28,15 @@ translationAnchors:
 
 # Create a document resource that makes AI agents better develop.
 
-> A line summary: The project documents referred to when Codex was developed began to be duplicated and contradicted in two places: creating a single source of the rules (AGENTS.md), re-designed into a four-block structure called "read order → development life cycle → verification gate → session end", allowing the agent to work consistently every session and not finish without verification.
+> Two copies of the project instructions for Codex had drifted apart. I made AGENTS.md the single source of truth and organized it into reading order, development workflow, required checks and session wrap-up. Each session now follows the same process and includes verification.
 
-## To deal with this article.
+## What this post covers
 
 - Problem: In a project that is the main developer of AI coding agent, when the document followed by the agent is duplicated and distributed, the development quality turns down.
 - Key Decision: Defining the single source of the rules, separating the variable information and stability rules, and forcing "complete" as a command word.
 - Disclosing Capacities: Development Workflow Design, Perspective of Handling Documents in System, Structualization of Cooperation with AI Agents.
 
-## background and problem.
+## Background and problem
 
 Sigak is developed in a way that I implement and review coding agents like Codex, rather than directly coding by hand. **Project documents are not reference materials for people, but the context of execution of the agent.** The agent begins in the white of each session, read the document and acts as it is.
 
@@ -52,7 +50,7 @@ Third, there was no "where to read from."There were more than 2,000 lines of age
 
 The main cause was one. **The document was administered only as "which people read", not designed as "the system run by the agent".**
 
-## Choice and Decision
+## Options and decision
 
 There were three options for repair methods.
 
@@ -64,7 +62,7 @@ There were three options for repair methods.
 
 I chose the third. the reason was clear. Drift is not blocked by the rule to "be careful". **The source is one, it cannot contradict.** `CLAUDE.md` Only the tools-only information (build command, file responsibility) is left, all the rules are `AGENTS.md` After the meeting, he stated that "Agents.md wins in the conflict."
 
-## and the
+## Implementation
 
 `AGENTS.md` It is re-created in seven blocks, four of which are key.
 
@@ -111,7 +109,7 @@ The core »**Do not write the unreversed command as a success; report what has n
 
 `CLAUDE.md` from the header.”`AGENTS.md` The rule is the original, agents in conflict first," and reduced the duplicated principle·git·test bloc to a pointing paragraph. Build command·file responsibility left only tools-only information.
 
-## The Trade.
+## Trade-offs
 
 It is clear that the source of the rule has become one, and the draft has become structurally impossible, and the agent should read only "Basic 1 + Current Status 1 + Applied Plan 1" every session.
 
@@ -129,7 +127,7 @@ This task is not a code, but a document structure change, verification is "wheth
 
 Not yet verified: this rescue **It actually improves the quality of the agent’s development.** In the next development session, Codex will be confirmed to work according to the new structure. Now it is a stage of preparation of the structure, and the effect measurement is untested.
 
-## Principles to take into another project.
+## Principles I can reuse in other projects
 
 If an AI agent is the main developer project, it’s better to start this from the beginning.
 
@@ -141,7 +139,7 @@ If an AI agent is the main developer project, it’s better to start this from t
 
 Not writing documents. **Operating system of the agent.** Designed as, cooperation with AI will maintain consistency even when it starts back in each session.
 
-## The next step
+## Next steps
 
 - `docs/superpowers/README.md` Create the spec/plan directory's role and writing format. (life cycle §3 refers to real templates)
 - In the next development session, Codex will follow the new AGENTS.md structure to work and see if verification gates and completion loop are actually working.

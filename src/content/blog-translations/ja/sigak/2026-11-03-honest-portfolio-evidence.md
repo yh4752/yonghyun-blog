@@ -8,8 +8,7 @@ tags:
   - Evaluation
   - Architecture
   - Testing
-summary: 6 記事・3 質問の smoke の検索結果を品質主張に満たさずに公開された方法を調べる Catalog と label の関係、
-  unknown と 0 の違い、公開再現の道と残りの限界を実施する基礎に結びつける。
+summary: "記事6件と質問3件の動作確認を、検索品質の証明と混同しないように公開しました。ラベルとカタログの関係、未測定と0の違い、再現手順を示します。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-honest-portfolio-evidence.md
@@ -34,9 +33,9 @@ translationAnchors:
 
 # 小さな実験結果をポートフォリオに基づいて公開する基準
 
-> 実施が結びついた理由と検索品質が良かった理由を分け、公開資料ごとにデータ範囲・時点・不検証項目を共に残した。
+> 実装が連携して動く根拠と、検索品質が高い根拠を区別した。公開資料ごとにデータの範囲、確認時点、未検証の項目を明記した。
 
-## 動作する機能を示すときに発生する説明の空白
+## 動くデモだけでは伝わらないこと
 
 Sigak は、テクノロジーのテキスト収集、PostgreSQL 保存、キーワード・ベクトル検索、関連トピック タグを結びつけるサービスです. この流れをポートフォリオで表示するには、実行方法だけでなく、確認したものを伝える必要があります。
 
@@ -44,7 +43,7 @@ Sigak は、テクノロジーのテキスト収集、PostgreSQL 保存、キー
 
 2026年6月の文書整理で選ばれた方向は、新しいラベルを作る前に公開可能な根拠を明確にすることだった。既存の煙を保存し、READMEとデモストリームを結びつけるが、拡張ベンチマークの主張はレビューされたラベルから残された。この記事はダッシュボードスクリーン実装よりも **文句を解除する際の契約** 取り扱う。 [ドキュメンタリー計画](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/superpowers/plans/2026-06-08-portfolio-demo-docs-refresh.md), [当時の作業記録](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/blog/2026-06-08-dev-log.md)
 
-## 公開を延期し、主張を制限することは違う。
+## 公開の延期と主張の範囲を絞ることの違い
 
 | 選択 | 得点 | 残りの問題 |
 | --- | --- | --- |
@@ -54,7 +53,7 @@ Sigak は、テクノロジーのテキスト収集、PostgreSQL 保存、キー
 
 READMEはサービスの限界を説明し、デモドキュメントは実行と予想信号を指導し、Artifactは当時の入力・結果・警告を保存します。 [READMEの評価範囲](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/README.md), [地元デモ流](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/DEMO_FLOW.md)
 
-## データの数が増えると評価も増えない。
+## データが増えても評価の根拠が増えるとは限らない
 
 保存されている2つのカタログは異なる役割を果たします。
 
@@ -69,7 +68,7 @@ READMEはサービスの限界を説明し、デモドキュメントは実行�
 
 同じ理由で現在のサービスの記事数が増えても、古いアーティファクトのサンプル数は変わらない。現在のカタログと過去の評価のスナップショットは別々に読むべきです。この記事のコード・材料リンクはすべて `2b80dd2` commit に固定され、それぞれの結果の生成時刻は artifact 内で確認できる。
 
-## 数字を数える前に「何事もなかったか」を区別する。
+## 0と記す前に何が欠けていたかを確認する
 
 グラフアーティファクト `postgres vector search` 質問の違いは具体的です。 `graphContextCoverageAtK` 0 です。 `reasonCoverage` は、 `null` グラフが追加に結びついた関連項目のカバーは0で観察されたが、理由を評価する対象がない状況の割合まで0%に変更されなかった。 [質問原件](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/results/graph/latest/graph-context.metrics.by-query.json)
 
@@ -86,7 +85,7 @@ READMEはサービスの限界を説明し、デモドキュメントは実行�
 
 バックエンド回答もこの違いを保存します. Nullable の値を保持し、フロントエンドの Zod スケジュールでも許可されます。 `null` を `n/a` 領域の必須アーティファクトを読むことができない場合 `available=false` グラフは、単なる質問資料がなければ、概要を維持し、警告を追加します.既存の研究資料を読むAPIでは、「材料なし」を0に変換しない。 [バックエンドマップ](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/research/service/ResearchOverviewService.kt), [アーティファクトリーダー](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/research/service/ResearchArtifactReader.kt), [フロント契約](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/api/research.ts)
 
-## 再生ルートと現在の運用保証を共有する
+## 再現手順と現在の運用保証を分けて記す
 
 公開再生ルートは、コード、入力、実行方法、結果の接続を読者がフォローできるようにします リモートサーバーが継続的に起動しているという保証とは異なります。
 
@@ -113,13 +112,13 @@ README・デモ・アーティファクト JSON・マッピングコードも読
 
 未確認は reviewed labelを拡大した検索品質、長期無休の操作、他の環境のクリーン実行、現在の配布状態です。過去に実行されたテストがあるという記録は保存されていますが、この記録のレビューの実行結果として変更されていません。
 
-## 公開データの維持費用
+## 公開資料を維持するコスト
 
 主張を制限すると、プロジェクトを1つの高いスコアで説明するのは難しくなり、代わりに読者はどの部分が実施され、どの結論にデータが必要なのかを確認することができます。
 
 READMEは現在の製品を説明し、アーティファクトは過去の実験を保存するので、両方を同時に更新する必要はありません。データセット・モデル・ドキュメント契約が変更された場合、新しい根拠が必要な主張とそのまま残す可能性のある過去の記録を共有しなければなりません。小さなMVPでは、この管理範囲を受け入れ、公開実験プラットフォームや自動根拠検査も作成されていません。
 
-## コードで再度見る
+## 再確認したいコード
 
 | ファイル | 検査する。 |
 | --- | --- |
@@ -129,7 +128,7 @@ READMEは現在の製品を説明し、アーティファクトは過去の実�
 | [検索結果Test.kt](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/test/kotlin/com/sigak/research/service/ResearchOverviewServiceTest.kt) | Nullableベースを保存する回帰条件 |
 | [研究ページ.tsx](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/pages/ResearchPage.tsx) | 火の割合 `n/a` 標識する条件 |
 
-## 再度説明する質問
+## 改めて説明したいこと
 
 1. なぜ6点から41点に増えても、既存のスコアのサンプルが増えないのか?
 2. Smoke で機能接続を確認し、関連性質を確認する理由は何ですか?

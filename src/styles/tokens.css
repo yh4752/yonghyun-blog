@@ -14,12 +14,17 @@
   font-display: swap;
 }
 
+html[lang="ko"] {
+  --word-break: keep-all;
+}
+
 html[lang="ja"] {
   --font-sans: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
   --font-kr: var(--font-sans);
 }
 
 :root {
+  --word-break: normal;
   color-scheme: light;
   --color-bg: #eef1f6;
   --color-bg-gradient: radial-gradient(125% 90% at 50% -12%, #fcfdff 0%, #eff2f7 52%, #e6eaf2 100%);

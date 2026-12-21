@@ -23,7 +23,7 @@ translationAnchors:
   - 6-실험에서-확인한-범위
 ---
 
-Recovered the system that receives the meeting message and shows the main word in the wordcloud. `예약 3회` The server is in this meeting room. `예약` Even if different people send messages with the same word at the same time, the server must add the number of times each message.
+I rebuilt a system that turns meeting messages into a word cloud. The label `예약 3회` means the server counted three occurrences of `예약` (“booking”) in that room. When several people send messages containing the same word at once, every occurrence still needs to count.
 
 to check this. `예약` I sent 32 messages in the same room at the same time, the initial number was 3 and the answer was correct. **3 + 32 × 2 = 67** Yes, the actual recovery copy returned 67 but read the total and calculated after covering the method as a test to make the same condition, 32 messages were all saved, but the total **5** stopped in.
 
@@ -31,7 +31,7 @@ to check this. `예약` I sent 32 messages in the same room at the same time, th
 
 *Figure 1. the recovery example screen. 2 messages on the left, down to the right `예약 3회` I see it.*
 
-## How to make the “Third Order”?
+## 1. How did “booking” reach three occurrences?
 
 in Message `예약` Once you enter one, once you enter two, the same word contains two. **The Message.** Come to **The number of words.** They are different values. for example, in two messages `예약` Each one, two times, has a number of messages, and the number of appearances is three.
 
@@ -47,7 +47,7 @@ in Message `예약` Once you enter one, once you enter two, the same word contai
 
 from here **transactions** It is a unit that connects several storage tasks to one. if a keyword storage error occurs, the message will be stored and `revision` The gathering goes back together. `revision` The number that the browser recognizes the changes in the room state. In the ordinary meeting rooms used in the experiment, 1 increases whenever one message is stored. If no key word is extracted, a new message must be displayed on the screen, so the number is uploaded.
 
-## Save one per person, the numbers may be wrong.
+## 2. Even sequential writes can give the wrong count
 
 Keep the whole room in one box and every request. **Read → +2 Calculate → Cover** It is a problem when both requests A and B read the same value 3 and then start writing.
 
@@ -59,7 +59,7 @@ A first saved 5 and then when B's writing is executed, the command received by D
 
 When reproducing, you create a test total table, and the task unit that executes each request is the thread right after reading the total. `CyclicBarrier` Barrier will wait until all the fixed numbers of thread arrive at the point. **After reading all three, the first writing begins.** In the storage phase, we used the real message storage method, and also covered the test total within the same transaction. The original storage path of the recovery does not have this test table.
 
-## 3. the recovery copy will be added when you leave a message record after searching
+## 3. The rebuilt system stores counts per message and sums them on read
 
 The recovery copy gives each message a separate ID and records the number of times when the same word enters. For example, if two new messages enters room A, the storage form is as follows. Room B also has the same word but does not include it in the total of room A.
 
@@ -89,7 +89,7 @@ SET revision = revision + 1
 WHERE id = ?
 ```
 
-## Verification Results
+## Test results
 
 Message to the room 2. `예약` The 3rd, `revision` I put one message with the same keyword four times in another room, and verified that the collection of the tested room was mixed in another room.
 
@@ -115,7 +115,7 @@ The backup called the MockMvc stored API. FastAPI replies `예약 2회` In compa
 
 Save the message. `revision` Silver was the same on two routes. the star room is 1 message, `예약` The fourth, `revision` The message-specific data stored in the comparison experiment also came out 7·15·67 when summarized to SQL. **Successful answers, messages numbers, and change numbers can all be correct, but the assembly may be wrong.** This is revealed in this comparison.
 
-## What is the difference between SQLite lock and optimistic rock?
+## 5. How do SQLite locks differ from optimistic locking?
 
 One connection in the same SQLite file keeps the transaction writing with another connection. **other room.** Updated. set the waiting time for the second connection to 0. `SQLITE_BUSY` The data is different in each room, but requests for the same DB file can be complied with permits for writing even if the room is different.
 
@@ -125,9 +125,9 @@ One connection in the same SQLite file keeps the transaction writing with anothe
 | SQLite Writing | Other links are not allowed to write new when they have authorization to write. | The time of the experiment. `SQLITE_BUSY` has occurred. |
 | The Optimist Rock Conflict. | Previously read version. `WHERE` Placing in the condition, it detects the case other requests first uploaded the version. | There are no conditions, there is a renewed line. |
 
-The key word of this recovery is stored in a line of message, `revision` Silver DB increases directly. therefore, in this verification there is no reason to add optimistic rock, so the existing implementation has been ⁇ ined. `SET count = count + ?` There is also a way to increase atoms. in the current structure, there is no need to match total and source data separately, and instead when renewing the screen, it costs reading and aggregating the keyword lines. In this experiment, we did not compare the search performance of the two designs.
+The rebuilt version stores word counts per message and lets the database increment `revision` directly. I kept that design because the test showed no need for optimistic locking. If we kept a separate total, we could increment it atomically with `SET count = count + ?`. The current design avoids synchronizing a total with its underlying records.
 
-## The scope of the experiment.
+## 6. What the experiment established
 
 This record is a local experiment carried out in the backup. The number of requests was up to 32 but DB connections were up to four and SQLite's writing goes one by one. All tasks ended with the storage results countered. Real network and NLP including response time, long-time load, repeated re-transmission, operating system at the time of military service are outside this experimental range.
 

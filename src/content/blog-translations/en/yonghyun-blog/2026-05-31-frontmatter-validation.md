@@ -7,9 +7,7 @@ tags:
   - Astro
   - Documentation
   - Testing
-summary: See the frontmatter of the Markdown text as a data contract, divide the
-  Astro schema and separate validation script to resolve the process that
-  prevented the accident before the release.
+summary: "I treated Markdown frontmatter as a data contract and split prepublication checks between Astro’s schema and a validation script."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-frontmatter-validation.md
@@ -33,9 +31,9 @@ translationAnchors:
   - 다음에는-직접-해볼-것
 ---
 
-> A line summary: Share the error to stop the release and the warning, the frontmatter error was caught before it broke the site.
+> I classified frontmatter mistakes as errors that should block publication or warnings that only need attention. That lets me catch problems before they break the site.
 
-## Problems
+## The problem
 
 In the Markdown blog, the metadata of the text enters the frontmatter. title, date, tag, summary, or publication are the same values. At first this value can be seen as a simple setup of text.
 
@@ -45,7 +43,7 @@ When the text is one or two, a person can find the mistake with his eyes. But wh
 
 So frontmatter should not be seen as a “small note” but a blog’s data contract for reading and classification of articles.
 
-## Medicines
+## Constraints
 
 When this problem was solved, there were three restrictions.
 
@@ -59,7 +57,7 @@ Third, the verification should not be too tight and not too slow. If you make al
 >
 > Frontmatter is on the top of the markdown file. `---` This is a metaphor, in this blog. `title`, `date`, `type`, `project`, `tags`, `summary`, `draft` The same value is placed on the frontmatter. the text is the text that a person reads, and the frontmatter is the data that a site reads to classify and render texts.
 
-## Choice
+## Options
 
 Compared three ways.
 
@@ -95,7 +93,7 @@ The script passes to exit code 0 if there is only a warning.
 
 The distinction criterion was "will break the site structure or data integrity." project, tag, slug duplication is wrong and the list and link are contrary. while summary length or recommended section failure is close to the text quality problem. so the electronic error, the latter puts as warning.
 
-## The rescue
+## Implementation structure
 
 and the `scripts/validate-posts.mjs` This script reads the review target text, after sharing the frontmatter with the original text, verifies the required fields and policy rules in turn.
 
@@ -124,7 +122,7 @@ Basic `validate:posts` and `src/content/blog` Examination of the motivated docum
 >
 > Source mode is the original of each project. `docs/blog` You can check the quality of the draft text before publication. published mode is within blog storage `src/content/blog` In CI, it is safe to run only published mode because you can't read the other project routes of the local computer.
 
-## The Trade.
+## Trade-offs
 
 What you get is the security network right before release.The most common frontmatter errors are made before turning the building. `project`, `tag`, `slug` The same core value is verified on the same standard.
 
@@ -159,7 +157,7 @@ The flow of this rescue became clearer.
 
 The key is not to leave the frontmatter as free text, but to manage the blog as a contract for writing, which allows the project to keep the text classification and publication standards in the same way.
 
-## What I Understood
+## What I learned
 
 Frontmatter is not a simple text setting, but the input data of the site. Unlike the text that a person reads, frontmatter is read by the blog system. So if the value is wrong, it is not the meaning of the text, but the site structure can tremble.
 
@@ -167,7 +165,7 @@ Another thing I have understood is why schema and validation scripts share the r
 
 Finally, the criteria for sharing error and warning is also important.The more rigorous verification is the better it is not, but what problem you need to really take as a blocking criterion.
 
-## What I have done to Codex and what I have reviewed.
+## What I delegated to Codex and what I reviewed
 
 The part that I have given Codex in the process of building this blog is the following.
 
@@ -187,7 +185,7 @@ What I reviewed was more critical than the implementation line.
 
 The purpose of re-writing this article is not to accept the implementation created by Codex, but to make it possible to explain the design criteria in my language.
 
-## Viewing the code again.
+## Code to revisit
 
 When we re-study this structure later, we will see the order below.
 
@@ -201,7 +199,7 @@ When we re-study this structure later, we will see the order below.
 
 The core `validate-posts.mjs` This script read several settings files and applies the policy. therefore config, data, and script should look together to see the entire structure.
 
-## Questions to be explained in the interview.
+## Questions I should be ready to answer in an interview
 
 To make this article my own, I must be able to answer the questions below in my language.
 
@@ -213,7 +211,7 @@ To make this article my own, I must be able to answer the questions below in my 
 - from CI `validate:posts -- --source` Why not execute it?
 - What are the advantages and disadvantages of managing the tag with a closed list?
 
-## Next time try it yourself.
+## What I’ll try myself next time
 
 - Add unaccepted tags. `validate:posts` Check out how they fail.
 - `project` The `posts.config.yml` Examine what error I have when I add it.

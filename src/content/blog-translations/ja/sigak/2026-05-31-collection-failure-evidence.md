@@ -8,8 +8,7 @@ tags:
   - Collection
   - Observability
   - Spring Boot
-summary: コレクションの失敗を完全な run history または自動 retry queue で育てず、デバッグに必要な failure event
-  だけが PostgreSQL に残した理由を解決します。
+summary: "収集処理の全履歴や自動再試行の仕組みは見送り、デバッグに必要な失敗イベントだけをPostgreSQLに残した理由をまとめました。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-collection-failure-evidence.md
@@ -36,9 +35,9 @@ translationAnchors:
 
 # コレクションの失敗を Run Historyではなく Event に残した理由
 
-> 一行概要:Sigakはコレクションランの全記録を保存せず、失敗イベントだけをPostgreSQLに残した。 リクエストが終わった後も失敗の根拠を調べることができたが、 scheduler、retry queue、run lifecycleまで引き寄せないようにMVP範囲の選択だった。
+> Sigakでは収集に失敗したイベントだけをPostgreSQLに残す。リクエスト終了後にも原因を調べられるようにしつつ、スケジューラー、再試行キュー、実行履歴全体の管理はMVPの範囲外とした。
 
-## 背景と問題
+## 背景と課題
 
 Selected-source コレクションは、単純な API 検索よりも多くの失敗点があります。
 
@@ -54,7 +53,7 @@ source fetch
 
 まさにそうだ。 `collection_runs` テーブル、状態前線、retry queue、 schedulerまで作成するとMVP範囲を超え、Sigakに今必要なのは完全なコレクションオペレーティングプラットフォームではなく、失敗を調査できる最小の証拠だった。
 
-## 選択と決断
+## 選択肢と判断
 
 | 選択 | 利点 | 限界 |
 | --- | --- | --- |
@@ -72,9 +71,9 @@ Collection run
 -> read-only internal diagnostics 조회
 ```
 
-## 実現
+## 実装
 
-### 1.失敗イベントテーブル
+### 1. 失敗イベントのテーブル
 
 `V3__collection_failure_events.sql`失敗したイベントだけを保存するテーブルを追加します。
 
@@ -97,7 +96,7 @@ Collection run
 (retryable, occurred_at desc)
 ```
 
-### 2. Failure kind と retryable ヒント
+### 2. 失敗の種類と再試行の目安
 
 `CollectionFailureClassifier`ステージと例外を小さな failure kind に分類する。
 
@@ -113,7 +112,7 @@ UNKNOWN
 
 逆に `SOURCE_FORMAT`, `INVALID_ARTICLE`, `PERSISTENCE`, `UNKNOWN`同じ入力を繰り返し実行すると、同じ失敗を隠すことができるので、まずソースフォーマット、記事データ、 persistence mapping を見る必要があります。
 
-### 3. 読書単なる診断の最終点
+### 3. 読み取り専用の診断エンドポイント
 
 Failure event を保存するたびに SQL を直接動かす必要がある場合、Local MVP オペレーティング エクスペリエンスが中断されますので、次の internal endpoint を追加しました。
 
@@ -155,17 +154,17 @@ GET /api/internal/collections/failure-events
 
 文書検証も残した。 `docs/API_SPEC.md`, `docs/API_SPEC.ko.md`, `docs/DEMO_FLOW.md`, `docs/DEMO_FLOW.ko.md`マニュアル・レトリー・ソリューション・テーブルが追加されました。
 
-## わたしが理解したもの
+## 学んだこと
 
 オペレーティングの改善は常に多くのテーブルや自動化を意味するものではなく、重要なことは今、問題に合った証拠を残すことです。
 
 シガックの現在の問題は「すべてのコレクションランを分析し、自動的に再スタートする」ではなく、「失敗がリクエスト終了後に消える」だったので、実行歴史ではなく、失敗イベントが正しかった。
 
-## AIと検査の境界線
+## AIに任せる範囲と人によるレビュー
 
 この記事は、実施ファイル、デザイン文書、API spec、dev-logに記録された認証ベースに基づいて作成され、この記事の作成セッションでは、バックエンドテストまたは強制失敗煙を再実行しなかった。
 
-## コードを再度見る
+## 振り返りたいコード
 
 - `backend/src/main/resources/db/migration/V3__collection_failure_events.sql`
   - failure event ストレージ範囲と index デザインを表示します。
@@ -180,7 +179,7 @@ GET /api/internal/collections/failure-events
 - `docs/API_SPEC.md`
   - マニュアル・レトリー・ソリューション・テーブルと診断契約が整理されています。
 
-## インタビュー質問
+## 面接で想定される質問
 
 1. なぜ `collection_runs` テーブルじゃない。 `collection_failure_events`作ったの?
 2. Failure event が回答の概要に過ぎない場合よりも、どのデバッグ価値があるのでしょうか。

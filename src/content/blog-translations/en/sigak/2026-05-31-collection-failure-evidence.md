@@ -8,9 +8,7 @@ tags:
   - Collection
   - Observability
   - Spring Boot
-summary: Collective failures are not grown into a full run history or automatic
-  retry queue, but only the failure event needed for debounding is left in
-  PostgreSQL.
+summary: "Why I stored only the collection failures needed for debugging in PostgreSQL and deferred full run history and automated retries."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-collection-failure-evidence.md
@@ -37,9 +35,9 @@ translationAnchors:
 
 # Why Collection Failure Leaves Not Run History, But Event
 
-> A line summary: Sigak didn't save the entire history of the collection run and left only failure event in PostgreSQL. It was the choice of the MVP range to not get traced to scheduler, retry queue, run lifecycle even after the request ended.
+> Sigak saves only collection failures in PostgreSQL. That keeps the evidence available after a request ends while leaving scheduling, retry queues and full run tracking outside the MVP.
 
-## background and problem.
+## Background and problem
 
 Selected-source collection has more failure points than simple API searches.
 
@@ -55,7 +53,7 @@ The first collection run. `published`, `skipped`, `failed` It seemed enough to c
 
 That is right. `collection_runs` If you create a table, a state-of-the-art, a retry queue, a scheduler, you will go beyond the MVP range. What Sigak now needs is not a complete collection operation platform, but the minimum evidence that can investigate failure.
 
-## Choice and Decision
+## Options and decision
 
 | Choice | Benefits | The limits |
 | --- | --- | --- |
@@ -73,7 +71,7 @@ Collection run
 -> read-only internal diagnostics 조회
 ```
 
-## and the
+## Implementation
 
 ### 1. Failure event table
 
@@ -98,7 +96,7 @@ The index is set for the purpose.
 (retryable, occurred_at desc)
 ```
 
-### Failure kind and retryable hint
+### 2. Failure types and retry hints
 
 `CollectionFailureClassifier` Stage and exception are classified as small failure kind.
 
@@ -131,7 +129,7 @@ Conditions of search were small.
 
 This endpoint is read-only. retry does not run, delete, acknowledge, projection rebuild. to avoid mixing failure API and failure handling actions.
 
-## The Trade.
+## Trade-offs
 
 Failure event can only be saved to investigate failures. `runId`, `failureKind`, `retryable`, `fingerprint` If the article hint remains, you can divide "Is it a problem to run again or is it a problem to fix data?"
 
@@ -156,17 +154,17 @@ In this writing session, backend test or runtime smoke were not performed again.
 
 I left the documentation with me. `docs/API_SPEC.md`, `docs/API_SPEC.ko.md`, `docs/DEMO_FLOW.md`, `docs/DEMO_FLOW.ko.md` In failure kind, a manual retry decision table is added.
 
-## What I Understood
+## What I learned
 
 Operational improvement does not always mean a lot of tables and automation; the important thing is to leave the right evidence for the problem now.
 
 Sigak's current problem was not "analyzing all collection run and automatically re-starting."It was "the failure disappears after the request ended" so it was not run history, but failure event.
 
-## AI and review boundaries
+## AI assistance and human review
 
 This article was written on the basis of verification bases recorded in implementation files, design documents, API spec, and dev-log. In this post writing session no new backend test or forced failure smoke was run.
 
-## See the code again.
+## Code worth revisiting
 
 - `backend/src/main/resources/db/migration/V3__collection_failure_events.sql`
   - Show failure event storage range and index design.
@@ -181,7 +179,7 @@ This article was written on the basis of verification bases recorded in implemen
 - `docs/API_SPEC.md`
   - Manual Retry Decision Table and Diagnostic Contract.
 
-## Interview Questions
+## Interview questions
 
 1. Why `collection_runs` Not the table. `collection_failure_events` You made a million?
 2. What is the value of debugging than if Failure event has only a response summary?

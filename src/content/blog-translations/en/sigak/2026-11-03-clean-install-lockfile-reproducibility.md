@@ -7,10 +7,7 @@ tags:
   - Frontend
   - Tooling
   - Testing
-summary: The frontend running in the existing node_modules failed in the new
-  worktree's npm ci. it divides the meaning of lockfile recovery and
-  installation·test·build·dependence audit, and fixes up to the follow-up
-  boundaries revealed in Linux distribution.
+summary: "The frontend ran with existing dependencies but failed a clean npm ci. I repaired the lockfile and examined what installation, tests, builds and audits proved, including a later Linux deployment issue."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-clean-install-lockfile-reproducibility.md
@@ -31,9 +28,9 @@ translationAnchors:
 
 # New environment npm ci revealed lockfile disagreement
 
-> It is verified separately that it is running on the current computer and that it is installed in a new environment only with the storage file.
+> I checked two things independently. Could the app run on my machine, and could someone install it in a clean environment using only the files in the repository?
 
-## Installation is blocked before repair the app code.
+## Installation failed before I touched the app code
 
 2026-07-26 Sigak's integrated verification of new worktree in frontend `npm ci` It failed, in the development environment. `node_modules` I was working using it, but the new environment had to install dependency only with lockfile.
 
@@ -41,7 +38,7 @@ The topic-queue `@emnapi/wasi-threads` The version and translated. `@emnapi/core
 
 This article is not an analysis that confirms the cause of a particular npm bug. The total error output of the then broken lockfile and Node/npm combination have not been repeated in this article.
 
-## package.json, lockfile, and node\_modules are different evidence
+## What package.json, the lockfile and node_modules each prove
 
 | file status. | Answering Questions |
 | --- | --- |
@@ -55,7 +52,7 @@ The test using the existing installation state is to verify if the app works in 
 
 In contrast, `npm install` If necessary, interpret dependence and update the lockfile. `--package-lock-only` and `node_modules` Instead of installing as a standard, it is the option to renew only the lockfile. If you divide the steps to modify and follow the modified results, CI will avoid success by changing the installation definition during running. [npm install official document](https://docs.npmjs.com/cli/v11/commands/npm-install/)
 
-## Repaired the contract more than installed.
+## Fixing the recorded dependencies so installation could proceed
 
 | Reacted | Benefits | The remaining problem. |
 | --- | --- | --- |
@@ -100,7 +97,7 @@ npm audit --omit=dev
 
 This path does not include the lockfile modification command. If a failure has occurred in the recovery verification step, the error and version must be first preserved, and the lockfile changes must be reviewed as separate modifications. Audit results vary depending on external advisory information, so the execution date is also left together.
 
-## One new installation did not represent all platforms.
+## What one clean install says about other platforms
 
 After 2026-10-30 distribution, Linux clean install revealed the lack of optional peer lock items. `@emnapi/core` Come `@emnapi/runtime` It is recorded that the item has been supplemented and the version of direct dependence has not changed. after modification, the source-based image building has succeeded.
 
@@ -110,7 +107,7 @@ This does not mean that the success of July was a wrong result. This means that 
 
 In this case, it is necessary to share what each success sign has confirmed. installation success is not test success, build success is not audit pass. If you write what you have confirmed and what you haven’t seen, the place to investigate again when you fail becomes narrow.
 
-## Question to explain again.
+## Questions and supporting evidence to revisit
 
 - The test has passed. `node_modules` Why do you need to check the new installation?
 - Why do you share the command to modify lockfile and the command to verify its results in CI?

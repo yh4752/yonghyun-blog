@@ -8,8 +8,7 @@ tags:
   - PostgreSQL
   - Flyway
   - Testing
-summary: Hibernate automatic DDL の代わりに Flyway migration と JPA validate
-  を選択して、スケジュールの変更が検討可能で再生可能になった理由を説明します。
+summary: "Hibernateの自動DDLからFlywayのマイグレーションとJPAの検証に切り替え、スキーマの変更をレビューし再現できるようにした理由を説明します。"
 featured: true
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-flyway-adoption.md
@@ -37,9 +36,9 @@ translationAnchors:
 
 # フライトウェイの導入者:スキーマをコードのようにレビューし、確認する
 
-## 合計
+## 要約
 
-Sigakは記事収集、AI enrichment、検索プロジェクション、Graph RAG実験を含むニュースインサイティングプラットフォームであり、この構造ではデータベースは単なるストレージではなく、製品の核心デザインが明らかにする限界です。
+Sigakは、記事収集、AIによる付加情報の生成、検索用データの作成、Graph RAGの実験を扱うニュース基盤だ。データベースの構造には、これらを結び付ける設計が表れる。
 
 最初は in-memory mock data だけで記事 API を迅速に作成することができたが、PostgreSQL persistence に移行した瞬間から、スケジュールの変更をどのように記録し、レビューし、テストするかが重要になったので、Sigak は Hibernate automatic DDL に依存せずに Flyway を導入しました。
 
@@ -53,7 +52,7 @@ SQL migration
 
 主な目標は便利性よりも再現性です 地元の開発、テスト、その後の配布環境で同じ移住史に基づいてDBを作成することができるはずです。
 
-## 問題正義
+## 課題の定義
 
 Sigak の persistence MVP は、以下のデータを扱います。
 
@@ -68,7 +67,7 @@ Sigak の persistence MVP は、以下のデータを扱います。
 
 したがって、スケジュールは「JPA entity で自動的に生成される結果」として置くのは難しいので、どのような制限を踏み出したのか、なぜテーブルを分離したのか、どのようなインデックスを作ったのか、コードレビューの対象となるべきだった。
 
-## フライトがなかったらどうなるの?
+## Flywayがなかったらどうなるか
 
 フライトウェイを使わない状況を仮定すると、導入の理由がより明確になります。
 
@@ -114,7 +113,7 @@ V3__add_article_embedding_status.sql
 
 つまり、「現在のDBがどのように見えたか」だけでなく、「どの順序でここまで来たか」はコードに残ります。
 
-## 選択した方法
+## 採用した方法
 
 Sigak は Flyway SQL migration をスケジュールの基準とし、Hibernate はスケジュールを生成するのではなく、単に検証するように設定しました。
 
@@ -140,7 +139,7 @@ spring:
 
 種子データ `V2__seed_article_data.sql`構造生成と初期データ入力を同じ移行に混ぜないようにする。
 
-## なぜHibernate Automatic DDLを使用しないのか?
+## Hibernateの自動DDLを使わなかった理由
 
 ハイバーナイト `ddl-auto=create`わたし `update`エンティティを修正するとDBが続くので、初期速度は速い。
 
@@ -154,9 +153,9 @@ spring:
 
 したがって、SigakではHibernateはスケジュール生成者ではなく検証剤として使用されます。
 
-## 実現ポイント
+## 実装のポイント
 
-### 1.スケジュールと種子移住の分離
+### 1. スキーマと初期データのマイグレーションを分ける
 
 `V1__create_persistence_schema.sql`テーブル、 foreign key、check constraint、unique constraint、index を作成します。
 
@@ -164,7 +163,7 @@ spring:
 
 この分離により、スケジュールの変更とデータの変更の責任が明らかになり、後で種子データを変更するにもかかわらず、最初のスケジュールの移行の意味は揺れない。
 
-### 2. PostgreSQL 基準統合テスト
+### 2. PostgreSQLで統合テストを実施
 
 Sigak は Persistence Smoke テストで Testcontainers ベースの PostgreSQL を使用しています。
 
@@ -187,7 +186,7 @@ assertEquals(5, currentEnrichmentCount)
 
 このテストの目的は、ビジネス論理を詳細に検証するのではなく、アプリケーションが実際のPostgreSQL上の移行を適用できるかどうか、少なくとも種子データがAPI開発に必要な状態に入るかどうかを確認するための煙テストです。
 
-### 3. JPA 認証で entity drift 検出
+### 3. JPAの検証でエンティティのずれを検出
 
 フライトウェイ移行がスケジュールの基準となると、JPAエンティとDBスケジュールが矛盾する可能性があります。 `ddl-auto`は、 `validate`放置する。
 
@@ -212,7 +211,7 @@ Flyway を使用すると、最初の開発速度が少し遅くなります. En
 
 このプロジェクトの目的は単なるスクリーン実装ではなく、検索/RAGで拡張可能なデータベースを示すためです。
 
-## 使用後の比較
+## 導入前後の比較
 
 Flyway を使用しない方法は早速始めることができますが、時間の経過とともに DB の状態は人の記憶に依存します。
 
@@ -237,7 +236,7 @@ Flyway 사용
 
 両方の方法の違いは、コードが多くなったかどうかではなく、失敗した場合の原因を追跡できるかどうかが異なります. Flyway を使用すると、「私の DB にはコラムがなく、4 DB にはコラムがありません」のような問題を migration history 基準で解決することができます。
 
-## 運営の観点から得たもの
+## 運用面で得られたこと
 
 Flywayの導入で「DBをどのように作ったか」を説明できるようになった。
 
@@ -245,7 +244,7 @@ Elasticsearch index rebuild、Qdrant vector projection、Neo4j graph projection 
 
 つまり、Flyway は単なる移行ツールではなく、検索/RAG システムのデータベースを安定的に管理するデバイスです。
 
-## 将来の改善
+## 今後の改善点
 
 現在の移民はMVPに必要な初期構造と種子データを提供し、次の段階では次の改善を検討する。
 

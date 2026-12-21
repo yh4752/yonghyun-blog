@@ -8,9 +8,7 @@ tags:
   - SchemaSpy
   - Documentation
   - Infra
-summary: SchemaSpy is an unified tool in the Docker Compose tools profile, not a
-  reference service, to determine why the DB structure has been documented to be
-  reproductible.
+summary: "I made SchemaSpy an on-demand tool in the Docker Compose tools profile so developers could reproduce database documentation without a persistent service."
 featured: true
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-schemaspy-adoption.md
@@ -40,7 +38,7 @@ translationAnchors:
 
 ## Summary
 
-Sigak puts PostgreSQL as a source of truth, and focuses on the structure to extend Elasticsearch, Qdrant, Neo4j to the projection store. In this structure, the ability to quickly understand DB schema is important. You must be able to check which table is original and what relationship can be graph edge search/RAG design is also stable.
+Sigak keeps its authoritative data in PostgreSQL and builds derived views in Elasticsearch, Qdrant and Neo4j. To design reliable search and RAG features, I need to see quickly which tables hold original records and which relationships could become graph edges.
 
 So Sigak introduced SchemaSpy to create PostgreSQL schemes in HTML ERD.
 
@@ -53,7 +51,7 @@ PostgreSQL
 
 The important thing is that SchemaSpy has not been placed as an executive service. by Docker Compose `tools` Connected to the profile, run only in a single-sized container when needed.
 
-## The problem.
+## Defining the problem
 
 With GUI tools like DBeaver or DataGrip you can quickly check tables and data, but personal local tools are not part of the project.
 
@@ -97,7 +95,7 @@ articles.id
 
 If you miss this relationship in the document when designing Neo4j projection `Article - RELATED_TO -> Article` Not the structure, but it can be too much modeled like a separate relation node. on the contrary, SchemaSpy shows the relationship based on the real foreign key, so you can quickly identify this structure.
 
-## The chosen way.
+## The approach I chose
 
 `infra/docker-compose.yml` in `db-schema` Added the service.
 
@@ -132,7 +130,7 @@ outputs/db-schema/index.html
 
 `outputs/` It’s a local output, so I don’t commit to Git. instead left the way to run in README, allowing anyone to re-create it.
 
-## Why do you use the Compose Profile?
+## Why I used a Compose profile
 
 SchemaSpy is not a service required for the application runtime. It is not an infrastructure that should continue to fly like PostgreSQL or Elasticsearch, but it is only a tool needed when creating DB documents.
 
@@ -147,7 +145,7 @@ tools profile: 개발 보조 작업에만 필요
 
 SchemaSpy belongs to the latter.
 
-## `run --rm` Reasons to use it.
+## Why I used `run --rm`
 
 The SchemaSpy execution command is as follows.
 
@@ -165,9 +163,9 @@ The advantages of this method are clear.
 
 The tool appears when it is needed and disappears when it ends.
 
-## The Trade.
+## Trade-offs
 
-### SchemaSpy to solve.
+### What SchemaSpy solves
 
 SchemaSpy is strong in leaving the DB structure into HTML documents.
 
@@ -180,7 +178,7 @@ SchemaSpy is strong in leaving the DB structure into HTML documents.
 
 This information is useful when looking at the schema before creating a new feature. It is important to look at the relationship quickly, especially in projects that want to expand the article-centered relational model to graph projection, such as Sigak.
 
-### What SchemaSpy does not solve
+### What SchemaSpy leaves unresolved
 
 SchemaSpy is not a real-time DB browsing tool. To modify data directly or run temporary SQL frequently, tools such as DBeaver, IntelliJ Database tab, and DataGrip are more convenient.
 
@@ -193,7 +191,7 @@ So Sigak's conclusion is not that "I just write SchemaSpy".
 
 When the role is separated, the choice of tools becomes clearer.
 
-## Comparison after use.
+## Before and after
 
 Without SchemaSpy, DB documentation becomes a manual task.
 
@@ -217,9 +215,9 @@ SchemaSpy 사용
 4. migration 변경 후 같은 명령으로 재생성
 ```
 
-This difference is ⁇ important in onboarding or portfolio description because when you say "DB structure of this project is so," it can show the results created with executable commands, not manually drawn images.
+This difference is especially important in onboarding or portfolio description because when you say "DB structure of this project is so," it can show the results created with executable commands, not manually drawn images.
 
-## Documentation for Docker Beginners
+## Documentation for Docker beginners
 
 By adding SchemaSpy, the Docker command sheet was also arranged together in the infrastructure README.
 
@@ -248,7 +246,7 @@ git diff --check
 
 SchemaSpy results `outputs/db-schema/index.html` PostgreSQL 16 catalog searches and some warnings related to Graphviz label were released, but the command was exit code `0` It ended with and a HTML output was created. README left the point that this warning was not a fatal failure.
 
-## The future improvement.
+## Future improvements
 
 The introduction of SchemaSpy is the starting point of DB documentation, and in the next step we can consider the following:
 

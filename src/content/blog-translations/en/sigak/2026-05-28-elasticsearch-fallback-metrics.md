@@ -8,9 +8,7 @@ tags:
   - Elasticsearch
   - Observability
   - Backend
-summary: By connecting public article search to Elasticsearch, it separates
-  PostgreSQL fallback and internal metric to fix the process that has kept user
-  response stability and disability observation together.
+summary: "A PostgreSQL fallback keeps search available when Elasticsearch fails. Separate internal metrics show when that happens and how long requests take."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-elasticsearch-fallback-metrics.md
@@ -34,9 +32,9 @@ translationAnchors:
 
 # Why I attach PostgreSQL Fallback and Metric to the Elasticsearch search
 
-> One line summary: Sigak `/api/articles?query=...` While linking to Elasticsearch keyword search, Elasticsearch has ⁇ ined PostgreSQL fallback during the disorder. at the same time, it has left fallback and latency to internal metric so that the disorder is not hidden.
+> I connected `/api/articles?query=...` to Elasticsearch keyword search and kept PostgreSQL as a fallback. Internal metrics record fallback use and latency so failures remain visible.
 
-## background and problem.
+## Background and problem
 
 If you attach the search function to Elasticsearch, the public API should be better, but when the search infrastructure increases one, the failure points will also increase.
 
@@ -59,7 +57,7 @@ So Sigak's search slice got two goals together.
 Internal metric: 어떤 검색 경로가 사용됐는지 기록한다.
 ```
 
-## Choice and Decision
+## Options and decision
 
 | Choice | Benefits | The limits |
 | --- | --- | --- |
@@ -71,7 +69,7 @@ Sigak chose the third way.
 
 Elasticsearch is used to find the keyword candidate, and the final article response is re-read in PostgreSQL. If Elasticsearch fails, it fallback to PostgreSQL field filtering. And if fallback, the number of results, and the search time are verified in the internal endpoint.
 
-## and the
+## Implementation
 
 The core structure of the initial keyword search slice is:
 
@@ -111,7 +109,7 @@ Internal metrics: mode, fallback, candidate count, latency
 
 The Fallback Slice. `fallback=false/true` This is the key signal, and after that hybrid search. `HYBRID`, `KEYWORD_ONLY`, `VECTOR_ONLY`, `POSTGRES_FALLBACK` extended to mode.
 
-## The Trade.
+## Trade-offs
 
 Fallback stabilizes user experience.Elasticsearch goes down and the search requests do not fail completely, and at least with PostgreSQL field filtering you can return results.
 
@@ -136,17 +134,17 @@ In this writing session, no backend test or Docker smoke was executed again. `to
 
 The important thing here is not that there’s “fallback” but that “fallback is actually observed.”
 
-## What I Understood
+## What I learned
 
 Fallback is not the elimination of failure, it is the reduction of the shock that failure gives users, so when putting a fallback you must be able to see the fact that there was a disorder in a different way.
 
 The more external boundaries, such as Elasticsearch, Qdrant, FastAPI embedding server, and Neo4j, the more public API stability and internal observability should be separated.
 
-## AI and review boundaries
+## AI assistance and human review
 
 This article is written in the file. `topic-queue.md` The verification record was written on the basis of this post writing session did not turn the search smoke again. therefore the verification results were expressed only as the facts acquired in the development session at that time.
 
-## See the code again.
+## Code worth revisiting
 
 - `backend/src/main/kotlin/com/sigak/article/service/ArticleService.kt`
   - Reassemble the public search results to PostgreSQL article response and record metric.
@@ -159,7 +157,7 @@ This article is written in the file. `topic-queue.md` The verification record wa
 - `docs/API_SPEC.md`
   - Public search behavior and internal metrics contract.
 
-## Interview Questions
+## Interview questions
 
 1. Why was PostgreSQL fallback when Elasticsearch went down?
 2. Fallback improves user experience, but may hide disadvantages, how did you complement it?

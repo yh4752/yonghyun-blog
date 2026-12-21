@@ -8,10 +8,7 @@ tags:
   - Testing
   - Debugging
   - Documentation
-summary: It is a record that verifies the Node.js 20 action warnings in GitHub
-  Actions by cause and then upload the checkout/setup-node version to v6 and
-  then verifies whether the warning has disappeared from the PR and main CI
-  logs.
+summary: "I traced the Node.js 20 warnings in GitHub Actions, upgraded checkout and setup-node to v6 and checked both pull request and main branch logs."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-06-03-github-actions-runtime-warning.md
@@ -33,9 +30,9 @@ translationAnchors:
   - 다음-단계
 ---
 
-> A line summary: even if CI passed, the runtime warning remaining in the log was not just left, and after checking what action is running in which Node runtime, the official version of the action was uploaded and verified with the log search whether the warning has disappeared.
+> CI passed, but the logs still showed a runtime warning. I checked which Node.js runtime each action used, upgraded the official actions and searched the logs again to confirm that the warning was gone.
 
-## Problems
+## The problem
 
 After upgrading the blog structure refactoring to PR and mergeing to main, GitHub Actions succeeded. Vercel distribution also succeeded.
 
@@ -49,7 +46,7 @@ actions/checkout@v4, actions/setup-node@v4.
 
 The test did not fail, but I didn’t want to keep the warning remaining in the CI log. In particular this blog is a project that learns the CI/CD and leaves it as an operating record. Verification automation is “green” but it’s not seen, but it’s green that it’s better to record and remove signals that can be broken in the future.
 
-## Confirm the cause.
+## Identifying the cause
 
 First check the current workflow.
 
@@ -73,7 +70,7 @@ Check the official location. `actions/checkout` and `actions/setup-node` They al
 - `actions/checkout`: <https://github.com/actions/checkout>
 - `actions/setup-node`: <https://github.com/actions/setup-node>
 
-## The first attempt: V5
+## First attempt with v5
 
 At first, I took the warning. `@v4` The `@v5` He raised up.
 
@@ -93,7 +90,7 @@ PR `#12` In CI, it passed. Vercel preview was also successful. but the job log w
 
 The important thing at this time was not to judge that "v4 warning is gone, so it ends."The original problem was Node 20 action warning, but the goal was to make CI logs cleaner. `setup-node@v5` If you leave a new deprecation warning even if it is passing, it’s right to check one step further than just put it in the main.
 
-## Decision: Up to v6
+## Choosing to upgrade to v6
 
 Check the official documents and releases again. `actions/setup-node` is now `v6` I was up. `actions/checkout` also `v6` There was. so both actions within the same PR `v6` to be adjusted.
 
@@ -118,7 +115,7 @@ npm run build
 
 The change is the major version of GitHub official action that is responsible for repository checkout and Node installation before running these commands.
 
-## The Trade.
+## Trade-offs
 
 If you upload the official action major version, you can remove the warnings and match the future GitHub Actions runtime changes. instead, it is major update, so there is a possibility that the internal behavior will be slightly different. So just fixed the workflow file and checked PR CI, Vercel preview, main CI logs.
 
@@ -162,7 +159,7 @@ rg -n "deprecated|Deprecated|Node\\.js 20|punycode" /tmp/yonghyun-ci-run-2687601
 
 Because the search results were empty, we could not only verify that the check has passed, but also that the problem-looking warning phrase has disappeared from the real log.
 
-## What I Understood
+## What I learned
 
 What I learned from this work is that CI’s “Execute Node Version” and “Action’s Runtime Version” are different.
 
@@ -175,7 +172,7 @@ This warning was a second-part problem, so it was solved not by changing the Nod
 
 Another thing I have learned is that “the change to eliminate the warning one” must also clearly catch the objective of verification. `v5` When the warning was up, the warning disappeared. `punycode` The warning came out new. so without just checking whether it passed, the real log was downloaded and searched for the warning keywords. This way should be "real warning disappeared" can be said.
 
-## What I have done to Codex and what I have reviewed.
+## What I delegated to Codex and what I reviewed
 
 The assignment to Codex was workflow change, local verification, PR generation, CI watch, log search, merge after main re-evidence.
 
@@ -188,7 +185,7 @@ The criteria I need to review is the following.
 
 If you leave this criterion, the next GitHub Actions warning will come out again and you can first see the "not ignoring because it has succeeded" but "which warning comes from any layer."
 
-## Viewing the code again.
+## Code to revisit
 
 | Files or records. | Question again. |
 | --- | --- |
@@ -197,7 +194,7 @@ If you leave this criterion, the next GitHub Actions warning will come out again
 | CI run `26875951567` | Has the PR warning keyword disappeared? |
 | CI run `26876013991` | Did the same result remain after main merge? |
 
-## Questions to be explained in the interview.
+## Questions I should be ready to answer in an interview
 
 - `node-version: 22.x` What is the reason for Node.js 20 action warning?
 - How is the runtime of Project Run Node and Action itself in GitHub Actions different?
@@ -207,7 +204,7 @@ If you leave this criterion, the next GitHub Actions warning will come out again
 - Why did you search for logs on both sides after the PR step and main merge?
 - Why did Dependabot/Renovate be postponed from this change?
 
-## The next step.
+## Next steps
 
 This time I focused on removing the existing warnings. next two improvements can be seen.
 
