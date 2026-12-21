@@ -9,10 +9,7 @@ tags:
   - Frontend
   - Architecture
   - Testing
-summary: The experimental JSON was connected to the study screen through Spring
-  Boot DTO and Zod verification. null, some output lack, retained the limits of
-  small smoke samples so that the dashboard did not change the meaning of the
-  numbers.
+summary: "I connected experiment JSON to the research dashboard with Spring Boot DTOs and Zod. The display preserves null values, missing files and the limits of small samples."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-research-artifact-dashboard.md
@@ -33,9 +30,9 @@ translationAnchors:
 
 # 0 % and no measurements in the experimental dashboard.
 
-> The results of the experiment were read inside the product, but they were given together with the sample and the missing basis.
+> I made experiment results available inside the product and displayed the sample size and any missing evidence alongside the numbers.
 
-## Easy to lose information when moving numbers to the screen
+## What gets lost when numbers move to a dashboard
 
 After the search experiment is completed, the score and time are left in the JSON file. If you open the file one by one, you can check the basis, but it’s difficult for the first person to see the result and the scope of evaluation together. `/research` It shows the search method-specific results and assessment range from the stored experimental output.
 
@@ -43,7 +40,7 @@ The existing retrieval·graph smoke used six articles and three reviewed questio
 
 This article addresses how to keep the interpretation conditions by moving the stored base to API and UI rather than how to re-calculate the indicators. Experimental results, operating reports, quality indicators are required for similar judgment when linking to the product screen.
 
-## Created a path to read without copying the results.
+## Reading results directly from their source
 
 | Method | Benefits | What to maintain. |
 | --- | --- | --- |
@@ -66,7 +63,7 @@ This GET does not run the experiment runner or projection rebuild. the reading f
 
 The best response. `generatedAt` the API response, and each area of `generatedAt` It is read in the original JSON. You should not only see the Generated date on the top of the screen and interpret that you have run the experiment again on that day. API offers two types of view but the screen shows only the upper response view and the extended catalog view. The work to display the original generation view of Retrieval·graph on the screen is followed.
 
-## If you change null to 0%, you will answer another question.
+## How converting null to 0% changes the question
 
 In the graphic question. `postgres vector search` of `reasonCoverage` Go to `null` This is the item. `graphReasonedCoverageAtK` It is 0 and the two values must be kept together.
 
@@ -80,7 +77,7 @@ In the graphic question. `postgres vector search` of `reasonCoverage` Go to `nul
 
 Zod checks the field form and does not judge the validity of the labels or the reality of graph reason. The graph reason displayed by this dashboard is no guarantee that it is a description stored in the projection and an independently verified fact description.
 
-## I didn't hide all the bases that there was no one file.
+## Keeping the evidence visible when one file is missing
 
 `ResearchArtifactReader` If there is no file or a failure in JSON `Unavailable` Returns. service configures a retrieval·graph·extension catalog each, leaving the results of the other area without reading one area. The route guide uses the relative output path instead of the internal absolute path.
 
@@ -117,9 +114,9 @@ The command below is the path to only re-confirm that contract. In this placemen
 npm test -- research.test.ts ResearchPage.test.tsx
 ```
 
-The test code [ResearchOverviewServiceTest](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/test/kotlin/com/sigak/research/service/ResearchOverviewServiceTest.kt) The null storage and question-by-file error parts are ⁇ ined, [ResearchPage Testing](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/pages/ResearchPage.test.tsx) In the area unavailable and total request failure are divided. only the fact that I read fixture did not claim running success or search quality.
+The test code [ResearchOverviewServiceTest](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/test/kotlin/com/sigak/research/service/ResearchOverviewServiceTest.kt) The null storage and question-by-file error parts are maintained, [ResearchPage Testing](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/pages/ResearchPage.test.tsx) In the area unavailable and total request failure are divided. only the fact that I read fixture did not claim running success or search quality.
 
-## When the screen is finished, the experiment range is the same.
+## A finished dashboard leaves the experiment’s scope unchanged
 
 This structure reduces the work of finding and reading the stored basis. instead, backend must continue to adjust the file location and schema, and there is an explicit agreement with the indicators that the frontend can express. The bigger data does not automatically become a better benchmark. Label review and a broader set of questions are needed first.
 

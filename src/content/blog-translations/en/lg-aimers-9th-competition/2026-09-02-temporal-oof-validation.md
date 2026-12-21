@@ -8,9 +8,7 @@ tags:
   - Evaluation
   - Testing
   - Architecture
-summary: This random division can create optimistic verification in baseball
-  data with a time order and, three times before, arrange the judgment that this
-  OOF is defined as a common test.
+summary: "Random splits can inflate validation scores on chronological baseball data. I explain why I compared models using the same three out-of-fold tests across seasons."
 featured: true
 draft: false
 canonicalProjectPath: docs/blog/2026-09-02-temporal-oof-validation.md
@@ -32,17 +30,17 @@ translationAnchors:
   - 면접에서-설명할-수-있어야-할-질문
 ---
 
-> A line summary: First fixed a test method similar to the actual forecast situation before selecting the model.
+> Before choosing a model, I settled on a validation procedure that resembled the conditions at prediction time.
 
-## Problems
+## The problem
 
-The LG Aimers 9th challenge was the problem of predicting the chances of success by players and matches that can be known right before the match. It simply does not end in meeting success and failure. If you said the chances of success are 90%, there should be a reason to be so sure.
+The ninth LG Aimers competition asked us to predict the probability that a pitch would hit its target, using only player and game information available before the pitch. A forecast of 90% needs to justify that degree of confidence, beyond simply predicting a hit or a miss.
 
 The Brier Score, the competition indicator, is the average value that multiplies the difference between the predictive probability and the actual correct answer. The lower it is the better. The models given 90% chance of success in a failed test receive a greater score than the models given 60%.
 
 In the beginning I thought about how to randomly divide learning data, because it is easy to implement and it can be logged in the data of all seasons, but baseball data has a stream of players and seasons. If similar period records of the same players are mixed with learning and verification at the same time, the test could be easier than the real situation that first met the next season. Local score was good and there was a risk not to be connected with the submission score.
 
-## Medicines
+## Constraints
 
 In addition to the performance, I saw four conditions together when determining the verification method.
 
@@ -53,7 +51,7 @@ In addition to the performance, I saw four conditions together when determining 
 
 The second condition is directly linked to the rules of the competition. If you re-calculate the player frequency or average in the entire evaluation file, you will refer to the information of the other evaluation lines. It is possible to view the statistics pre-created with learning data as the player ID of the current line, but it was prohibited to create the statistics of the evaluation line.
 
-## Choice
+## Options
 
 | Method | Benefits | In this project. |
 | --- | --- | --- |
@@ -75,9 +73,9 @@ The next three periods are fixed in time.
 
 Each verification line is predicted by a model that has not learned the correct answer of that line. This prediction is called OOF (out-of-fold) prediction. In this project, the fold is divided on the basis of time, so OOF is close to “the possibility of submission of moulds given by the previously learned model in the next season.”
 
-The first common standard was the R9 CatBoost anchor. Anchor means the standard chance that the subsequent model must overcome. R9 made 746,504 OOF forecasts three hours ago and Brier `0.24825099524638927` After that, the candidate compared directly with R9 only when the results were made in the same verification method as the same line.
+My first common baseline was the R9 CatBoost anchor, the probability estimate later models needed to beat. R9 generated 746,504 out-of-fold predictions across three temporal splits and scored `0.24825099524638927` on the Brier metric. I compared candidates directly with R9 only on the same rows and with the same validation procedure.
 
-## The rescue.
+## Implementation structure
 
 It was not enough to collect the results of the experiment in one table. if the verification method is mixed with different numbers, it is easy to misinterpret the small Brier difference. `experiment_registry.json` in `comparison_group` The same comparison group means that the same data division and the same comparison procedure are used. if the group is different, the numbers are similar, but they do not set the same number directly.
 
@@ -89,15 +87,15 @@ The line independence was tested by changing the order of reasoning: the origina
 
 This is the rest of the experimentation.
 
-- The R9 standard line created 746,504 OOF lines three hours ago.
+- The R9 baseline produced 746,504 out-of-fold rows across three temporal splits.
 - The R9 Brier `0.24825099524638927` It was.
 - Next Tree Expert E2 is separate `e2_temporal_3fold` In the comparative group, all three folds were better than standard chances.
 - Average weight improvement of E2 `0.0008375137` The weakest fold. `0.0003439904` was .
-- E2 submission candidate's line independence audit objects were 245,789 and the maximum predictive difference was 245,789. `0` It was.
+- The row independence check for the E2 submission covered 245,789 rows. The maximum difference between predictions was `0`.
 
-R9's 746,504 lines and E2 audit's 245,789 lines are different output purposes. the electron is the OOF scale of the common standard line and the latter is the independent audit scale performed on the E2 submission candidate. the two numbers were not matched as the same verification sample.
+The two row counts serve different purposes. The 746,504 rows are out-of-fold predictions for the R9 baseline. The 245,789 rows belong to the E2 independence check. I kept the two samples separate.
 
-## The Trade.
+## Trade-offs
 
 Time ago this OOF was a big calculation cost. If you changed one fitch, you had to re-learn the models of several seasons. Instead, only in one season I was able to draw randomly improved candidates. In fact, the average Brier improved but there were a lot of experiments that were dismissed by a particular season.
 
@@ -111,19 +109,19 @@ The highest confirmation score of submissions passed through this verification s
 
 On the contrary, even if it seemed good at the local, the conditions of the distribution model and verification model were different or the candidate with one fold was not submitted. I preferred the state that could explain “why you should submit this file” rather than getting one more score.
 
-## What I Understood
+## What I learned
 
 At first I thought that the type of model and learning time depend on the score. Through the experiment, the order changed. First it was necessary to create a test similar to the operating situation and leave only the improvements repeated in that test and the choice of the model was also meaningful.
 
 OOF was not a simple cross-verification file; it became the anchor of the next model and the material to analyze the remains, and it became a common coordinate to choose anamble weight.
 
-## What I have done to Codex and what I have reviewed.
+## What I delegated to Codex and what I reviewed
 
 Codex has helped me to create experimental codes and verification tools, output hash inspections, line-independence tests and document designs. Full data learning and Kaggle·Colab run I did directly and returned logs and ZIPs.
 
 I decided whether I would actually turn the candidate, whether to stop on which criterion, whether to choose the submission file. especially after verifying the competition announcement, I put the independence conditions in the experimental contract and saw the public score and also directly reviewed the principle of not re-adjusting the post-processing. Even if AI wrote the code, I think that the meaning and submission responsibility of the results remain to the user.
 
-## Viewing the code again.
+## Code to revisit
 
 | Data | See it again. |
 | --- | --- |
@@ -134,7 +132,7 @@ I decided whether I would actually turn the candidate, whether to stop on which 
 | [Experimental Execution Agreement](https://github.com/yh4752/lg-aimers-9th-competition/blob/main/docs/EXPERIMENT_CONTRACT.md) | Conditions to pass from training to submission. |
 | [Registration Testing](https://github.com/yh4752/lg-aimers-9th-competition/blob/main/tests/test_experiment_registry.py) | Tests that prevent the status and numbers from being wrong recorded |
 
-## Questions to be explained in the interview.
+## Questions I should be ready to answer in an interview
 
 1. Why is the random division able to create optimistic scores in this baseball data?
 2. What is the difference between this OOF and the common OOF?

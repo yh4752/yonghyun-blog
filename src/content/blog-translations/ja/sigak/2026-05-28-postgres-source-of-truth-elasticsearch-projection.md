@@ -8,7 +8,7 @@ tags:
   - PostgreSQL
   - Elasticsearch
   - Architecture
-summary: 検索インデックスをオリジナルのストレージのように書かずに、PostgreSQLで再生可能なプロジェクションストアに置かれた理由と実施の限界を整理します。
+summary: "検索インデックスをPostgreSQLから再構築できる派生データとした理由と、実装上の役割分担をまとめました。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-postgres-source-of-truth-elasticsearch-projection.md
@@ -32,9 +32,9 @@ translationAnchors:
 
 # PostgreSQL はオリジナルで、 Elasticsearch は Projection に置かれている理由
 
-> 一行概要:Sigak は記事のオリジナルを Elasticsearch に残さず、PostgreSQL を source of truth として保ちました. Elasticsearch はキーワード検索のための再生可能なプロジェクションストアとしてのみ使用され、インデックスが壊れたりマッピングが変更されたりすると、オリジナルデータから再生することができました。
+> SigakではPostgreSQLに記事の正本を置く。Elasticsearchはキーワード検索用の派生データだけを保持し、索引が壊れたりマッピングが変わったりしたら原文から再構築できる。
 
-## 背景と問題
+## 背景と課題
 
 SigakはAIとソフトウェアニュースを収集し、概要、テーマ、関連記事を使用して検索/RAGストリームに拡張しようとするプロジェクトです。
 
@@ -51,7 +51,7 @@ PostgreSQL
 
 Sigakの目標は、多くの検索ストレージを貼り付けるのではなく、小さなMVPでも回復可能なデータストリームを説明するため、最初の検索インフラ作業の鍵は「Elasticsearchを貼った」ではなく、「Elasticsearchをどれだけ信頼できるか」でした。
 
-## 選択と決断
+## 選択肢と判断
 
 | 選択 | こっち | 利点 | 限界 |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ PostgreSQL API-ready articles
 
 Elasticsearch は、速いキーワード候補者を作成するためのストレージです. 記事の最終状態、API-ready かどうかにかかわらず、現在の enrichment 基準は PostgreSQL に残ります。
 
-## 実現
+## 実装
 
 主な実現 `POST /api/internal/search-projections/articles/rebuild`これです。
 
@@ -120,17 +120,17 @@ SigakはポートフォリオMVPであり、検索/RAGシステムの信頼性�
 
 初期の検証はプロジェクション再構築自体が動作しているかどうかを確認することに焦点を当て、その後のデモストリームではコレクションに増加した6つの記事が同じ原則で再色化されているかどうかを確認しました。
 
-## わたしが理解したもの
+## 学んだこと
 
 Source of truth と Projection Store の違いは、「データがどこにあるか」ではなく、「どこに基づいて回復できるか」の問題です。
 
 Elasticsearchにも記事のように見えるドキュメントがありますが、Sigakではそのドキュメントはオリジナルではありませんが、検索のために変換されたコピーです。この限界を維持すると、検索ストレージを過剰に削除して再構築し、Public APIの応答基準もPostgreSQLに固定することができます。
 
-## AIと検査の境界線
+## AIに任せる範囲と人によるレビュー
 
 この記事は `topic-queue.md`コードクスは文書の構造化と設計を担当し、検証事実は既存文書に記録されたコマンドと結果のみを使用した。この文書作成セッションでは、バックエンドテストやドッカーの煙を再実行しなかった。
 
-## コードを再度見る
+## 振り返りたいコード
 
 - `backend/src/main/kotlin/com/sigak/search/projection/ArticleSearchProjectionRebuildService.kt`
   - PostgreSQL API-ready 記事をプロジェクションドキュメントに変換する。
@@ -141,7 +141,7 @@ Elasticsearchにも記事のように見えるドキュメントがあります�
 - `infra/docker-compose.yml`
   - PostgreSQL、Elasticsearch、Qdrant、Neo4jをローカルプロジェクション実験環境として提供します。
 
-## インタビュー質問
+## 面接で想定される質問
 
 1. Elasticsearch を真実の源として使わないのはなぜですか?
 2. プロジェクションストアが壊れた場合、再構築の可能性は何を意味しますか?

@@ -8,9 +8,7 @@ tags:
   - Qdrant
   - Vector Search
   - RAG
-summary: Repeat the Qdrant article vector projection in PostgreSQL source of
-  truth, and determine why it was verified with internal API and metrics before
-  it is directly attached to public search.
+summary: "I rebuilt article vectors in Qdrant from PostgreSQL and verified them with an internal API and metrics before connecting them to public search."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-29-qdrant-vector-projection-internal-api.md
@@ -38,9 +36,9 @@ translationAnchors:
 
 # Why Qdrant Vector Search was created as an Internal API before the Public API
 
-> A line summary: Sigak did not link Qdrant vector search directly to public article search. First, it reproduced Qdrant projection in PostgreSQL and verified embedding, Qdrant search, article reload, and latency as internal vector search API.
+> Before connecting Qdrant to public search, I rebuilt its vectors from PostgreSQL. An internal API let me verify embedding generation, Qdrant retrieval, article reloading and latency separately.
 
-## background and problem.
+## Background and problem
 
 Vector search is an attractive feature in the portfolio, but the fact that Qdrant is attached does not generate semantic search quality.
 
@@ -63,7 +61,7 @@ PostgreSQL API-ready articles
 -> PostgreSQL article reload
 ```
 
-## Choice and Decision
+## Options and decision
 
 | Choice | Benefits | The limits |
 | --- | --- | --- |
@@ -73,9 +71,9 @@ PostgreSQL API-ready articles
 
 After running the vector search to the end with the Internal API, it is the way to bring the result to the public hybrid search.
 
-## and the
+## Implementation
 
-### Convert the article into embedding input
+### 1. Turning articles into embedding inputs
 
 `ArticleVectorTextBuilder` Select the field that is required to search for meaning in article response and create text.
 
@@ -90,7 +88,7 @@ Event type: ...
 
 `url`, `publishedAt`, `importanceScore`, `relatedArticleIds` URLs can be semantic noise, and time/importance/relation information is better dealt with in filtering, ranking adjustment, and graph projection than vector itself.
 
-### 2. Projection rebuild
+### 2. Rebuilding the projection
 
 `ArticleVectorProjectionRebuildService` Read the API-ready article, call FastAPI embedding endpoint and then play the Qdrant collection.
 
@@ -105,7 +103,7 @@ vector size
 
 Vector DB collection is sensitive to dimension and distance metric, so model change is not a simple payload change but a recolored basis.
 
-### Qdrant collection and payload
+### 3. Qdrant collections and payloads
 
 `QdrantArticleVectorProjectionIndexer` Remove the collection and upsert the article vector point.
 
@@ -123,7 +121,7 @@ embeddingDimension
 
 Qdrant results are only written as article ID and score candidates, and the final article is read again in PostgreSQL.
 
-### Internal vector search and metrics
+### 4. Internal vector search and metrics
 
 `POST /api/internal/vector-search/articles` Embedding the query, search Qdrant and then reassemble PostgreSQL article response.
 
@@ -136,7 +134,7 @@ The response and metrics separate the next time.
 
 This separation is a device for verifying the pre-API connectivity. In Local MVP, it is more important to see which boundaries are slower than the absolute latency numbers.
 
-## The Trade.
+## Trade-offs
 
 When created first with the Internal API, it will not be visible directly on the user screen. The demo effect is weaker than the public API connection.
 
@@ -159,17 +157,17 @@ In this article writing session, the test and smoke check were not performed aga
 
 This number is not a search quality claim but wiring and observability verification. meaningful quality assessment requires more query and relevance labels.
 
-## What I Understood
+## What I learned
 
 The important thing in Vector search is not that you’ve created the embedding. it’s important to know which text you’ve embedding, what model and dimension you’ve created the collection, and to re-verify the search results with what original data.
 
 Qdrant is a projection store that quickly finds semantic candidate.Through the structure of re-reading the final response in PostgreSQL, the vector projection is stale and the public article contract can be preserved.
 
-## AI and review boundaries
+## AI assistance and human review
 
 This article was written on the basis of the verification results acquired in design documents, implementation files, dev-log and topic queue. At the current writing session there was no new Qdrant rebuild or vector search smoke running.
 
-## See the code again.
+## Code worth revisiting
 
 - `backend/src/main/kotlin/com/sigak/search/vector/ArticleVectorTextBuilder.kt`
   - Decide which information in the article field is used as embedding input.
@@ -182,7 +180,7 @@ This article was written on the basis of the verification results acquired in de
 - `docs/superpowers/specs/2026-05-29-qdrant-vector-search-design.md`
   - The public API connection is closed and non-goals are fixed.
 
-## Interview Questions
+## Interview questions
 
 1. Why is Qdrant not a source of truth, but a projection store?
 2. Why is Vector Search not linked directly to the public API?

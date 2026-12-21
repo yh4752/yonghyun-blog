@@ -1,8 +1,8 @@
 ---
+import LanguageSwitcher from "./LanguageSwitcher.astro";
 import SearchPalette from "./SearchPalette.astro";
 import ThemeToggle from "./ThemeToggle.astro";
-import { getLocale, locales, localPath, messages } from "../../data/i18n";
-import { languageNames } from "../../data/locales.mjs";
+import { getLocale, localPath, messages } from "../../data/i18n";
 
 const pathname = Astro.url.pathname;
 const locale = getLocale(pathname);
@@ -42,38 +42,9 @@ function isActive(href: string) {
     )}
   </nav>
   <SearchPalette />
-  {!isAdmin && (
-    <details class="language" data-language-menu>
-      <summary aria-label={`${copy.language} · ${languageNames[locale]}`}>{languageNames[locale]}</summary>
-      <ul aria-label={copy.language}>
-        {locales.map((lang) => (
-          <li><a href={localPath(pathname, lang)} lang={lang} hreflang={lang}
-                 aria-current={lang === locale ? "page" : undefined}>{languageNames[lang]}</a></li>
-        ))}
-      </ul>
-    </details>
-  )}
+  {!isAdmin && <LanguageSwitcher />}
   <ThemeToggle />
 </header>
-
-<script>
-  import { locales, localPath } from "../../data/locales.mjs";
-
-  const menu = document.querySelector<HTMLDetailsElement>("[data-language-menu]");
-  function refreshLanguageLinks() {
-    for (const link of menu?.querySelectorAll<HTMLAnchorElement>("a[hreflang]") ?? []) {
-      const locale = locales.find((language) => language === link.hreflang);
-      if (locale) link.href = localPath(location.pathname, locale) + location.hash;
-    }
-  }
-  menu?.addEventListener("toggle", refreshLanguageLinks);
-  menu?.addEventListener("click", refreshLanguageLinks);
-  menu?.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !menu.open) return;
-    menu.open = false;
-    menu.querySelector("summary")?.focus();
-  });
-</script>
 
 <style>
   .site-header {
@@ -125,23 +96,6 @@ function isActive(href: string) {
   }
 
   .nav a[hidden] { display: none; }
-
-  .language { position: relative; color: var(--color-text); font-size: 12px; z-index: 10; }
-  .language summary { cursor: pointer; white-space: nowrap; padding: 6px 0; }
-  .language ul {
-    position: absolute;
-    right: 0;
-    min-width: 110px;
-    margin: 4px 0 0;
-    padding: 4px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: 6px;
-    background: var(--color-surface);
-    box-shadow: var(--shadow-raised);
-    list-style: none;
-  }
-  .language a { display: block; min-height: 40px; padding: 10px; color: inherit; text-decoration: none; }
-  .language a:hover, .language a:focus-visible, .language [aria-current="page"] { background: var(--color-hover); }
 
   .nav a::after {
     content: "";
@@ -202,10 +156,6 @@ function isActive(href: string) {
       white-space: nowrap;
     }
 
-    .brand small {
-      display: none;
-    }
-
     .nav {
       gap: 14px;
       margin: 0 0 0 auto;
@@ -216,16 +166,25 @@ function isActive(href: string) {
     }
   }
 
-  @media (max-width: 560px) {
-    .site-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; }
+  @media (max-width: 920px) {
+    .brand small { display: none; }
+  }
+
+  @media (max-width: 700px) {
+    .site-header { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; }
     .nav { grid-area: 2 / 1 / 3 / -1; margin-left: 0; }
+  }
+
+  @media (max-width: 375px) {
+    .site-header { padding-inline: 12px; }
+    .brand { font-size: 17px; }
   }
 
   @media (max-width: 500px) {
     .site-header {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto auto auto;
-      gap: 4px 10px;
+      gap: 4px clamp(6px, 2.5vw, 10px);
     }
 
     .nav {

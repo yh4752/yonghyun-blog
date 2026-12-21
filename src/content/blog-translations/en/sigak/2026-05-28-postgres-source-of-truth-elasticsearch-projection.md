@@ -8,9 +8,7 @@ tags:
   - PostgreSQL
   - Elasticsearch
   - Architecture
-summary: Fix the reasons and implementation boundaries that are placed in a
-  projection store that can be re-created in PostgreSQL without writing the
-  search index as the original storage.
+summary: "Why the search index is a derived view of PostgreSQL records, how it can be rebuilt and which component owns each step."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-postgres-source-of-truth-elasticsearch-projection.md
@@ -34,9 +32,9 @@ translationAnchors:
 
 # PostgreSQL is original, Elasticsearch is Projection.
 
-> A line summary: Sigak kept PostgreSQL as a source of truth without leaving the article original to Elasticsearch. Elasticsearch used only as a playable projection store for keyword search, making it possible to re-create from the original data even if the index is broken or mapping changes.
+> PostgreSQL remains the source of truth for Sigak articles. Elasticsearch holds a derived keyword index that I can rebuild from the originals if the index breaks or its mapping changes.
 
-## background and problem.
+## Background and problem
 
 Sigak is a project that collects AI and software news, uses summaries and topics and related articles to expand to search/RAG flow.
 
@@ -53,7 +51,7 @@ For example, change the search index mapping or adjust the analyzer to delete th
 
 Sigak's goal is not to attach a lot of search storage, but to describe the recoverable data flow even in small MVPs. So the core of the first search infrastructure task was not "I attached the Elasticsearch" but "How far I would trust the Elasticsearch."
 
-## Choice and Decision
+## Options and decision
 
 | Choice | to be | Benefits | The limits |
 | --- | --- | --- | --- |
@@ -72,7 +70,7 @@ PostgreSQL API-ready articles
 
 Elasticsearch is a storage for creating a quick keyword candidate. article's final status, whether API-ready, current enrichment standards are left in PostgreSQL.
 
-## and the
+## Implementation
 
 The core `POST /api/internal/search-projections/articles/rebuild` is .
 
@@ -102,7 +100,7 @@ The initial mapping indicated only the required field.
 
 MVP initially started with bulk API instead of article-specific PUT. the number of seed articles was small, and the first thing to verify was because it was the flow "read in PostgreSQL and play as Elasticsearch" rather than performance.
 
-## The Trade.
+## Trade-offs
 
 The advantage of this method is the possibility of recovery.The Elasticsearch index is broken or mapping changes can be re-created on the basis of PostgreSQL article.Therefore, as search storage is not treated as source of truth, Qdrant and Neo4j can be extended to the same principle.
 
@@ -122,17 +120,17 @@ In this article writing session, the test and smoke check were not performed aga
 
 The initial verification focused on verifying whether the projection rebuild itself works, and later demonstrated that up to six articles added to the collection were colored by the same principle.
 
-## What I Understood
+## What I learned
 
 The difference between Source of Truth and Projection Store is not the question of "where the data is" but the question of "where it can be recovered based on".
 
 Elasticsearch also has a document that looks like article, but in Sigak the document is not an original. it is a copy converted for search. Keeping this limit can delete and re-create search storage, and the public API response criteria can also be fixed to PostgreSQL.
 
-## AI and review boundaries
+## AI assistance and human review
 
 This article `topic-queue.md` Codex was responsible for the structuring and drawing of the text, and verification facts used only the commands and results recorded in the existing document. In this writing session no new backend test or Docker smoke was run.
 
-## See the code again.
+## Code worth revisiting
 
 - `backend/src/main/kotlin/com/sigak/search/projection/ArticleSearchProjectionRebuildService.kt`
   - PostgreSQL API-ready article to a projection document.
@@ -143,7 +141,7 @@ This article `topic-queue.md` Codex was responsible for the structuring and draw
 - `infra/docker-compose.yml`
   - PostgreSQL, Elasticsearch, Qdrant, and Neo4j are provided as local projection experimental environments.
 
-## Interview Questions
+## Interview questions
 
 1. Why did you not use Elasticsearch as a source of truth?
 2. What is the possibility of rebuild when a Projection store is broken?

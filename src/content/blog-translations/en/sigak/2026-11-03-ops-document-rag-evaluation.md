@@ -9,10 +9,7 @@ tags:
   - Search
   - Testing
   - Architecture
-summary: Instead of short news, select the public operating document as a
-  evaluation corpus, and determine why you created a chunk and independent base,
-  question pair, person review gate. It also distinguishes the range that is
-  guaranteed by 70 fixture and 3-query smoke.
+summary: "I paired questions with evidence in public operations documents independently of chunk boundaries. I explain the human review step and what the 70 fixtures and three-query smoke test can establish."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-ops-document-rag-evaluation.md
@@ -35,9 +32,9 @@ translationAnchors:
 
 # Fixed basis before chunk in RAG assessment
 
-> First fixed which part of the operating document supports the correct answer, and prepared to compare chunking and search methods on that basis.
+> I first identified the exact passages in the operations documents that support each answer. Those passages became the reference for comparing chunking and retrieval methods.
 
-## What to compare with short news?
+## What can we compare by splitting short news articles?
 
 Sigak is a service that collects technical texts and provides search and summary. There were already catalogues and evaluation tools for article search, but the RAG experiment that shared long documents search and answered needed different input.
 
@@ -45,7 +42,7 @@ The existing 41 article catalogs recorded in the June 2026 design were about 377
 
 I had a question to solve before comparing the search engine. **What is the difference between each other and what is the difference between each other?** When starting a small RAG assessment, it is an example of reviewing corpus, gold evidence, question design together.
 
-## Corpus has chosen the difference to compare.
+## Choosing a corpus that exposes the differences of interest
 
 | Choice | Benefits | The problem with this experiment. |
 | --- | --- | --- |
@@ -57,7 +54,7 @@ The third was chosen. how to run, API contracts, projection rebuild and fallback
 
 and the `experiments/rag-evaluation/` It is placed in the independent Python package. Read only seven public documents including README, demo flow, API specifications, etc., and reuse the existing FastAPI embedding boundaries. The product's article search API or Elasticsearch·Qdrant index does not change to chunk units. [Prepared code.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/runner.py)
 
-## The correct answer is not chunk ID, but the original location.
+## Defining ground truth by source location instead of chunk ID
 
 Fixed-size cuts on the basis of the token number, heading-aware takes into account the scripts and text-code blocks. The two methods are different from the number and boundaries of the chunk. If the correct answer is direct to a specific chunk ID, the correct answer should be re-created when changing the chunking.
 
@@ -75,7 +72,7 @@ Suppose that the same command is repeated in the “Normal Run” section and th
 
 Chunk now heading-only real text piece `sourceSections` to keep the same document. **There is an accurate quote within the same heading piece.** The heading list and the whole text are not examined separately. This case was the implementation needed to match the points of different dividing methods. [Chunk creation and maping](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/chunking.py)
 
-## 60 questions are not assigned to 60 independent information requests
+## Why 60 questions can represent fewer than 60 information needs
 
 The operating document contains many API names and settings. Question can also be a favourable configuration for BM25 if you write the word as well. The prepared dataset puts a lexical question and a semantic paraphrase each of 24 answerable intents. The two questions share the correct answer and the basis. Here we have a total of 60 unanswerable plus 12 and 16 cross-lingual items among the semantic questions. [Dataset and Writing](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/README.md)
 
@@ -83,7 +80,7 @@ The expression two other questions also share the same information requirement. 
 
 The name of the indicator must also be read with justice. this experiment `Recall@5` This is the any-hit ratio of any-chunk that has been searched for. how many of all gold evidence have been found `evidenceCoverageAt5` If only one is searched when the necessary basis is two, the electron can be 1, and the latter can be 0.5 Chunk is a contract that distinguishes the fragmentation of the original basis from the fragmentation variing depending on the number of repeats. [Recall·evidence coverage](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/metrics.py)
 
-## Failure and people review not hide out of points.
+## Reporting failures and human review alongside scores
 
 Currently implemented combinations are six of fixed/heading × BM25/dense/hybrid. If the Embedding call fails and dense and hybrid do not run, it will run `FAILED` The score of the Answerable Question is included in the average as 0. Except the failure line, it only calculates the successful questions and prevents the result from looking good. Unanswerable is left in the performance results but is excluded in the ranking average. The generating ratio that reverses the accuracy of refusal is still a separate follow-up. [Execution code.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/runner.py)
 
@@ -109,7 +106,7 @@ At the time, smoke used dirty snapshot and hash-based deterministic embedding. m
 
 Non-verification is a total 60-query multilingual retrieval, eight combinations including reranking, the accuracy of generating answers, faithfulness, rejection accuracy, judge and person judgment consistency.
 
-## Viewing the code again.
+## Code to revisit
 
 | file | to check again. |
 | --- | --- |
@@ -118,7 +115,7 @@ Non-verification is a total 60-query multilingual retrieval, eight combinations 
 | [metrics.py](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/metrics.py) | Any-hit Recall and evidence coverage, intent bootstrap |
 | [runner.py](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/runner.py) | 0 points of failure question processing and corpus·dataset·settings snapshot |
 
-## Question to explain again.
+## Questions to revisit
 
 1. What is the difference in chunking comparison when using the news catalog?
 2. How do you save the Chunk ID as a correct answer and how do you save the evidence span differ from maintenance costs?

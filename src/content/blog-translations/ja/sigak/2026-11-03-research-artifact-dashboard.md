@@ -9,8 +9,7 @@ tags:
   - Frontend
   - Architecture
   - Testing
-summary: 実験JSONはSpring Boot
-  DTOとZod認証を通じて研究画面に接続され、null、いくつかの出力の欠如、小さな煙のサンプルの制限を保存し、ダッシュボードが数字の意味を変えないようにしました。
+summary: "Spring BootのDTOとZodによる検証を通じて実験のJSONを研究画面に表示しました。未測定値やファイルの欠落、小さなサンプルの限界が伝わるようにしました。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-research-artifact-dashboard.md
@@ -31,9 +30,9 @@ translationAnchors:
 
 # 実験ダッシュボードで0%と測定が異なります
 
-> 実験結果を製品内で読み、サンプルと欠けている根拠まで伝達させた。
+> プロダクトの中で実験結果を読めるようにし、数値とともにサンプル数や欠けている根拠も表示した。
 
-## 数字をスクリーンに移動するときに簡単に失う情報
+## 数値を画面に移すときに失われやすい情報
 
 検索実験が完了すると、スコアと時間はJSONファイルに残ります. ファイルを1つずつ開くと基礎を確認できますが、最初に見る人は検索方法による結果と評価範囲を共に理解することは困難です。 `/research` 保存された実験結果から検索方法による結果と評価範囲を収集する。
 
@@ -41,7 +40,7 @@ translationAnchors:
 
 この記事では、指標を新しく計算するよりも、保存された基礎をAPIとUIに移すことによって解釈条件を維持する方法について説明します 実験結果・運用レポート・品質指標を製品画面に接続する際にも同様の判断が必要です。
 
-## 結果をコピーせずに読む道を作りました。
+## 結果をコピーせずに読み取る仕組みを作った
 
 | 方法 | ポイント | 維持しなければならないこと |
 | --- | --- | --- |
@@ -64,7 +63,7 @@ translationAnchors:
 
 最高の回答 `generatedAt` APIの反応を構成し、それぞれの領域に `generatedAt` オリジナルのJSONで読む. 画面上部のGeneratedの日付だけを見て、その日の実験を再実行したと解釈する必要はありません. APIは2種類のビジョンを提供しますが、画面は上の応答ビューと拡張カタログビューのみを表示します. Retrieval·graphのオリジナルの生成ビューをスクリーンに表示することは次のことです。
 
-## null を 0% に変更すると、別の質問に答えます。
+## nullを0%に変えると別の問いに答えてしまう
 
 グラフの質問に基づいて、 `postgres vector search` の `reasonCoverage` 行って `null` あれ?その項目。 `graphReasonedCoverageAtK` 値は0で、二つの価値が共通している理由から保存する必要があります。
 
@@ -78,7 +77,7 @@ translationAnchors:
 
 Zod はフィールド形式を検証し、ラベルの有効性や graph reason の事実性を判断しません. この dashboard が表示する graph reason は、プロジェクションに保存された説明であり、独立して確認された事実の説明であることを保証しません。
 
-## 全てのファイルが隠されていないという。
+## ファイルが1つ欠けても他の根拠は表示する
 
 `ResearchArtifactReader` ファイルがない場合、または JSON パッシングが失敗した場合 `Unavailable` サービスは retrieval·graph·拡張カタログをそれぞれ構成し、一つの領域を読まないにもかかわらず別の領域の結果を残します。
 
@@ -117,7 +116,7 @@ npm test -- research.test.ts ResearchPage.test.tsx
 
 検査コード [研究サービステスト](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/test/kotlin/com/sigak/research/service/ResearchOverviewServiceTest.kt) null に保存され、質問によるファイルエラーの一部が保存され、 [ResearchPage テスト](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/frontend/src/pages/ResearchPage.test.tsx) 各領域の unavailable と全体のリクエストの失敗が分けられています. fixture を読んだ事実だけで実行成功や検索品質を主張していません。
 
-## 画面が完成したら実験範囲は同じです。
+## 画面が完成しても実験の範囲は変わらない
 
 この構造は、保存された基礎を検索して読む時間を減らす。代わりに、バックエンドはファイルの位置とスケジュールを調整し続ける必要があり、フロントエンドが表現できる指標にも明確な契約があります。データが大きくなることは自動的により良いベンチマークになるものではありません。
 

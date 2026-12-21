@@ -9,10 +9,7 @@ tags:
   - Architecture
   - Backend
   - Search
-summary: Articles relationships are projected in Neo4j but kept PostgreSQL as an
-  original. The limit of reading the relationship document, the cost of complete
-  reconstruction, the graphic disorder does not prevent the detailed text from
-  fixing the API design and verification limits.
+summary: "PostgreSQL holds the original article relationships. I explain the cost of rebuilding Neo4j, how the API keeps article text available during graph failures and what the tests covered."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-postgres-neo4j-projection.md
@@ -35,9 +32,9 @@ translationAnchors:
 
 # Re-create Neo4j and why the original article is left in PostgreSQL
 
-> The source of the article and the relationship is in charge of PostgreSQL. Neo4j makes a copy for the relationship to be viewed, and the failure of the search is processed in the additional information on the detailed screen.
+> PostgreSQL holds the authoritative articles and relationships. Neo4j provides a queryable copy of the relationships. A failed graph lookup affects only the supporting information on the detail page.
 
-## It is hard to explain the relationship.
+## Why related article IDs alone cannot explain a connection
 
 Sigak is a service that collects technical texts and provides search and summary. article details also contain a list of related texts. If you show the ID and title of the relevant texts, it is possible to move, but it is difficult to know which two texts share the topic and why they are connected.
 
@@ -45,7 +42,7 @@ PostgreSQL already had a structure that saved the relationships between articles
 
 The first thing to define here was the responsibility of the storage. If the title of the article changes or the reason for the relationship is changed, if it becomes unclean which side is original, the synchronization problem is greater than graph searches. Sigak also retained the principles applied to Elasticsearch and Qdrant in Neo4j. The original is one PostgreSQL, and the rest of the storage is a projection re-creating from the original.
 
-## Not expanded the graph function at a time.
+## Expanding graph features gradually
 
 In the design compared the next approach.
 
@@ -57,7 +54,7 @@ In the design compared the next approach.
 
 The first implementation chose the first approach. In the internal API, we checked the number of nodes and contextual searches and then connected to the public detail screen. Thus, the stored relationship is not viewed and the relationship itself can share the inaccurate problem. But Neo4j did not perform a comparative experiment that it was faster or more useful than PostgreSQL's relationship searches. First, it was the choice to check the storage and search flow and put the responsibility of the original in one place.
 
-## We have created a boundary that changes from the original to graphic documents.
+## Defining where source records become graph documents
 
 The flow is the following.
 
@@ -90,7 +87,7 @@ It is a condition that the relationship exists in the original only because it d
 
 Neo4j saves article metadata like title·source and topic·relation reasons. original text, summary specialization, embedding vectors are not placed in the graph document. the data showing the article itself is read from PostgreSQL boundaries, and the graph improves the connection context.
 
-## The entire reconstruction simplifies the recovery and leaves costs.
+## Full rebuilds simplify recovery at a cost
 
 [The Neo4j Index.](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/search/graph/Neo4jArticleGraphProjectionIndexer.kt) It creates a unique limit on the article ID and regulated subject name. after one Neo4j writing transaction exists `Article`·`Topic` Delete the nodes and re-writ article, topic, relationship.
 
@@ -100,7 +97,7 @@ There is also a prediction for the extinction range.Cypher `Article` or `Topic` 
 
 Moreover, this transaction corresponds to the rebuilding range within Neo4j. PostgreSQL writing and Neo4j update do not link into one distributed transaction. While storing the original and then renewing the copy, it remains possible to see data from different times. `rebuiltAt` Status, numbers are information that verifies the process, not a device that guarantees real-time matching. [Restoration Service](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/search/graph/ArticleGraphProjectionRebuildService.kt) It records failure in the response and does not modify PostgreSQL original.
 
-## The scope of failure and graphic scope.
+## Isolating failures in article text and graph context
 
 When attached to the public screen, there was also a way to add graph fields to the existing article response. `ArticleResponse` The list, search, details and related articles are shared by a series of reviews. Due to the detailed screen’s additional information, instead of increasing the contracts and search costs of all uses, we created a separate API.
 
@@ -147,7 +144,7 @@ The renewal. **2026-06-03 First implementation policy** After that, the collecti
 
 In the creation process, the document designed with Codex, countered the current code and past verification records and reviewed the designs and phrases. In this creation, the actual Neo4j disorder, recovery, simultaneous renewal, large-scale reconstruction is non-verified. The person review of the reason of the relationship or the effect given to the user was also not proven as the above smoke.
 
-## Question to explain again.
+## Questions to explain again
 
 The word that the original and copies are shared is clear to describe as a recovery path rather than the storage name. even leaving Neo4j should be able to reconstruct it in relation to PostgreSQL's articles, and the copy errors should not be broken into the loss of the original.
 

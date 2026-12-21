@@ -1,5 +1,6 @@
 ---
-import { messages } from "../../data/i18n";
+import { getLocale, messages, translateLabel } from "../../data/i18n";
+import { projects } from "../../data/projects";
 import type { BlogPost } from "../../utils/posts";
 import { formatDate } from "../../utils/dates";
 
@@ -8,6 +9,8 @@ type Props = {
 };
 
 const copy = messages(Astro.url.pathname);
+const locale = getLocale(Astro.url.pathname);
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
 const { posts } = Astro.props;
 ---
 
@@ -15,14 +18,14 @@ const { posts } = Astro.props;
   posts.length > 0 && (
     <section class="related-posts" aria-labelledby="related-posts-title">
       <div class="section-heading">
-        <p>Continue reading</p>
+        <p>{t("Continue reading")}</p>
         <h2 id="related-posts-title">{copy.related}</h2>
       </div>
       <ul>
         {posts.map((post) => (
           <li>
             <a href={post.href}>
-              <span>{formatDate(post.data.date)} · {post.project}</span>
+              <span>{formatDate(post.data.date, locale)} · {t(projects.find(item => item.slug === post.project)?.name ?? post.project)}</span>
               <strong>{post.data.title}</strong>
               <p>{post.data.summary}</p>
             </a>

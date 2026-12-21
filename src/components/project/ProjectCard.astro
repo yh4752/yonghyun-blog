@@ -65,13 +65,10 @@ const locale = getLocale(Astro.url.pathname);
     margin: 0;
     color: var(--color-text);
     font-size: 15px;
-    word-break: keep-all;
+    word-break: var(--word-break);
     line-height: 1.7;
   }
 
-  .project-card p:lang(ja) {
-    word-break: normal;
-  }
 
   .project-card h2 {
     margin: 0;

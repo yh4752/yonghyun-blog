@@ -1,5 +1,5 @@
 ---
-import { messages } from "../../data/i18n";
+import { getLocale, messages, translateLabel } from "../../data/i18n";
 import { projects } from "../../data/projects";
 import { postTypePages } from "../../data/postTypes";
 import type { BlogPost } from "../../utils/posts";
@@ -10,6 +10,8 @@ type Props = {
 };
 
 const copy = messages(Astro.url.pathname);
+const locale = getLocale(Astro.url.pathname);
+const t = (source: string) => translateLabel(Astro.url.pathname, source);
 const { post } = Astro.props;
 const projectName = projects.find(project => project.slug === post.project)?.name ?? post.project;
 const typeName = postTypePages.find(page => page.type === post.data.type)?.heading ?? post.data.type;
@@ -18,14 +20,14 @@ const typeName = postTypePages.find(page => page.type === post.data.type)?.headi
 <article class="post-card">
   <a class="post-link" href={post.href} aria-label={post.data.title}>
     <div class="date-column">
-      <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-      <span>{typeName}</span>
+      <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, locale)}</time>
+      <span>{t(typeName)}</span>
     </div>
     <div class="post-body">
       <h2>{post.data.title}</h2>
       <p>{post.data.summary}</p>
       <div class="meta-row">
-        <span class="project">{projectName}</span>
+        <span class="project">{t(projectName)}</span>
         <ul class="tags" aria-label={copy.tags}>
           {post.data.tags.map((tag) => <li>{tag}</li>)}
         </ul>
@@ -40,7 +42,7 @@ const typeName = postTypePages.find(page => page.type === post.data.type)?.headi
     text-decoration: none;
     outline-offset: -2px;
     display: grid;
-    grid-template-columns: 128px minmax(0, 1fr);
+    grid-template-columns: 148px minmax(0, 1fr);
     gap: 28px;
     padding: 24px 50px 24px 14px;
     border-bottom: 1px solid var(--color-border);
@@ -95,7 +97,7 @@ const typeName = postTypePages.find(page => page.type === post.data.type)?.headi
 
   .post-card p {
     max-width: 760px;
-    word-break: keep-all;
+    word-break: var(--word-break);
     overflow-wrap: anywhere;
     margin: 7px 0 0;
     color: var(--color-muted);

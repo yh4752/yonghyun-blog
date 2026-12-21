@@ -8,9 +8,7 @@ tags:
   - PostgreSQL
   - Flyway
   - Testing
-summary: Instead of Hibernate automatic DDL, select Flyway migration and JPA
-  validate to determine why the scheme changes made it reviewable and
-  reproductible.
+summary: "I chose Flyway migrations and JPA validation over Hibernate’s automatic DDL so reviewers could inspect and reproduce schema changes."
 featured: true
 draft: false
 canonicalProjectPath: docs/blog/2026-05-28-flyway-adoption.md
@@ -40,7 +38,7 @@ translationAnchors:
 
 ## Summary
 
-Sigak is a news insight platform that must include both article collection, AI enrichment, search projection, and Graph RAG experiments. In this structure, the database is not a simple storage but the boundary of the core design of the product.
+Sigak is a news platform that combines article collection, AI enrichment, search indexes and Graph RAG experiments. The database schema reveals how these parts of the product fit together.
 
 Initially, only in-memory mock data could quickly create the article API. But from the moment of passing to PostgreSQL persistence it became important how schema changes will be recorded, reviewed, and tested. So Sigak introduced Flyway without relying on Hibernate automatic DDL.
 
@@ -54,7 +52,7 @@ SQL migration
 
 The main objective is more comfortably than reproductivity. in local development, testing, and sub-distribution environments, you should be able to create DB based on the same migration history.
 
-## The problem.
+## Defining the problem
 
 Sigak's persistence MVP deals with the following data.
 
@@ -115,7 +113,7 @@ V3__add_article_embedding_status.sql
 
 That is, not only "how the current DB appeared" but "which order has come to here" remains in the code.
 
-## The chosen way.
+## The approach I chose
 
 Sigak took Flyway SQL migration as the standard of scheme, and Hibernate set it to only verify without creating schemes.
 
@@ -141,7 +139,7 @@ The first migration scheme. `V1__create_persistence_schema.sql` This migration i
 
 The Seed Data `V2__seed_article_data.sql` Structural generations and initial data inserts are not mixed in the same migration.
 
-## Why not use Hibernate Automatic DDL?
+## Why I skipped Hibernate automatic DDL
 
 by Hibernate `ddl-auto=create` I am `update` It is convenient for fast prototypes.When you fix entity, the DB follows, so the initial speed is fast.
 
@@ -155,9 +153,9 @@ Third, the data modeling intention is misleading. for example `article_raw_conte
 
 So in Sigak, Hibernate is used not as a schema generator, but as a verifier.
 
-## The point.
+## Implementation details
 
-### Schema and Seed Migration
+### 1. Separate schema and seed migrations
 
 `V1__create_persistence_schema.sql` It creates a table, foreign key, check constraint, unique constraint, index.
 
@@ -165,7 +163,7 @@ So in Sigak, Hibernate is used not as a schema generator, but as a verifier.
 
 This separation makes it clear that the responsibility for schema changes and data changes. Even if you later change seed data, the meaning of the first schema migration does not shrink.
 
-### PostgreSQL standard integration test
+### 2. Integration testing against PostgreSQL
 
 Sigak uses PostgreSQL based on Testcontainers in the persistence smoke test.
 
@@ -188,7 +186,7 @@ assertEquals(5, currentEnrichmentCount)
 
 The purpose of this test is not to verify the business logic in detail. it is a smoke test to verify whether an application can apply migration over the real PostgreSQL, and if at least seed data comes into the state necessary for the development of API.
 
-### JPA validation entity drift detection
+### 3. Detecting entity drift with JPA validation
 
 When Flyway migration becomes the standard of the scheme, JPA entity and DB scheme may be contrary. `ddl-auto` and `validate` to leave.
 
@@ -202,7 +200,7 @@ First, Testcontainers-based PostgreSQL confirmed that Flyway migration was appli
 
 Second, when the application begins Hibernate `ddl-auto=validate` This combination confirms that it detects the drift of the schema created by migration and JPA entity mapping. thanks to this combination, schema changes are reviewed as SQL migration, and problems that conflict between entity and schema can be found at the beginning of running.
 
-## The Trade.
+## Trade-offs
 
 If you use Flyway, the initial development rate is slightly slow. When you add one field to Entity, you need to write the migration together.
 
@@ -213,7 +211,7 @@ If you use Flyway, the initial development rate is slightly slow. When you add o
 
 In Sigak’s current phase, this cost can be charged because the project’s goal is not to simply implement a screen, but to show a database that can be expanded through search/RAG.
 
-## Comparison after use.
+## Before and after
 
 The way not to use Flyway can start quickly, but with time the DB state becomes dependent on the memory of a person.
 
@@ -238,7 +236,7 @@ Flyway 사용
 
 The difference between the two methods is not that there are many codes, it’s different if you can track the cause when fail. With Flyway, you can resolve a problem like “I have a DB and no column in four DB” based on migration history.
 
-## Obtained from the operating point of view.
+## Operational benefits
 
 With Flyway introduction, we can explain how the DB was created.
 
@@ -246,7 +244,7 @@ Elasticsearch index rebuild, Qdrant vector projection, Neo4j graph projection ar
 
 That is, Flyway is not a simple migration tool but a device that reliably manages the base data of the search/RAG system.
 
-## The future improvement.
+## Future improvements
 
 Current migration provides the initial structure and seed data needed for MVP. In the next step, you can consider the following improvements.
 

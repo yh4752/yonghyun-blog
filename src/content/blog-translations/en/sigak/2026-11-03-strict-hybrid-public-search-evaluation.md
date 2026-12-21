@@ -9,10 +9,7 @@ tags:
   - Backend
   - Architecture
   - Testing
-summary: If one search fails, it separates the public API that returns the
-  results, and the HYBRID experiment that requires success in both routes. The
-  scatter of indicators including failure, test embeddings and candidate reuse
-  to the limits of interpretation.
+summary: "The public API can return results when one search fails. The HYBRID benchmark requires both searches to succeed. I examine how failures, test embeddings and candidate reuse affect interpretation."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-strict-hybrid-public-search-evaluation.md
@@ -39,9 +36,9 @@ translationAnchors:
 
 # Why HYBRID search quality and disability response were evaluated separately
 
-> Comparing the search method with the same question, the public API that returns the results with disabilities has been recorded separately and has also divided the score including the score of the completed search and failure.
+> I compared retrieval methods on identical questions and logged the fault-tolerant public API separately. I reported scores for completed searches and scores that included failures.
 
-## The result is out, and the hybrid may fail.
+## How HYBRID can fail even when results appear
 
 Sigak is a service that collects technical texts and provides search and summary. In Elasticsearch, the keyword candidates, the vector candidates from Qdrant are imported and ranked together. The two lists are combined with RRF (Reciprocal Rank Fusion).
 
@@ -54,7 +51,7 @@ There were two things to check in the assessment.
 
 This article explains how you split the two questions and how much you can trust the evaluation results. This is an example of reference when evaluating functions that have multiple search engines or externally dependent.
 
-## We created a comparative path without changing the public API.
+## Adding a comparison path while preserving the public API
 
 The choice was three.
 
@@ -79,7 +76,7 @@ I chose the third. normal screen exists `GET /api/articles?query=...` The tool i
 
 `PUBLIC` It is not a search method permitted by the internal API. Node assessment tool is a comparative item created by calling the public API separately. `PUBLIC` We refuse to put it.
 
-## Write the same disorders differently.
+## Recording the same failure in different ways
 
 In the default HYBRID settings, according to the running state of the two routes record as follows:
 
@@ -106,7 +103,7 @@ if (keyword.failed || vector.failed) {
 
 Public searches use the same candidate collection boundaries and choose the successful side.The responsibility to bring the candidate and the responsibility to decide what to return after failure.The choice was to reduce the scope in which experiments and products divide into different search implementations.
 
-## If the failure is out of the average, it is necessary to inform you.
+## Report the denominator when excluding failures from an average
 
 To score the search results, you must first determine which text is related to each question.This tool provides a strongly related text. `strong` Related articles to read. `acceptable` Sign and calculate the score.
 
@@ -141,7 +138,7 @@ If you only see the macro values, there is a mistake that we have found it well 
 
 Public search. `COMPLETED` and `degraded=true` The result returned using only keywords also calculates the relevant score, and the number of times used other routes instead of HYBRID is separate.
 
-## Re-read in PostgreSQL and leave the basis for running
+## Reloading from PostgreSQL and recording run evidence
 
 The search store’s candidate ID has not been used as the correct answer. Strict search also re-read the publicable articles in PostgreSQL after receiving a candidate. The candidate who has disappeared or missed from the public conditions is excluded from the results. `staleCandidateCount` The current implementation does not bring additional candidates back to fill the missing places.
 
@@ -157,7 +154,7 @@ The evaluation tool delivers the following data.
 
 Not to change the winner. `bestObservedSystemsByMetric` The name of the file. `latest` As it can be changed to a new experiment, the basic link in this article is fixed on the confirmed Git commit.
 
-## The measurement tool is part of the result.
+## Measurement limits are part of the results
 
 I read the code again and checked not only the score of the report, but also the following conditions.
 
@@ -169,7 +166,7 @@ I read the code again and checked not only the score of the report, but also the
 
 Now the tool can be used to verify rankings and status processing using the same candidate. Independent execution-specific delays comparison requires a subsequent work to separate the candidate reuse policy and control the repeated number, execution order and cache status.
 
-## The past smoke results showed.
+## What past smoke tests showed
 
 Compared data. **2026-06-02T15:06:29.546Z** 6 articles, reviewed state 3 questions, K=5, candidate limit 20 used. `sigak-deterministic-hash-v1` of **8 Dimensional Testing.** It was. not interpreted as a quality experiment of the learned meaning.
 
@@ -186,7 +183,7 @@ All the four methods stored are used as a substitute path and the stale candidat
 
 This smoke confirmed is that you can use the same labels to create four comparative data, and track the results order and indicators. The behavior among real disorders was verified separately by the fixture test below. This result alone did not guarantee long-term availability or actual search quality.
 
-## Testing: This time the test is performed again.
+## Checks I reran for this review
 
 In 2026-11-03 the real service was stopped or the projection was rebuilt, without using the false dependence of that feature.
 
@@ -205,13 +202,13 @@ Backend passed 22 of five test classes, Node tools passed 81. rigorous HYBRID de
 
 Internal Assessment API is a basic disability. local comparison `SIGAK_INTERNAL_SEARCH_EVALUATION_ENABLED=true` This setting does not replace authentication.The current distribution proxy does not allow internal APIs on public routes, so the way to send assessment requests on the operating site is not used.
 
-## This time I understand the rules.
+## Criteria I learned and remaining work
 
 Before reading the search score, you have to determine what the running means, withstanding the disruption and distinguishing the results that combined the returned results and the two search methods, without eliminating the number of failures, we were able to explain the behavior of public search.
 
 Instead, there was a burden to keep the evaluation path and material. Public results and indicators requested to connect with IDs, HTTP failure also kept in placement, the delay measurement of independent execution left behind. Real meaning search quality is needed to say learned embeddings, broader articles and reviewed questions, repeated execution.
 
-## Viewing the code again.
+## Code to revisit
 
 The link below is fixed on the commit that this time was verified.
 
@@ -234,6 +231,6 @@ To explain it again, you must be able to answer the next question.
 - When re-use the candidate, what is different in ranking comparison and delay comparison?
 - What do I need to change to connect the request-specific observations instead of the last search indicator?
 
-## Writing and review.
+## Writing and review responsibilities
 
 The criteria I have to emphasize in this article is ‘search quality and disadvantage response to the reason of sharing assessment’. implementation and test execution, material contrast and writing used Codex. existing implementation behavior and then experimental data, this time conducted testing and verified the scope and remaining limits that the code guaranteed.

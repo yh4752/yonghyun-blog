@@ -7,9 +7,7 @@ tags:
   - Infra
   - Testing
   - Architecture
-summary: It shares the role of GitHub Actions and Vercel, arranging the process
-  you first understood CI/CD in a way that leaves design judgment and learning
-  feedback together.
+summary: "I learned CI/CD by separating GitHub Actions checks from Vercel deployments. Here are the design choices and what I learned from them."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-ci-cd-github-actions-vercel.md
@@ -34,9 +32,9 @@ translationAnchors:
   - 다음에는-직접-해볼-것
 ---
 
-> A line summary: the distribution is left to Vercel, and the point that can be broken before the distribution has played the role of CI and CD to prevent it first in GitHub Actions.
+> Vercel handles deployment. GitHub Actions runs the checks that catch problems before deployment, keeping the responsibilities of CI and CD separate.
 
-## Problems
+## The problem
 
 Link to Vercel. `main` If you push and merge to GitHub, the production site will be updated and upgraded.
 
@@ -44,7 +42,7 @@ But the automatic distribution alone did not complete a secure issue flow. `main
 
 This blog is like a text code. `project`, `tags`, `summary`, `draft` Even if the value is wrong, the site structure may be defective, so it should be seen as a separate problem that "distribution is automatic" and "you can judge that it is safe before merge."
 
-## Medicines
+## Constraints
 
 Three of the important limits in this work were.
 
@@ -60,7 +58,7 @@ GitHub Actions can verify the text, test, and build, but the balance of home scr
 >
 > CD is the short term of Continuous Delivery or Continuous Deployment, a stream that displays verified changes to the real environment. In this blog, Vercel detects main changes and distributes them to the production site as a CD.
 
-## Choice
+## Options
 
 The choice was three.
 
@@ -109,7 +107,7 @@ The intentions of each stage are different.
 
 `npm run build` Make sure Astro can create a real static site. content collection, type checking, and rout generating problems are revealed here.
 
-## The rescue
+## Implementation structure
 
 The center of `.github/workflows/ci.yml` This file defines when GitHub Actions will run, in which version of the Node, and which commands will be executed in order.
 
@@ -135,7 +133,7 @@ The design and original text verification are in the local writing stage, and CI
 >
 > If CI fails to merge, CI is close to the warning. main branch protection requires the required status check to be the rule "proof failed PR cannot enter the main." This blog later activated to main branch protection and linked CI to the real merge standard.
 
-## The Trade.
+## Trade-offs
 
 The better point is clear. Now when you create PR, GitHub automatically turns the text verification, testing, building. Even if I forget the command directly, there will be a minimum security network left. `main` After pushing, the same CI turns again and remains a record separately from production distribution.
 
@@ -171,7 +169,7 @@ With this decision, the blog’s publication flow has been arranged in four stag
 
 The important thing is that we didn’t make all of the CI/CD directly at once. Vercel’s well-made distribution kept the same, GitHub Actions focused on merge pre-verification. Now in project size this degree of separation is the easiest to understand and easy to operate.
 
-## What I Understood
+## What I learned
 
 CI/CD was not a concept starting with huge distribution automation; in this project it was enough to start as small as "the command must be verified before the merge is executed by the machine instead".
 
@@ -179,7 +177,7 @@ Another thing I have understood is that you don’t have to try CI and CD at a t
 
 Finally, automation does not replace a person’s review. CI is strong in repetitive verification, and the person sees his persuasion as the context of writing, the impression of design, and portfolio. In this blog work I got a sense of separating these two.
 
-## What I have done to Codex and what I have reviewed.
+## What I delegated to Codex and what I reviewed
 
 In this work, I have not typed all the files directly.The part I have assigned to Codex is as follows.
 
@@ -199,7 +197,7 @@ What I reviewed was more than the detailed grammatics of implementation.
 
 The most important thing is not to hide this fact.The more important point in the portfolio article is not "How many lines I've hit myself", but what risks I've seen and what verification structure I've chosen.
 
-## Viewing the code again.
+## Code to revisit
 
 When you’re going to study CI/CD again, you’ll see the file below.
 
@@ -213,7 +211,7 @@ When you’re going to study CI/CD again, you’ll see the file below.
 
 The key is not to see the CI set file only. `ci.yml` It is a small file in the order of verification, and the meaning of actual verification is spread into the npm script and validation script. To understand CI/CD you need to follow "what workflow calls".
 
-## Questions to be explained in the interview.
+## Questions I should be ready to answer in an interview
 
 To make this article my own, I must be able to answer the questions below in my language.
 
@@ -224,7 +222,7 @@ To make this article my own, I must be able to answer the questions below in my 
 - How does the meaning of CI weaken without branch protection?
 - Where are the boundaries of visual QA and automatic testing?
 
-## Next time try it yourself.
+## What I’ll try myself next time
 
 - View the empty GitHub Actions workflow and describe the role of each step.
 - intentionally `npm run build` Create a change that fails to see how CI fails.

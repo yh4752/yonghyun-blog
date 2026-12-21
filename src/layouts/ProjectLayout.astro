@@ -36,17 +36,19 @@ const { project, canonicalPath = `/projects/${project.slug}` } = Astro.props;
 <style>
   .project-hero {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: 14px;
     max-width: 780px;
     padding-top: 40px;
   }
 
-  .context { display: flex; gap: 18px; align-items: center; font-size: 14px; }
+  .context { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; font-size: 14px; }
   .context a, .links a { color: var(--color-link); font-weight: 600; }
 
   .project-hero span {
     line-height: 1.65;
-    word-break: keep-all;
+    word-break: var(--word-break);
     text-wrap: pretty;
   }
 
@@ -81,6 +83,7 @@ const { project, canonicalPath = `/projects/${project.slug}` } = Astro.props;
 
   .links {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
   }
 

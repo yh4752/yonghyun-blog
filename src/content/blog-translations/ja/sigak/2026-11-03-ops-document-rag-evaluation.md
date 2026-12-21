@@ -9,8 +9,7 @@ tags:
   - Search
   - Testing
   - Architecture
-summary: 短いニュースの代わりに公開オペレーティングドキュメントを評価コルプスとして選択し、チャンクと独立したベース・質問カップル・個人レビューゲートを作成した理由を説明します。70
-  fixture と3query smokeが保証する範囲も区別します。
+summary: "公開運用文書を対象に、チャンクの境界に依存しない根拠と質問のペアを作りました。人による確認の役割と、70件のテストデータと3問の動作確認で分かる範囲を説明します。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-ops-document-rag-evaluation.md
@@ -33,9 +32,9 @@ translationAnchors:
 
 # RAGの評価では、chunkより先に固定ベース
 
-> オペレーティングドキュメントのどの部分が正しい答えをサポートしているかを最初に固定し、その上にチャンキングと検索方法を比較する準備をしました。
+> 運用文書のどの箇所が回答を裏付けるのかを先に決めた。その根拠をもとに文書の分割方法と検索方式を比較できるようにした。
 
-## 短いニュースで何を比較するか。
+## 短いニュースを分割すると何を比較できるか
 
 Sigakはテクニカル記事を収集し、検索・概要を提供するサービスです 記事検索のためのカタログと評価ツールはすでに存在していますが、長い文書を共有して検索・回答するRAG実験には別の入力が必要でした。
 
@@ -43,7 +42,7 @@ Sigakはテクニカル記事を収集し、検索・概要を提供するサー
 
 検索機を比較する前に解決すべき質問があります。 **お互いに切り落とされた文書を何の基準で公平に評価するか?** 小さなRAGの評価を開始するとき、Corpus、ゴールド証拠、質問デザインを一緒に検討する例です。
 
-## コルプスは、比較したい方向の違いを明らかにした。
+## 比較したい違いが見えるコーパスを選んだ
 
 | 選択 | 利点 | この実験に残る問題 |
 | --- | --- | --- |
@@ -55,7 +54,7 @@ Sigakはテクニカル記事を収集し、検索・概要を提供するサー
 
 実現 `experiments/rag-evaluation/` 独立したPythonパッケージに置かれています. README、デモストリーム、APIの仕様などを含む7つの公開文書のみを読み、既存のFastAPI embeddingの限界を再利用します. 製品の記事検索 API または Elasticsearch·Qdrant インデックスを chunk ユニットに変更しない。 [実行準備コード](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/runner.py)
 
-## 正しい答えはchunk IDではなく、オリジナルの位置に置く
+## 正解をチャンクIDではなく原文の位置で定める
 
 Fixed-size は、トークンの数に基づいてカットされ、heading-aware は、文字・コードブロックを考慮し、2つの方法は chunk の数と限界が異なります。
 
@@ -73,7 +72,7 @@ documentPath + headingPath + quote + quoteSha256 + evidenceId
 
 現時点では、本物のヘッドセットを `sourceSections` 同様の文書を書くとき、同じ文書を書くとき **同じヘッティングパーツに正確な引用があるかどうか** ヘッディングリストと本文全体を別々に検証するのではなく、このケースは異なる分割方法の点数を調べるために必要な実施でした。 [Chunk 生成とマッピング](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/chunking.py)
 
-## 60件の質問を60件の独立情報要求に割り当てない。
+## 60問を独立した60件の情報要求と数えない理由
 
 オペレーティングドキュメントには多くのAPI名と設定名があります. 質問もその単語を同じように書くとBM25に有益な構成になる可能性があります. 準備されたデータセットは24回答able intentごとに lexical 質問と semantic paraphrase を 1 つ付けています. 2 つの質問は正しい答えと根拠を共有しています. ここでは unanswerable 12 を加えて合計 60 件を構成し、 semantic 質問のうち cross-lingual 項目は 16 件です。 [データセットと作成意図](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/README.md)
 
@@ -81,7 +80,7 @@ documentPath + headingPath + quote + quoteSha256 + evidenceId
 
 指標名も正義と共に読むべきです。この実験 `Recall@5` 関連する chunk が検索されたかどうかの any-hit 割合です. 全体の gold evidence をどれだけ見つけたか `evidenceCoverageAt5` 必要な理由が2つである場合に1つだけ検索する場合でも、電子は1、後者は0.5になる可能性があります. Chunk 複数によって異なる分割と原始基の分割を区別する契約です。 [レコード・証拠カバー](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/metrics.py)
 
-## 失敗と人の見直しは、ポイントを外に隠さない。
+## 失敗と人による確認もスコアと一緒に示す
 
 現在実施されている組み合わせは fixed/heading × BM25/dense/hybrid の 6 つです。 Embedding 呼び出しが失敗した場合、 dense と hybrid が実行されない場合は実行します。 `FAILED` 回答可能な質問のスコアは0で平均を含み、失敗行を除いて成功した質問のみを計算し、結果が良く見えるのを防ぐ。 Unanswerableは実行結果に残されますがランキング平均では排除されます。 [実行・編集コード](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/runner.py)
 
@@ -107,7 +106,7 @@ documentPath + headingPath + quote + quoteSha256 + evidenceId
 
 無検証は、全60Query multilingual retrieval、rerankingを含む8つの組み合わせ、生成答えの正確性・忠誠性・拒否の正確性、裁判官と人判断の一致性です。
 
-## コードで再度見る
+## 再確認したいコード
 
 | ファイル | 再確認の判断 |
 | --- | --- |
@@ -116,7 +115,7 @@ documentPath + headingPath + quote + quoteSha256 + evidenceId
 | [メトリック.py](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/metrics.py) | Any-hit Recall と evidence coverage, intent ボットストラップ |
 | [トップ \> ピ](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/rag-evaluation/rag_evaluation/runner.py) | 失敗した質問の 0 ポイント処理と corpus·dataset·設定 snapshot |
 
-## 再度説明する質問
+## 改めて説明したいこと
 
 1. ニュースカタログを同じように使用すると、チャンキング比較の違いは何が難しいですか?
 2. Chunk ID を正しい回答として保存する方法と evidence span を保存する方法の維持コストはどのように異なりますか?

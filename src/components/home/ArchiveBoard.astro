@@ -298,6 +298,13 @@ const blogPreviewItems = posts.slice(0, 4);
     .fgo { font-size: 13px; gap: 3px; }
   }
 
+  [data-archive-card="projects"]:lang(en) .pd { width: 104px; }
+  [data-archive-card="projects"]:lang(ja) .pd { width: 70px; }
+
+  @media (max-width: 400px) {
+    .fgo:lang(ja) { font-size: 0; gap: 0; }
+  }
+
   @media (max-width: 360px) {
     .fhead { padding-inline: 14px; gap: 6px; }
     .fcap { letter-spacing: 0; }

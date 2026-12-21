@@ -10,10 +10,7 @@ tags:
   - Testing
   - Tooling
   - PostgreSQL
-summary: With six articles stored the smoke catalog, we created 41 articles
-  snapshot, distinguishing the number of articles and the number of questions
-  reviewed, and clearing the reasons why the catalog·label·execution object
-  should be right and the current automatic verification gap.
+summary: "I preserved the six-article smoke catalog and created a 41-article snapshot. I explain how catalogs, labels and benchmark targets must match, and which checks still need automation."
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-11-03-search-catalog-expansion.md
@@ -35,9 +32,9 @@ translationAnchors:
 
 # There are 6 to 41 search targets, but the ratings do not end.
 
-> The list of articles to be searched and the set of questions that judged the correct answers should be increased separately. creating a new catalog will preserve the previous results, and we have not conducted an extended quality assessment before reviewing the new labels.
+> The article catalog and the set of questions with relevance judgments need to grow separately. I kept the original results when I created a new catalog and postponed the expanded evaluation until the new labels could be reviewed.
 
-## 41 articles are not an assessment question.
+## Why 41 articles do not equal 41 evaluation queries
 
 Sigak's first search assessment included six frozen catalogues and three people reviewed questions, which could be used to read labels and run searches to verify the flow of indicators and reports.
 
@@ -45,7 +42,7 @@ In 2026-06-05 we exported publicly available articles in PostgreSQL and created 
 
 To move a small result to a bigger assessment, you need to prepare two things: the other text of a similar topic to the candidate should be increased and the search can look at whether the difference is different; the question and the correct answer candidate can also judge what one person must review and what they have found well; the number of one side should be increased and the assessment cannot be completed.
 
-## I created a new snapshot instead of covering the existing files.
+## Creating a new snapshot while retaining the old file
 
 At the time, there was already an API-ready article export command. [Expanded design](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/docs/superpowers/specs/2026-06-05-catalog-expansion-design.md) Instead of creating a new collection feature or a new model, this command has chosen the range to fix your current DB status.
 
@@ -67,7 +64,7 @@ The third method was used. in the assessment, it added to differentiating the or
 
 `expanded/` This does not mean that the extension results are already generated. existing before new labels and execution results are verified `latest/` Planning to not cover it.
 
-## Recycled the boundaries to read public articles.
+## Reusing the existing rules for reading public articles
 
 [SearchCatalogArticleReader](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/backend/src/main/kotlin/com/sigak/search/evaluation/catalog/SearchCatalogArticleReader.kt) and `ArticleService.getArticles(null)` It is that the catalog export has reused the boundaries of the article service without redefining the publicability conditions as its own SQL.
 
@@ -80,11 +77,11 @@ cd backend
 ./gradlew bootRun --args='search-catalog-export --output=../experiments/datasets/raw/articles.catalog.api-ready-2026-06-05.json --limit=50 --catalog-id=api-ready-2026-06-05'
 ```
 
-The real output. `articleCount` It was 41, even if I saw 26 articles in the previous projection smoke, I did not assume that the export results were the same. [Extended catalog file](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/datasets/raw/articles.catalog.api-ready-2026-06-05.json) can be checked.
+The exported `articleCount` was 41. The earlier projection smoke test had covered 26 articles, so I recorded the actual export count independently. See the [expanded catalog](https://github.com/yh4752/sigak/blob/2b80dd22af9afef0c9fcc167a1e65044cb10f392/experiments/datasets/raw/articles.catalog.api-ready-2026-06-05.json).
 
 This snapshot contains the seed examples and data collected together. `summaryKo` The name of the field does not guarantee that all values are Korean or a certified summary created by the actual model. The first article of the file has an English summary stored. The current factory is different to use the original explanation when there is no summary, so you should not assume that the text conditions of the previous catalogs are the same as the current export conditions.
 
-## CatalogId is required but not an automatic matching guarantee.
+## What catalogId can and cannot guarantee
 
 If you use the same article ID, but the title, text, subtitles and topics change, the search results may be different. `catalogId` The number of articles and ID sets must be verified that they match the new catalog.The search projection to run should also be adjusted to the target.
 
@@ -124,7 +121,7 @@ The completed range is to create a new evaluation target list and retain the exi
 
 Moreover, the six and 41 mentioned here are the article of a fixed assessment file in June. It does not mean the number of real-time lists applied the current home’s active source filter and demo exclusion policy. Even if operating data increases or exposure policies change, the past assessment file will not be upgraded.
 
-## The next person to get
+## Preparing for the next maintainer
 
 The reproduction does not end with leaving a new catalogue. the label files, the snapshot of the search objects, the text configuration and model conditions, the result files must be connected together. The biggest thing remaining now is to review the new questions and correct answers candidates and fix their execution conditions rather than to increase the number of articles.
 

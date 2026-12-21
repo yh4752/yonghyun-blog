@@ -8,8 +8,7 @@ tags:
   - Collection
   - Testing
   - Architecture
-summary: 収集、失敗診断、Elasticsearch/Qdrant rebuild、public hybrid search
-  を自動的に接続せず、ローカルデモステージに分離した理由を解決します。
+summary: "収集、障害診断、ElasticsearchとQdrantの再構築、公開ハイブリッド検索を個別に確認できるよう、ローカルデモを段階に分けました。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-collection-to-projection-demo-flow.md
@@ -39,9 +38,9 @@ translationAnchors:
 
 # なぜコレクションからハイブリッド検索までのデモストリームをステップ・ステップで分離したのか
 
-> 一行概要:Sigakはコレクション以来、Elasticsearch/Qdrant rebuildを自動的に接続していませんでしたが、それぞれのステップをローカルデモフローに分け、PostgreSQL source of truth、 failure diagnostics、 projection rebuild、ハイブリッド検索モードをそれぞれ観察することができます。
+> 収集後にElasticsearchとQdrantを自動で再構築するのは見送った。ローカルデモを段階に分け、PostgreSQLの正本、障害の診断情報、索引の再構築、ハイブリッド検索のモードを個別に確認できるようにした。
 
-## 背景と問題
+## 背景と課題
 
 ポートフォリオ MVP のデモストリームは単なる実行コマンドのセットではありません. レビュー者は「このシステムが実際に接続されているか?」を確認する再生可能な証拠です。
 
@@ -61,7 +60,7 @@ selected source collection
 
 Sigakの基本原則は、PostgreSQL source of truthとrebuildable projection storeを分離することです。
 
-## 選択と決断
+## 選択肢と判断
 
 | 選択 | 利点 | 限界 |
 | --- | --- | --- |
@@ -71,9 +70,9 @@ Sigakの基本原則は、PostgreSQL source of truthとrebuildable projection st
 
 シガクは3番目を選んだ。 `docs/DEMO_FLOW.md`コマンドの順序、予想信号、実際の観測値を韓国文書に残した。
 
-## デモの流れ
+## 実装したデモの流れ
 
-### 1.ソースコレクションの選択
+### 1. 指定した配信元から収集
 
 第一段階 `github-blog` コレクション・ランをコントロールする。
 
@@ -83,7 +82,7 @@ POST /api/internal/collections/runs
 
 観察された信号 `COMPLETED`, `publishedArticleCount`, `skippedArticleCount`, `failedArticleCount`, `runId`Duplicate 記事は失敗ではなく skipped で記録されます。
 
-### 2.失敗診断の検査
+### 2. 失敗の診断情報を確認
 
 収集結果が失敗した場合、次のエンドポイントで persisted failure event を表示します。
 
@@ -93,7 +92,7 @@ GET /api/internal/collections/failure-events
 
 成功またはダブルスキップのみで、 `returnedCount=0`実際のプロキシは、Bad Local Proxyを使用して実行できます。 `TRANSIENT_FETCH` 失敗のイベントを作り出した。
 
-### エラスティクセアのプロジェクション再構築
+### 3. Elasticsearchの検索データを再構築
 
 コレクションは PostgreSQL の真実の源を変更します. Elasticsearch は自動的に変更されません. したがって次のステップで明示的に再構築されます。
 
@@ -103,7 +102,7 @@ POST /api/internal/search-projections/articles/rebuild
 
 エラスティクス `_count`再構築 `indexedCount`正しいか確認する。
 
-### Qdrant ベクトルプロジェクション再構築
+### 4. Qdrantのベクトルを再構築
 
 Qdrant は PostgreSQL 記事から再生します。
 
@@ -113,7 +112,7 @@ POST /api/internal/search-projections/article-vectors/rebuild
 
 ここで `indexedCount`, `embeddingProvider`, `embeddingDimension`・QDRANT `points_count`主な信号です。
 
-### 5. 公共ハイブリッド検索とメトリック
+### 5. 公開ハイブリッド検索とメトリクス
 
 最後にPublic APIを呼び出す。
 
@@ -151,17 +150,17 @@ Public response は projection payload ではなく article response です。 `
 
 Neo4j グラフプロジェクションはまだデモストリームに含まれていませんし、in-app ブラウザスクリーンショットベースのスクリーン検証は local URL セキュリティポリシーによってブロックされ、実行されていません。
 
-## わたしが理解したもの
+## 学んだこと
 
 良いデモは、すべてを自動的に隠すのではなく、重要な限界を見ることができるようにすることです。
 
 PostgreSQL がオリジナルであり Elasticsearch/Qdrant がプロジェクションである場合、デモストリームも「オリジナルに書き込む」と「プロジェクション再生性」を別のステップで示す必要があります。
 
-## AIと検査の境界線
+## AIに任せる範囲と人によるレビュー
 
 この記事は既存のデモフロー文書とトピッククイーに収益された観測値に基づいて作成され、この記事作成セッションではドッカーコンポーズデモやフロントエンドビルを再起動しませんでした。
 
-## 再度見る文書
+## 再確認したい資料
 
 - `docs/DEMO_FLOW.md`
   - 現時点では、ローカルバックエンドスライスを再生する実行順序と観測値が含まれています。
@@ -172,7 +171,7 @@ PostgreSQL がオリジナルであり Elasticsearch/Qdrant がプロジェク�
 - `docs/ROADMAP.md`
   - v0.1 では、デモフローがどの milestone に属するかを確認できます。
 
-## インタビュー質問
+## 面接で想定される質問
 
 1. なぜコレクション後のプロジェクション再構築が自動的に実行されなかったのか?
 2. Source of truth と projection store の分離はデモデザインにどのような影響を与えましたか?

@@ -7,7 +7,7 @@ tags:
   - Astro
   - Architecture
   - Documentation
-summary: ポートフォリオブログの最初のスカポルディングを捕まえると、アストロを選択した理由とプロジェクトスラグ基準でURLを設計し、プロジェクト認証の流れまで整理されたプロセスを記録します。
+summary: "ポートフォリオ用ブログの構築でAstroを選び、プロジェクト名を含むURLと下書きの検証手順を設計した過程を記録しました。"
 featured: false
 draft: false
 canonicalProjectPath: docs/blog/2026-05-31-blog-scaffolding-astro.md
@@ -29,20 +29,20 @@ translationAnchors:
 
 # 2026-05-31 開発ログ:ブログスカポルディングとアストロの選択
 
-## 合計
+## 要約
 
-ポートフォリオとテクノロジーのブログの最初の骨を構築しました 静的なサイト生成器でAstroを選択し、URLを書く `/blog/[project]/[slug]` これらの2つの決定は「複数のプロジェクトの dev-log を一つのブログで公開する」という目標から始まりました。
+ポートフォリオ兼技術ブログの土台を作った。複数のプロジェクトの開発ログを1つのブログで公開するため、静的サイトジェネレーターにはAstroを選び、記事URLは`/blog/[project]/[slug]`にした。記事を取り込む一方向同期は別の記事で扱ったので、ここではサイトの構成を説明する。
 
-## 今日完成した仕事
+## 今日完了した作業
 
 - アストロベースのブログプロジェクトをスカポルディングしました。 `astro.config.mjs`, `src/` レイアウト・コンポーネント)
 - コンテンツ・コレクション・スキーマ( `src/content.config.ts`)
 - プロジェクトスラッグを含む構造として設計された文字URL。 `src/pages/blog/[project]/[slug].astro`)
 - プロジェクトメタデータと文字源の設定を分離しました。 `src/data/projects.json`, `posts.config.yml`)
 
-## デザイン・決断
+## 設計上の課題と判断
 
-### なぜアストロ
+### Astroを選んだ理由
 
 選択肢は大きく3つでした:直接作られたマークダウンレンダー、Next.jsのようなフルスタックReactフレームワーク、およびAstroのようなコンテンツが優先的に静的生成器です。
 
@@ -50,7 +50,7 @@ translationAnchors:
 
 Astro はこの中間を正確に調べました. 基本は静的 HTML と文字のストライキサイトに軽く、 content collection で frontmatter をスキマとして検証することができ、必要に応じてのみ構成要素に JavaScript を混ぜることができます(island) このブログの優先順位に合った「文字はまず、インタラクションは後です」。
 
-### なぜURLにプロジェクトスラッグを入力したのか
+### URLにプロジェクトのスラッグを含めた理由
 
 URL を書く `/blog/[slug]` 行かない `/blog/[project]/[slug]` 捕まえた。
 

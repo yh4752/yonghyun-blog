@@ -93,7 +93,7 @@ const headings = (Astro.props.headings ?? []).filter((heading) => heading.depth 
     outline-offset: -2px;
     color: var(--color-muted);
     line-height: 1.5;
-    word-break: keep-all;
+    word-break: var(--word-break);
     overflow-wrap: anywhere;
     text-decoration: none;
   }

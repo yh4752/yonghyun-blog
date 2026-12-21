@@ -40,7 +40,7 @@ const { eyebrow, title, description } = Astro.props;
   .page-header > span {
     display: block;
     margin-top: 12px;
-    word-break: keep-all;
+    word-break: var(--word-break);
     color: var(--color-muted);
     font-size: clamp(15px, 1.5vw, 17px);
     line-height: 1.7;
