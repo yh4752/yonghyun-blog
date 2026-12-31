@@ -320,5 +320,16 @@
   "후": "followed by",
   "후속 실험에서도 E2를 유지한 이유": "Why I kept E2 after further experiments",
   "딥다이브": "Deep dives",
-  "횟수": "Word count"
+  "횟수": "Word count",
+  "14일 뒤, 원장과 검색 결과를 다시 확인했다": "What we found after 14 days",
+  "첫 피드 46건에 새 기사 620건이 더해졌다. 10분마다 예정된 2,016회 중 185회는 실행 기록이 없었지만, 원장과 세 저장소의 기사 ID는 666건 모두 일치했다. 수집이 멈춘 동안 피드에서 사라진 기사 수는 알 수 없다.": "We first saw 46 articles, then 620 more. Airflow recorded no run for 185 of the 2,016 scheduled slots. The ledger and all three stores still agreed on all 666 article IDs. We cannot count stories that disappeared from the feeds between polls.",
+  "날짜별로 처음 발견한 기사 수": "New article IDs first seen each day",
+  "2026년 12월 · 한국 시각 · 초기 46건 제외. 첫날과 마지막 날은 18시 26분을 기준으로 일부 시간만 관찰했다.": "December 2026 · UTC+9 · Excludes the initial 46. Observation started and ended at 18:26, so both boundary days are partial.",
+  "일별 집계 ↗": "Daily counts ↗",
+  "정답이 있는 30문항": "30 questions with matches",
+  "두 버전 모두 29문항에서 정답을 찾았다. 반환한 기사 중 정답 비율은 92/115(80.0%)에서 91/106(85.8%)으로 올랐지만 정답 한 건도 함께 빠졌다.": "Both versions found a match for 29 questions. Precision rose from 92/115 (80.0%) to 91/106 (85.8%), but the candidate also lost one correct result.",
+  "정답이 없는 10문항": "10 questions without matches",
+  "빈 목록을 정확히 반환한 질문은 7개에서 6개로 줄었다. 후보가 목표인 8개에 미달해 기존 설정을 유지했다.": "Correct empty responses fell from seven to six. The candidate fell short of the target of eight, so we kept the existing default.",
+  "14일 관찰과 검색 검증 보고서 ↗": "14-day observation and search report ↗",
+  "40문항별 결과 ↗": "Results for all 40 questions ↗"
 }
