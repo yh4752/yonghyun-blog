@@ -1,8 +1,13 @@
 ---
-import { translateLabel } from "../../data/i18n";
+import { getLocale, translateLabel } from "../../data/i18n";
 const t = (source: string) => translateLabel(Astro.url.pathname, source);
 const base = "/news-search";
 const repo = "https://github.com/yh4752/news-indexing-pipeline/blob/cdce33b/src/news_rag_reconstruction";
+const evidence = "https://github.com/yh4752/news-indexing-pipeline/blob/main/evaluation/jp14/";
+const report = getLocale(Astro.url.pathname) === "ja" ? "README.ja.md" : "README.md";
+// NHK_newly_seen + MLIT_newly_seen in daily.csv, Dec 17–31, 2026 (UTC+9).
+const arrivals = [12, 60, 34, 25, 51, 68, 57, 48, 80, 27, 26, 33, 44, 25, 30];
+const peak = Math.max(...arrivals);
 const steps = [
   { icon: "airflow", name: t("원본 ES에서 읽기"), desc: t("RSS 링크로 기사 ID를 만든다. 10분마다 Airflow가 컨테이너를 실행해 원본 ID와 SQLite의 완료 기록을 비교한다."), code: "incremental" },
   { icon: "python", name: t("제목과 본문 벡터화"), desc: t("새 기사만 읽고 본문을 작은 단위인 청크로 나눈다. 청크마다 제목과 해당 청크의 벡터를 한 쌍으로 묶는다."), code: "v2_pipeline" },
@@ -64,8 +69,36 @@ const steps = [
       </div>
     </div>
   </section>
+  <section id="jp14" aria-labelledby="jp14-title">
+    <h2 id="jp14-title">{t("14일 뒤, 원장과 검색 결과를 다시 확인했다")}</h2>
+    <p>{t("첫 피드 46건에 새 기사 620건이 더해졌다. 10분마다 예정된 2,016회 중 185회는 실행 기록이 없었지만, 원장과 세 저장소의 기사 ID는 666건 모두 일치했다. 수집이 멈춘 동안 피드에서 사라진 기사 수는 알 수 없다.")}</p>
+    <figure class="inflow">
+      <b>{t("날짜별로 처음 발견한 기사 수")}</b>
+      <div class="bars">
+        {arrivals.map((count, i) => (
+          <div class="day" aria-label={`2026-12-${17+i} · ${count}`} role="img">
+            <span>{count}</span>
+            <div class="bar" style={{height: (100 * count / peak) + "px"}}></div>
+            <span>{17+i}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption>{t("2026년 12월 · 한국 시각 · 초기 46건 제외. 첫날과 마지막 날은 18시 26분을 기준으로 일부 시간만 관찰했다.")} <a href={evidence + "daily.csv"}>{t("일별 집계 ↗")}</a></figcaption>
+    </figure>
+    <div class="branches">
+      <div><b>{t("정답이 있는 30문항")}</b>{t("두 버전 모두 29문항에서 정답을 찾았다. 반환한 기사 중 정답 비율은 92/115(80.0%)에서 91/106(85.8%)으로 올랐지만 정답 한 건도 함께 빠졌다.")}</div>
+      <div><b>{t("정답이 없는 10문항")}</b>{t("빈 목록을 정확히 반환한 질문은 7개에서 6개로 줄었다. 후보가 목표인 8개에 미달해 기존 설정을 유지했다.")}</div>
+    </div>
+    <p><a href={evidence + report}>{t("14일 관찰과 검색 검증 보고서 ↗")}</a> · <a href={evidence + "queries.csv"}>{t("40문항별 결과 ↗")}</a></p>
+  </section>
 </section>
 <style>
+  #jp14 {scroll-margin-top:6rem}
+  .inflow {padding:18px clamp(6px,2vw,22px); border-block:1px solid var(--color-border-strong)}
+  .bars {display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); gap:clamp(2px,1vw,12px); margin:20px 0 12px}
+  .day {display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; font:clamp(11px,2vw,14px) var(--font-mono)}
+  .day span:last-child {color:var(--color-muted); padding-top:4px}
+  .bar {width:80%; max-width:36px; border-radius:3px 3px 0 0; background:var(--color-accent-strong)}
   .news {line-height:1.75; word-break:var(--word-break); overflow-wrap:anywhere; margin:42px 0}
   h2,h3,b {color:var(--color-heading); line-height:1.4; letter-spacing:-.025em}
   h2 {font-size:clamp(22px,3vw,28px); margin:44px 0 12px}
