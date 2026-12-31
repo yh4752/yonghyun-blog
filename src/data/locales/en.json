@@ -331,5 +331,16 @@
   "정답이 없는 10문항": "10 questions without matches",
   "빈 목록을 정확히 반환한 질문은 7개에서 6개로 줄었다. 후보가 목표인 8개에 미달해 기존 설정을 유지했다.": "Correct empty responses fell from seven to six. The candidate fell short of the target of eight, so we kept the existing default.",
   "14일 관찰과 검색 검증 보고서 ↗": "14-day observation and search report ↗",
-  "40문항별 결과 ↗": "Results for all 40 questions ↗"
+  "40문항별 결과 ↗": "Results for all 40 questions ↗",
+  "본문에서 찾은 정답은 어디서 사라졌을까?": "Where did the body matches go?",
+  "RSS 관찰과 별도로 일본어 기사 1,000건을 7,353개 청크로 나누고 새 질문 100개를 시험했다. 두 설정 모두 제목과 본문을 검색했다. 정답이 있는 88문항에서 반환 정밀도는 27.3%에서 82.0%로 올랐지만 상위 10개 안에 정답이 있는 질문은 73개에서 45개로 줄었다.": "In a separate experiment from the RSS observation, I split 1,000 Japanese articles into 7,353 chunks and tested 100 new questions. Both configurations searched headlines and bodies. Across 88 answerable questions, precision rose from 27.3% to 82.0%, yet questions with a correct result in the top ten fell from 73 to 45.",
+  "본문에만 단서가 있는 40문항에서 정답을 찾은 질문 수": "Questions with a match among 40 body-only questions",
+  "선별 전 후보에 정답 포함": "Before final selection",
+  "순위대로 10건 반환": "Top ten by rank",
+  "제목·조건 검증과 재정렬": "Title and constraint checks with reranking",
+  "검증 후 빈 결과 재검토": "Checks plus fallback for empty lists",
+  "첫 줄은 최대 40건을 읽은 시점이다. 아래 세 줄은 같은 후보에서 최대 10건을 고르는 서로 다른 방법이다.": "The first row covers up to 40 articles fetched. The three rows below compare alternative ways to select up to ten from the same pool.",
+  "검색 중앙값은 10.44ms에서 9.63ms로 줄었다. 하지만 본문에 근거가 있는 기사를 놓쳐 이 설정을 본문 검색의 기본값으로 권하지 않는다.": "Median retrieval time fell from 10.44ms to 9.63ms. The candidate missed too many body matches to recommend it as the default for full-text retrieval.",
+  "본문 1,000건 검증 보고서 ↗": "Full-text evaluation on 1,000 articles ↗",
+  "유형별 집계 ↗": "Counts by question type ↗"
 }

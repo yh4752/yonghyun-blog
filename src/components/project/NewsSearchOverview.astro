@@ -4,6 +4,7 @@ const t = (source: string) => translateLabel(Astro.url.pathname, source);
 const base = "/news-search";
 const repo = "https://github.com/yh4752/news-indexing-pipeline/blob/cdce33b/src/news_rag_reconstruction";
 const evidence = "https://github.com/yh4752/news-indexing-pipeline/blob/main/evaluation/jp14/";
+const fulltext = "https://github.com/yh4752/news-indexing-pipeline/blob/main/evaluation/fulltext/";
 const report = getLocale(Astro.url.pathname) === "ja" ? "README.ja.md" : "README.md";
 // NHK_newly_seen + MLIT_newly_seen in daily.csv, Dec 17–31, 2026 (UTC+9).
 const arrivals = [12, 60, 34, 25, 51, 68, 57, 48, 80, 27, 26, 33, 44, 25, 30];
@@ -69,6 +70,27 @@ const steps = [
       </div>
     </div>
   </section>
+  <section id="fulltext" aria-labelledby="fulltext-title">
+    <h2 id="fulltext-title">{t("본문에서 찾은 정답은 어디서 사라졌을까?")}</h2>
+    <p>{t("RSS 관찰과 별도로 일본어 기사 1,000건을 7,353개 청크로 나누고 새 질문 100개를 시험했다. 두 설정 모두 제목과 본문을 검색했다. 정답이 있는 88문항에서 반환 정밀도는 27.3%에서 82.0%로 올랐지만 상위 10개 안에 정답이 있는 질문은 73개에서 45개로 줄었다.")}</p>
+    <figure class="selection">
+      <b>{t("본문에만 단서가 있는 40문항에서 정답을 찾은 질문 수")}</b>
+      {[
+        [t("선별 전 후보에 정답 포함"), 33],
+        [t("순위대로 10건 반환"), 23],
+        [t("제목·조건 검증과 재정렬"), 1],
+        [t("검증 후 빈 결과 재검토"), 6],
+      ].map(([label, count], i) => (
+        <div class:list={["measure", {pool: i === 0}]}>
+          <span>{label}</span><div class="track"><div style={{width: (Number(count) / 40 * 100) + "%"}}></div></div>
+          <strong>{count}/40</strong>
+        </div>
+      ))}
+      <figcaption>{t("첫 줄은 최대 40건을 읽은 시점이다. 아래 세 줄은 같은 후보에서 최대 10건을 고르는 서로 다른 방법이다.")}</figcaption>
+    </figure>
+    <p>{t("검색 중앙값은 10.44ms에서 9.63ms로 줄었다. 하지만 본문에 근거가 있는 기사를 놓쳐 이 설정을 본문 검색의 기본값으로 권하지 않는다.")}</p>
+    <p><a href={fulltext + report}>{t("본문 1,000건 검증 보고서 ↗")}</a> · <a href={fulltext + "quality.csv"}>{t("유형별 집계 ↗")}</a></p>
+  </section>
   <section id="jp14" aria-labelledby="jp14-title">
     <h2 id="jp14-title">{t("14일 뒤, 원장과 검색 결과를 다시 확인했다")}</h2>
     <p>{t("첫 피드 46건에 새 기사 620건이 더해졌다. 10분마다 예정된 2,016회 중 185회는 실행 기록이 없었지만, 원장과 세 저장소의 기사 ID는 666건 모두 일치했다. 수집이 멈춘 동안 피드에서 사라진 기사 수는 알 수 없다.")}</p>
@@ -93,7 +115,18 @@ const steps = [
   </section>
 </section>
 <style>
-  #jp14 {scroll-margin-top:6rem}
+  .selection {border-block:1px solid var(--color-border-strong); padding:18px 0}
+  .measure {display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.6fr) 5ch; align-items:center; gap:14px; margin:14px 0; font-size:15px}
+  .measure strong {text-align:right; font:14px var(--font-mono)}
+  .track {background:var(--color-inset); height:13px; border-radius:3px; overflow:hidden}
+  .track > div {background:var(--color-accent-strong); height:100%}
+  .pool {border-bottom:1px dashed var(--color-border-strong); padding-bottom:14px}
+  .pool .track > div {background:var(--color-muted)}
+  @media(max-width:620px) {
+    .measure {grid-template-columns:1fr 5ch; gap:5px}
+    .track {grid-row:2; grid-column:1/-1}
+  }
+  #fulltext, #jp14 {scroll-margin-top:6rem}
   .inflow {padding:18px clamp(6px,2vw,22px); border-block:1px solid var(--color-border-strong)}
   .bars {display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); gap:clamp(2px,1vw,12px); margin:20px 0 12px}
   .day {display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; font:clamp(11px,2vw,14px) var(--font-mono)}
